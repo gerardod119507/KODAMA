@@ -13,6 +13,8 @@ Este directorio conserva las decisiones, investigaciones, resultados de pruebas 
 | 2026-12-03 | [Cierre de sesión y estado del laboratorio](2026-12-03-cierre-y-continuidad.md) |
 | 2026-12-03 | [Orquestación de cuatro agentes para Codex](2026-12-03-orquestacion-4-agentes.md) |
 
+| 2026-12-03 | [Fase 1 secuencial — lenguaje](2026-12-03-fase1-lenguaje.md) |
+
 ## Reglas para continuar
 
 - Leer primero el historial, después la investigación y después el código vigente de `js/voz.js` y sus pruebas.
