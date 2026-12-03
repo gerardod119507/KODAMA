@@ -1,0 +1,21 @@
+# Historial del asistente de voz de KODAMA
+
+Este directorio conserva las decisiones, investigaciones, resultados de pruebas y trabajo pendiente del asistente conversacional. Es el punto de entrada para continuar el proyecto desde ChatGPT, Codex, Claude Code u otro entorno de desarrollo.
+
+| Fecha (Bolivia, UTC−04:00) | Registro |
+|---|---|
+| 2026-12-02 a 2026-12-03 | [Historial de conversación y desarrollo](2026-12-03-historial-conversacion.md) |
+| 2026-12-03 | [Investigación de repositorios y estrategia técnica](2026-12-03-investigacion-repositorios.md) |
+
+## Reglas para continuar
+
+- Leer primero el historial, después la investigación y después el código vigente de `js/voz.js` y sus pruebas.
+- Conservar lo que funciona; no reescribir ni incorporar dependencias sin demostrar una mejora con pruebas.
+- Mantener la versión web como entorno inicial de prueba. Android será una fase posterior.
+- No contratar APIs de IA, pagar por tokens ni introducir servidores nuevos como requisito.
+- Hasta una autorización expresa para guardar, todas las acciones por voz son vistas previas; solo se permiten lecturas autenticadas. Nunca usar el texto como código ejecutable ni como consulta arbitraria.
+- Registrar cada nueva sesión en un archivo fechado, enlazar commits y ejecuciones de CI, distinguir implementado / publicado / probado por el usuario / propuesto y anotar errores pendientes.
+- El repositorio es público: no registrar nombres reales de alumnos, datos de pagos, credenciales, sesiones, grabaciones ni transcripciones con datos personales. Usar ejemplos ficticios.
+- No confundir un commit, una solicitud de aprobación o un workflow iniciado con un despliegue exitoso.
+
+Estos archivos son documentación técnica, no una transcripción oficial exportada del chat. No se incluyen en el paquete de la aplicación según el script actual `scripts/armar-web.sh`.
