@@ -9,6 +9,8 @@ Este directorio conserva las decisiones, investigaciones, resultados de pruebas 
 
 | 2026-12-03 | [Mejora de listas y nombres](2026-12-03-listas-y-nombres.md) |
 
+| 2026-12-03 | [Corrección de órdenes múltiples en singular](2026-12-03-singular-multiple.md) |
+
 ## Reglas para continuar
 
 - Leer primero el historial, después la investigación y después el código vigente de `js/voz.js` y sus pruebas.

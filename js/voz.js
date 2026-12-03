@@ -297,7 +297,8 @@
   const fs=s=>[...s.replace(/\b(?:de|por|en) la (?:manana|tarde|noche|madrugada)\b/g,hueco).matchAll(new RegExp(String.raw`\b${fp}\b`,"g"))];
   const lote=Array.isArray(previo?.clases),agrega=/^(?:agrega|agregar|anade|suma|tambien|y otra|y otro)\b/.test(t);
   const orden=/\b(?:agenda|agendar|agendame|agendemos|programa|programar|programame|programes|programe|programen|programo|programemos|crea|crear|anota|anotar|reserva|reservar|planifica|planificar|quiero|necesito|organiza|organizar)\b/.test(t)&&/\bclases?\b/.test(t);
-  if(!lote&&!/\bclases\b|\b(?:cada|todos los|todas las)\b|\bdurante .+ semanas?\b/.test(t)&&!rs(t).length&&!(agrega&&previo))return turno(entrada,previo,hoy);
+  // La palabra singular no determina cuántas clases contiene una orden.
+  // La decisión se toma después de examinar los datos de toda la frase.
   const nuevo=()=>({clases:[],grupos:[],avisos:[],confirmado:false,cantidad:null,semana:null,pendienteOrden:null,correccion:null,listaPendiente:null});
   const grupo=()=>({alumno:null,alumnoId:null,candidatos:[],consulta:""});
   const copia=b=>JSON.parse(JSON.stringify(b));
@@ -321,7 +322,14 @@
         "Puedes sustituir una lista: «alumnos ...», «fechas ...», «horarios a las ...» o iniciar una nueva instrucción.");
     }
     const clases=b.clases.map(c=>({...c,alumno:b.grupos[c.grupo]?.alumno||null,alumnoId:b.grupos[c.grupo]?.alumnoId||null}));
-    const filas=clases.map((c,i)=>(i+1)+". "+(c.alumno||"Alumno pendiente")+" | "+(c.fecha?ds(c.fecha)+" "+c.fecha:"fecha pendiente")+" | "+(c.hora||"inicio pendiente")+" – "+(c.fin||"fin pendiente")+(c.problema?" ("+c.problema+")":""));
+    const etiquetaAlumno=c=>{
+      if(c.alumno)return c.alumno;
+      const g=b.grupos[c.grupo];
+      if(g?.candidatos?.length===1)return g.candidatos[0].nombre+" (por confirmar)";
+      if(g?.consulta)return g.consulta+" (alumno por confirmar)";
+      return "Alumno pendiente";
+    };
+    const filas=clases.map((c,i)=>(i+1)+". "+etiquetaAlumno(c)+" | "+(c.fecha?ds(c.fecha)+" "+c.fecha:"fecha pendiente")+" | "+(c.hora||"inicio pendiente")+" – "+(c.fin||"fin pendiente")+(c.problema?" ("+c.problema+")":""));
     for(let i=0;i<clases.length;i++)for(let j=i+1;j<clases.length;j++){const a=clases[i],c=clases[j];if(a.fecha&&a.fecha===c.fecha&&valido(a.hora)&&valido(a.fin)&&valido(c.hora)&&valido(c.fin)&&a.hora<c.fin&&c.hora<a.fin)cruces.push("Las clases "+(i+1)+" y "+(j+1)+" se superponen.");}
     if(b.correccion)dudas.push("Hay una corrección pendiente.");
     if(b.pendienteOrden)dudas.push("¿Durante cuántas semanas? Por ejemplo: durante cuatro semanas (1 a 52).");
@@ -523,6 +531,21 @@
     if(/\b(?:ultima|ultimo)\b/.test(s))return b.clases.length?[b.clases.length-1]:[];
     if(/\b(?:primera|primero)\b/.test(s))return b.clases.length?[0]:[];
     return b.clases.length===1?[0]:[];
+  }
+  function contieneVarias(s){
+  // Mantener el comportamiento de una orden con alternativas ("a las diez o
+  // a las cuatro"), en vez de convertir ambas opciones en citas.
+  if(/\bo\b/.test(s))return false;
+  const l=extraerListas(s,null);
+  const fechasDistintas=new Set(l.fechas.map(f=>f.valor||f.texto)).size;
+  return l.horas.length>1||fechasDistintas>1||
+    l.alumnos.length>1&&(marcas(s).length>1||l.alumnos.every(a=>coincidencias(a.q,nombres).length>0));
+}
+  if(!lote&&!/\bclases\b|\b(?:cada|todos los|todas las)\b|\bdurante .+ semanas?\b/.test(t)&&!rs(t).length&&!(agrega&&previo)){
+    const esOrden=orden||/\bclase\s+(?:con|para|el|manana|hoy|a)\b/.test(t);
+    // No hacer búsqueda adicional en saludos, aclaraciones o acciones ajenas.
+    // Las comas se conservan como separadores, igual que en analizar().
+    if(!esOrden||!contieneVarias(normal(String(entrada).replace(/,/g," y "))))return turno(entrada,previo,hoy);
   }
   if(/^(?:cancela(?:r)?|olvida|reinicia|empezar de nuevo)\b/.test(t)&&!/\b(?:clase|sesion|del|de la)\b/.test(t)||/\bno\s+(?:quiero|agendes|agendar|programes|programar|crear|crees|registres|anotes)\b/.test(t))return salida(null,"Prueba cancelada. No se guardó nada.");
   if(/\b(?:pago|pagos|cobro|cobra|guarda|guardar)\b/.test(t))return lote?responder(copia(previo),"Solo preparo vistas previas; no guardo datos."):salida(null,"Esta prueba no ejecuta acciones.");
