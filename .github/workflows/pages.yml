@@ -15,6 +15,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -44,5 +45,22 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: sitio
+          name: github-pages-${{ github.run_attempt }}
+      - name: Esperar a que el paquete esté disponible
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_NAME: github-pages-${{ github.run_attempt }}
+        run: |
+          for intento in {1..12}; do
+            cantidad=$(gh api --paginate "/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$ARTIFACT_NAME" --jq '.artifacts | length') || cantidad=0
+            if [ "$cantidad" = 1 ]; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::No se encontró un único paquete para este intento."
+          exit 1
       - id: despliegue
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
