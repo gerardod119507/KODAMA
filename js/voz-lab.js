@@ -12,6 +12,8 @@
   const estados={esperando:'En espera',escuchando:'Escuchando',procesando:'Procesando',aclaracion:'Faltan datos o hay conflictos',revision:'Revisión',confirmado:'Simulación confirmada',hablando:'Leyendo respuesta',error:'Error de verificación'};
   const H=global.KodamaVozHistorial;
   let registroTurno=null;
+  function empezarRegistro(datos){try{return H?.iniciar('interpretacion',datos)||null;}catch(_){return null;}}
+  function terminarRegistro(token,datos){try{H?.terminar(token,datos);}catch(_){/* el historial no debe bloquear el motor */}}
   let actor=null,subscription=null,capture=false,speaking=false,version=0,sessionVersion=0,loading=null,assetsReady=false,legacy=null,legacyCatalog='',catalog=[],compareTurn=null,dictated=false,oldLocks=[];
   const isBusy=s=>['procesando','escuchando','hablando'].includes(s?.value);
   const session=()=>typeof KodamaApi!=='undefined'&&KodamaApi.haySesion()&&typeof KodamaSupabase!=='undefined'?KodamaSupabase.correo()+':'+sessionVersion:null;
@@ -86,11 +88,11 @@
     if(!busy&&registroTurno){
       const token=registroTurno;registroTurno=null;
       const estado=s.value==='error'?'error':d.estado==='no_verificado'?'no_verificado':d.estado==='conflicto'?'conflicto':c.confirmado?'confirmado':s.value==='aclaracion'?'aclaracion':'completo';
-      H?.terminar(token,{estado,respuesta:c.respuesta,pregunta:c.pregunta,decision:e.decision.textContent,comparacion:e.comparar.checked&&!e.comparacion.hidden?e.comparacion.textContent:undefined,clases:c.clases});
+      terminarRegistro(token,{estado,respuesta:c.respuesta,pregunta:c.pregunta,decision:e.decision.textContent,comparacion:e.comparar.checked&&!e.comparacion.hidden?e.comparacion.textContent:undefined,clases:c.clases});
     }
   }
   function clear(){
-    if(registroTurno){H?.terminar(registroTurno,{estado:'interrumpido',detalle:'cambio_contexto'});registroTurno=null;}
+    if(registroTurno){terminarRegistro(registroTurno,{estado:'interrumpido',detalle:'cambio_contexto'});registroTurno=null;}
     version++;compareTurn=null;legacy=null;legacyCatalog='';catalog=[];
     stopAudio();subscription?.unsubscribe();actor?.stop();subscription=null;actor=null;
     e.texto.value='';dictated=false;e.dictado.textContent='';e.pregunta.textContent='';e.respuesta.textContent='';
@@ -159,7 +161,7 @@
     if(text.length>12000){e.dictado.textContent='Divide la instrucción en partes de hasta 12.000 caracteres.';return;}
     compareTurn=e.comparar.checked?text:null;
     e.comparacion.hidden=true;e.comparacion.textContent='';
-    registroTurno=H?.iniciar('interpretacion',{motor:'laboratorio',modo:e.modo.value,origen,entrada:text})||null;
+    registroTurno=empezarRegistro({motor:'laboratorio',modo:e.modo.value,origen,entrada:text});
     actor.send({type:'TEXTO',texto:text,origen:origin});
     e.texto.value='';dictated=false;e.dictado.textContent='';render();
   }

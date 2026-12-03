@@ -10,7 +10,7 @@
       }
       return 'dispositivo';
     }catch(_){return null;}
-  },notify:()=>root.dispatchEvent(new Event('kodama:voz-historial'))});
+  },notify:()=>queueMicrotask(()=>root.dispatchEvent(new Event('kodama:voz-historial')))});
 })(typeof window!=='undefined'?window:globalThis,function(opts){
   'use strict';
   const {storage,scope,notify=()=>{},now=()=>new Date(),id=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)}=opts;

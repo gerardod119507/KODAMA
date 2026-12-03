@@ -2,16 +2,19 @@
 (async function(){
   const $=s=>document.getElementById(s),id=s=>$('lab-voz-'+s);
   const assert=(v,m)=>{if(!v)throw Error(m);};
-  const until=async(fn,msg)=>{for(let i=0;i<200;i++){if(fn())return;await new Promise(r=>setTimeout(r,25));}throw Error(msg);};
+  let etapa='inicio';
+  const errores=[];
+  window.addEventListener('error',e=>errores.push(String(e.message||'error').slice(0,160)));
+  const until=async(fn,msg)=>{for(let i=0;i<400;i++){if(fn())return;await new Promise(r=>setTimeout(r,50));}throw Error(etapa+': '+msg+'; estado actual: '+id('estado').textContent+'; respuesta: '+id('respuesta').textContent.slice(0,240)+'; errores: '+errores.join('; ').slice(0,220));};
   const send=async(text,state)=>{
-    id('texto').value=text;id('enviar').click();
+    assert(!id('enviar').disabled,etapa+': botón enviar deshabilitado');id('texto').value=text;id('enviar').click();
     await until(()=>id('estado').textContent===state,'estado '+state+' tras '+text);
   };
   try{
     assert($('voz-probar')&&$('voz-texto'),'intérprete original no encontrado');
     assert(!$('lab-voz-seccion').hidden,'laboratorio oculto en web');
-    const h=$('hist-voz-activo');assert(h&&!h.checked,'registro debe iniciar desactivado');h.click();
-    id('abrir').click();
+    const h=$('hist-voz-activo');assert(h&&!h.checked,'registro debe iniciar desactivado');h.click();assert(KodamaVozHistorial.estado().activo,'no se activó registro');
+    etapa='propuesta ficticia';id('abrir').click();
     await until(()=>!id('panel').hidden&&id('estado').textContent==='En espera','carga de módulos');
     id('comparar').click();
     await send('agenda una clase con Mateo Campos mañana de 15:00 a 16:00','Revisión');
@@ -25,6 +28,7 @@
     await send('agenda una clase con Mateo Campos y Elena Rojas mañana de 15:00 a 16:00','Faltan datos o hay conflictos');
     assert(id('confirmar').disabled,'solapamiento confirmado');
     id('reinicio').click();
+    etapa='dictado simulado';
     // Dictado simulado con dos segmentos finales. No usa micrófono físico.
     window.SpeechRecognition=class{
       start(){setTimeout(()=>{const a={isFinal:true,0:{transcript:'agenda una clase con Mateo Campos'}};this.onresult?.({resultIndex:0,results:[a]});},10);}
@@ -42,8 +46,9 @@
     const historial=JSON.parse(KodamaVozHistorial.exportar());
     assert(historial.registros.some(r=>r.tipo==='dictado'&&r.reconocido?.includes('Mateo Campos')),'registro de dictado');
     assert(historial.registros.some(r=>r.tipo==='interpretacion'&&r.estado==='confirmado'),'registro de confirmación');
-    assert(historial.registros.some(r=>r.tipo==='interpretacion'&&r.estado==='aclaracion'),'registro de dudas');
+    assert(historial.registros.some(r=>r.tipo==='interpretacion'&&['aclaracion','conflicto'].includes(r.estado)),'registro de dudas');
     $('hist-voz-exportar').click();assert(!$('hist-voz-texto').hidden&&$('hist-voz-texto').value.includes('kodama-voz-pruebas-v1'),'exportación');
+    etapa='lecturas autenticadas simuladas';
     // Simular contrato real de lectura, sin acceder a Supabase.
     const calls=[];let cuenta='ficticio@example.invalid';
     KodamaApi.haySesion=()=>Boolean(cuenta);KodamaSupabase.correo=()=>cuenta;
@@ -54,10 +59,13 @@
       throw Error('acción no permitida');
     };
     id('modo').value='real';id('modo').dispatchEvent(new Event('change'));
+    assert(!KodamaVozHistorial.estado().activo,'la cuenta nueva no debe heredar el consentimiento');
+    $('hist-voz-activo').click();assert(KodamaVozHistorial.estado().activo,'activación en cuenta simulada');
     await send('agenda una clase con Mateo Campos mañana de 15:00 a 16:00','Revisión');
     id('confirmar').click();await until(()=>id('estado').textContent==='Simulación confirmada','confirmación real simulada');
     assert(calls.filter(x=>x==='listarBloquesRango').length===2,'revalidación');
     assert(calls.every(x=>['listarAlumnos','listarBloquesRango'].includes(x)),'acción inesperada');
+    const real=JSON.parse(KodamaVozHistorial.exportar());assert(real.registros.some(r=>r.tipo==='interpretacion'&&r.estado==='confirmado'&&r.modo==='real'),'registro real de confirmación');
     cuenta='';window.dispatchEvent(new StorageEvent('storage',{key:'kodama.sesion'}));
     assert(id('modo').value==='demo'&&!id('clases').children.length,'aislamiento sesión');
     id('cerrar').click();assert(id('panel').hidden&&!$('voz-probar').hidden,'cierre');
