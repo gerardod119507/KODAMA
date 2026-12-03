@@ -158,88 +158,9 @@
     if (m && m.length===4) {h=numero(m[1]);min=Number(m[2]);p=m[3];}
     else if (m) {h=numero(m[1]);min=m[2]!==undefined?Number(m[2]):({media:30,cuarto:15,treinta:30,quince:15}[m[3]]||0);p=m[4];}
     else if (suelta) {
-      m=new RegExp('^('+patron+')'+sufijo+'(?:\\s+horas?)?\\.?
-    dictar: dictar,
-    interpretar: interprete.turno,
-    disponible: function () { return Boolean(obtenerPlugin() || constructorWeb()); },
-    cancelar: function () { if (cancelarWeb) cancelarWeb(); }
-  };
-
-  const doc = global.document;
-  if (!doc) return;
-  const boton = doc.getElementById('voz-probar');
-  const estado = doc.getElementById('voz-estado');
-  const texto = doc.getElementById('voz-texto');
-  if (!boton || !estado || !texto) return;
-  const cancelar = doc.getElementById('voz-cancelar');
-  const interpretarPrueba = !plataformaNativa() ? instalarPrueba(global, doc, texto, boton, interprete) : null;
-  if (!global.KodamaVoz.disponible()) {
-    boton.disabled = true;
-    estado.textContent = mensaje(new Error(plataformaNativa() ? 'sin_plugin' : 'sin_web'));
-    return;
-  }
-  if (cancelar) cancelar.addEventListener('click', global.KodamaVoz.cancelar);
-  if (typeof global.addEventListener === 'function') {
-    global.addEventListener('pagehide', global.KodamaVoz.cancelar);
-  }
-  boton.addEventListener('click', async function () {
-    boton.disabled = true;
-    texto.value = '';
-    estado.textContent = 'Escuchando… Di una frase de prueba.';
-    if (cancelar && constructorWeb()) cancelar.hidden = false;
-    try {
-      texto.value = await dictar();
-      estado.textContent = 'Texto reconocido. No se guardó ningún dato.';
-      if (interpretarPrueba) interpretarPrueba();
-    } catch (error) {
-      estado.textContent = mensaje(error);
-    } finally {
-      boton.disabled = false;
-      if (cancelar) cancelar.hidden = true;
-    }
-  });
-})(window);
-).exec(t);
+      m=new RegExp('^('+patron+')'+sufijo+'(?:\\s+horas?)?\\.?$').exec(t);
       if(m){h=numero(m[1]);min=m[2]!==undefined?Number(m[2]):({media:30,cuarto:15,treinta:30,quince:15}[m[3]]||0);p=m[4];}
-      else if(anterior && new RegExp('^(?:'+periodo+'|manana|tarde|noche)\\.?
-    dictar: dictar,
-    disponible: function () { return Boolean(obtenerPlugin() || constructorWeb()); },
-    cancelar: function () { if (cancelarWeb) cancelarWeb(); }
-  };
-
-  const doc = global.document;
-  if (!doc) return;
-  const boton = doc.getElementById('voz-probar');
-  const estado = doc.getElementById('voz-estado');
-  const texto = doc.getElementById('voz-texto');
-  if (!boton || !estado || !texto) return;
-  const cancelar = doc.getElementById('voz-cancelar');
-  if (!global.KodamaVoz.disponible()) {
-    boton.disabled = true;
-    estado.textContent = mensaje(new Error(plataformaNativa() ? 'sin_plugin' : 'sin_web'));
-    return;
-  }
-  if (cancelar) cancelar.addEventListener('click', global.KodamaVoz.cancelar);
-  if (typeof global.addEventListener === 'function') {
-    global.addEventListener('pagehide', global.KodamaVoz.cancelar);
-  }
-  boton.addEventListener('click', async function () {
-    boton.disabled = true;
-    texto.value = '';
-    estado.textContent = 'Escuchando… Di una frase de prueba.';
-    if (cancelar && constructorWeb()) cancelar.hidden = false;
-    try {
-      texto.value = await dictar();
-      estado.textContent = 'Texto reconocido. No se guardó ningún dato.';
-    } catch (error) {
-      estado.textContent = mensaje(error);
-    } finally {
-      boton.disabled = false;
-      if (cancelar) cancelar.hidden = true;
-    }
-  });
-})(window);
-).test(t)) {h=anterior.h;min=anterior.min;p=t.replace(/\.$/,'');}
+      else if(anterior && new RegExp('^(?:'+periodo+'|manana|tarde|noche)\\.?$').test(t)) {h=anterior.h;min=anterior.min;p=t.replace(/\.$/,'');}
     }
     if (h===undefined) return {valor:null};
     if (h>23||h<0||min>59) return {valor:null,problema:'Esa hora no es válida.'};
@@ -266,7 +187,8 @@
     if (/\b(?:dos|tres|varias|muchas)\s+clases\b|\bclases\b/.test(t)) return {borrador:previo||null,respuesta:'Indica una sola clase por vez.'};
     const b=nuevo?{alumno:null,fecha:null,hora:null,pendiente:null}:{...previo};
     const campo=b.alumno===null?'alumno':b.fecha===null?'fecha':b.hora===null?'hora':null;
-    const f=fecha(t,hoy), h=hora(t,!nuevo&&campo==='hora',b.pendiente);
+    const soloPeriodo = !nuevo && b.pendiente && /^(?:(?:de|por) la )?(?:manana|tarde|noche)\.?$/.test(t);
+    const f=soloPeriodo?{valor:null}:fecha(t,hoy), h=hora(t,!nuevo&&(campo==='hora'||Boolean(soloPeriodo)),b.pendiente);
     const a=alumno(t,!nuevo&&campo==='alumno');
     if (a) b.alumno=a;
     if(f.valor)b.fecha=f.valor;
@@ -308,6 +230,7 @@
 
   global.KodamaVoz = {
     dictar: dictar,
+    interpretar: interprete.turno,
     disponible: function () { return Boolean(obtenerPlugin() || constructorWeb()); },
     cancelar: function () { if (cancelarWeb) cancelarWeb(); }
   };
@@ -319,6 +242,7 @@
   const texto = doc.getElementById('voz-texto');
   if (!boton || !estado || !texto) return;
   const cancelar = doc.getElementById('voz-cancelar');
+  const interpretarPrueba = !plataformaNativa() ? instalarPrueba(global, doc, texto, boton, interprete) : null;
   if (!global.KodamaVoz.disponible()) {
     boton.disabled = true;
     estado.textContent = mensaje(new Error(plataformaNativa() ? 'sin_plugin' : 'sin_web'));
@@ -336,6 +260,7 @@
     try {
       texto.value = await dictar();
       estado.textContent = 'Texto reconocido. No se guardó ningún dato.';
+      if (interpretarPrueba) interpretarPrueba();
     } catch (error) {
       estado.textContent = mensaje(error);
     } finally {
