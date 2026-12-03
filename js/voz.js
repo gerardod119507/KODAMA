@@ -120,18 +120,7 @@
     }
   }
 
-  function crearInterprete() {
-  // Catalogo de demostracion aislado: nunca consulta ni escribe datos reales.
-  const alumnos=Object.freeze([
-    {id:"demo-01",nombre:"Mateo Quispe Vargas"},
-    {id:"demo-02",nombre:"Mateo Quispe Rojas"},
-    {id:"demo-03",nombre:"Lucía Fernández Rojas"},
-    {id:"demo-04",nombre:"Valentina Mamani Choque"},
-    {id:"demo-05",nombre:"Diego Condori Flores"},
-    {id:"demo-06",nombre:"Sofía Villca Méndez"},
-    {id:"demo-07",nombre:"Camila Peña Salazar"},
-    {id:"demo-08",nombre:"Nicolás Rivas Paredes"}
-  ].map(Object.freeze));
+  function crearInterprete(alumnos=[]) {
   const normal=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\b([ap])\s*\.?\s*m\.?(?=\s|$|[,.!?])/g,"$1m").replace(/(\d)(am|pm)\b/g,"$1 $2").replace(/[¿?¡!,;]/g," ").replace(/\.(?=\s|$)/g," ").replace(/\s+/g," ").trim();
   const nums=Object.create(null);
   ["cero","uno","dos","tres","cuatro","cinco","seis","siete","ocho","nueve","diez","once","doce","trece","catorce","quince","dieciseis","diecisiete","dieciocho","diecinueve","veinte","veintiuno","veintidos","veintitres","veinticuatro","veinticinco","veintiseis","veintisiete","veintiocho","veintinueve"].forEach((s,i)=>{nums[s]=i;});
@@ -215,7 +204,7 @@
     if(!b.alumno){
       if(b.candidatos.length===1)falta.push("¿Te refieres a "+b.candidatos[0].nombre+"? Di «sí» u «opción 1».");
       else if(b.candidatos.length>1)falta.push("Hay varias coincidencias. Di el nombre completo o el número de opción:\n"+b.candidatos.map((a,i)=>(i+1)+". "+a.nombre).join("\n"));
-      else if(b.consulta)falta.push("No encontré «"+b.consulta+"» en la base ficticia. Prueba otro nombre o apellido.");
+      else if(b.consulta)falta.push("No encontré «"+b.consulta+"» entre los alumnos activos. Prueba otro nombre o apellido.");
       else falta.push("¿Con qué alumno?");
     }
     if(!b.fecha)falta.push(b.errorFecha||"¿Qué día será la clase?");
@@ -227,9 +216,9 @@
     const t=normal(entrada),actual=ahora(hoy);
     const nuevo=/\bclase\b/.test(t)&&(/\b(?:agenda|agendar|agendame|agendemos|programa|programar|programame|crea|crear|creame|anota|anotar|anotame|registra|registrar|registrame|quiero|quisiera|necesito|pon|ponme|poner|reserva|reservar|tengo|tendre|dar|darle|dictar|planifica|planificar)\b/.test(t)||/\bclase\s+(?:con|para|el|manana|hoy|a)\b/.test(t));
     if(/^(?:cancelar|cancela|olvida|reinicia|empezar de nuevo)\b/.test(t)||/\bno\s+(?:quiero|agendes|agendar|programes|programar|crear|crees|registres|anotes)\b/.test(t))return salida(null,"Prueba cancelada. No se guardó nada.");
-    if(/\b(?:pago|pagos|cobro|cobra|elimina|borra|modifica|reprograma|reagenda|confirma|guarda)\b/.test(t))return salida(previo||null,"En esta prueba solo preparo una clase ficticia; no ejecuto acciones.");
+    if(/\b(?:pago|pagos|cobro|cobra|elimina|borra|modifica|reprograma|reagenda|confirma|guarda)\b/.test(t))return salida(previo||null,"En esta prueba solo preparo una vista previa; no ejecuto acciones.");
     if(/\bclases\b|\b(?:dos|tres|varias)\s+clase\b/.test(t))return salida(previo||null,"Indica una sola clase por vez.");
-    if(!nuevo&&!previo)return salida(null,"Prueba: «Agenda una clase con Lucía Fernández Rojas mañana a las diez de la mañana».");
+    if(!nuevo&&!previo)return salida(null,"Prueba: «Agenda una clase con [nombre y apellido] mañana a las diez de la mañana».");
     const b=nuevo?{alumno:null,alumnoId:null,fecha:null,hora:null,pendiente:null,candidatos:[],consulta:null,errorFecha:null,errorHora:null}:{...previo,candidatos:[...(previo.candidatos||[])]};
     if(!nuevo&&b.candidatos.length){
       let idx=null;
@@ -262,27 +251,91 @@
   return {turno,alumnos:alumnos.map(a=>({...a}))};
 }
 
-  function instalarPrueba(global,doc,texto,boton,interpretar){
-  let borrador=null;
-  const panel=doc.createElement("div");
-  const aviso=doc.createElement("p");aviso.className="nota";aviso.textContent="Intérprete de voz — BASE FICTICIA (solo web). No consulta alumnos reales ni guarda clases. Habla o escribe; confirma los nombres dudosos.";
-  const catalogo=doc.createElement("details");catalogo.open=true;
-  const titulo=doc.createElement("summary");titulo.textContent="Alumnos ficticios disponibles ("+interpretar.alumnos.length+")";
-  const lista=doc.createElement("ul");for(const a of interpretar.alumnos){const li=doc.createElement("li");li.textContent=a.nombre;lista.append(li);}catalogo.append(titulo,lista);
-  const probar=doc.createElement("button");probar.type="button";probar.textContent="Interpretar texto";
-  const reiniciar=doc.createElement("button");reiniciar.type="button";reiniciar.className="secundario";reiniciar.textContent="Nueva prueba";
-  const resultado=doc.createElement("p");resultado.setAttribute("role","status");resultado.style.whiteSpace="pre-line";
-  const opciones=doc.createElement("div");panel.append(aviso,catalogo,probar,reiniciar,resultado,opciones);texto.insertAdjacentElement("afterend",panel);
-  texto.readOnly=false;texto.placeholder="Agenda una clase con Mateo Quispe mañana a las cuatro de la tarde";
-  function procesar(){if(!texto.value.trim())return;const r=interpretar.turno(texto.value,borrador);borrador=r.borrador;resultado.textContent=r.respuesta;opciones.replaceChildren();for(const [i,a] of (r.candidatos||[]).entries()){const b=doc.createElement("button");b.type="button";b.className="secundario";b.textContent=(i+1)+". "+a.nombre;b.addEventListener("click",()=>{texto.value="opción "+(i+1);procesar();});opciones.append(b);}}
-  probar.addEventListener("click",procesar);reiniciar.addEventListener("click",()=>{borrador=null;texto.value="";resultado.textContent="";opciones.replaceChildren();});return procesar;
-}
-
-  const interprete = crearInterprete();
+  // Usa la misma lectura autenticada que el directorio de alumnos de Kodama.
+  // Solo conserva el identificador y el nombre; no guarda ni transmite el catálogo al dictado.
+  function identidad() {
+    if(typeof KodamaApi==="undefined"||typeof KodamaSupabase==="undefined"||!KodamaApi.haySesion())return null;
+    return String(KodamaSupabase.correo()||"").trim()||null;
+  }
+  function normalizarCatalogo(filas) {
+    if(!Array.isArray(filas))throw new Error("catalogo_invalido");
+    const vistos=new Set(), alumnos=[];
+    for(const a of filas){
+      if(!a||a.id==null||String(a.archivado).toUpperCase()==="TRUE")continue;
+      const id=String(a.id).trim(), nombre=[a.nombre,a.apellido].filter(x=>typeof x==="string").join(" ").replace(/\s+/g," ").trim();
+      if(!id||!nombre||vistos.has(id))continue;
+      vistos.add(id);alumnos.push({id,nombre});
+    }
+    return alumnos.sort((a,b)=>a.id.localeCompare(b.id));
+  }
+  async function cargarCatalogoReal() {
+    const cuenta=identidad();
+    if(!cuenta)throw new Error("sin_sesion");
+    const r=await KodamaApi.llamar("listarAlumnos");
+    if(identidad()!==cuenta)throw new Error("sin_sesion");
+    if(!r||!r.ok||!r.data)throw new Error("catalogo_no_disponible");
+    return normalizarCatalogo(r.data.alumnos);
+  }
+  function instalarPrueba(global,doc,texto,boton){
+    let borrador=null, version=0, cuentaAnterior=null, firmaAnterior=null;
+    const panel=doc.createElement("div");
+    const aviso=doc.createElement("p");aviso.className="nota";aviso.textContent="Intérprete de voz — ALUMNOS REALES (solo web). Consulta tu registro con tu sesión de Kodama. Solo muestra una vista previa; no guarda clases ni modifica alumnos.";
+    const catalogo=doc.createElement("p");catalogo.className="nota";catalogo.setAttribute("role","status");catalogo.textContent="Se consultarán los alumnos activos al interpretar una instrucción.";
+    const probar=doc.createElement("button");probar.type="button";probar.textContent="Interpretar texto";
+    const reiniciar=doc.createElement("button");reiniciar.type="button";reiniciar.className="secundario";reiniciar.textContent="Nueva prueba";
+    const resultado=doc.createElement("p");resultado.setAttribute("role","status");resultado.style.whiteSpace="pre-line";
+    const opciones=doc.createElement("div");panel.append(aviso,catalogo,probar,reiniciar,resultado,opciones);texto.insertAdjacentElement("afterend",panel);
+    texto.readOnly=false;texto.placeholder="Agenda una clase con [nombre y apellido] mañana a las cuatro de la tarde";
+    function limpiar(){
+      version++;borrador=null;cuentaAnterior=null;firmaAnterior=null;texto.value="";resultado.textContent="";opciones.replaceChildren();probar.disabled=false;
+      catalogo.textContent="Se consultarán los alumnos activos al interpretar una instrucción.";
+    }
+    async function procesar(){
+      const entrada=texto.value.trim();if(!entrada)return;
+      const turno=++version, cuenta=identidad();
+      opciones.replaceChildren();resultado.textContent="";probar.disabled=true;
+      catalogo.textContent="Consultando alumnos activos…";
+      try{
+        const alumnos=await cargarCatalogoReal();
+        if(turno!==version)return;
+        if(!cuenta||identidad()!==cuenta)throw new Error("sin_sesion");
+        const firma=JSON.stringify(alumnos);
+        const cambio=Boolean(borrador)&&(cuentaAnterior!==cuenta||firmaAnterior!==firma);
+        if(cambio)borrador=null;
+        cuentaAnterior=cuenta;firmaAnterior=firma;
+        catalogo.textContent="Alumnos activos disponibles: "+alumnos.length+".";
+        if(!alumnos.length){borrador=null;resultado.textContent="No hay alumnos activos en tu registro. No se guardó nada.";return;}
+        const r=crearInterprete(alumnos).turno(entrada,borrador);
+        borrador=r.borrador;
+        resultado.textContent=(cambio?"El directorio cambió. Inicia una nueva instrucción si faltan datos.\n":"")+r.respuesta;
+        for(const [i,a] of (r.candidatos||[]).entries()){
+          const b=doc.createElement("button");b.type="button";b.className="secundario";b.textContent=(i+1)+". "+a.nombre;
+          b.addEventListener("click",()=>{texto.value="opción "+(i+1);procesar();});opciones.append(b);
+        }
+      }catch(error){
+        if(turno!==version)return;
+        borrador=null;cuentaAnterior=null;firmaAnterior=null;
+        catalogo.textContent=error.message==="sin_sesion"?"Inicia sesión en Configuración para consultar tus alumnos.":"No se pudo consultar el directorio. Comprueba tu sesión y conexión e inténtalo de nuevo.";
+        resultado.textContent="No se guardó nada.";
+      }finally{if(turno===version)probar.disabled=false;}
+    }
+    probar.addEventListener("click",procesar);reiniciar.addEventListener("click",limpiar);
+    // Borra los resultados privados cuando cambia o termina la sesión.
+    const salir=doc.getElementById("cerrar-sesion"),entrar=doc.getElementById("formulario");
+    if(salir)salir.addEventListener("click",limpiar,true);
+    if(entrar)entrar.addEventListener("submit",limpiar,true);
+    if(typeof global.addEventListener==="function"){
+      global.addEventListener("storage",e=>{if(e.key==="kodama.sesion"&&(!e.newValue||(cuentaAnterior&&identidad()!==cuentaAnterior)))limpiar();});
+      global.addEventListener("pagehide",limpiar);
+    }
+    return procesar;
+  }
 
   global.KodamaVoz = {
     dictar: dictar,
-    interpretar: interprete.turno,
+    interpretar: function(entrada,previo,hoy,alumnos=[]){return crearInterprete(alumnos).turno(entrada,previo,hoy);},
+    crearInterprete: crearInterprete,
+    cargarCatalogoReal: cargarCatalogoReal,
     disponible: function () { return Boolean(obtenerPlugin() || constructorWeb()); },
     cancelar: function () { if (cancelarWeb) cancelarWeb(); }
   };
@@ -294,7 +347,7 @@
   const texto = doc.getElementById('voz-texto');
   if (!boton || !estado || !texto) return;
   const cancelar = doc.getElementById('voz-cancelar');
-  const interpretarPrueba = !plataformaNativa() ? instalarPrueba(global, doc, texto, boton, interprete) : null;
+  const interpretarPrueba = !plataformaNativa() ? instalarPrueba(global, doc, texto, boton) : null;
   if (!global.KodamaVoz.disponible()) {
     boton.disabled = true;
     estado.textContent = mensaje(new Error(plataformaNativa() ? 'sin_plugin' : 'sin_web'));
@@ -312,7 +365,7 @@
     try {
       texto.value = await dictar();
       estado.textContent = 'Texto reconocido. No se guardó ningún dato.';
-      if (interpretarPrueba) interpretarPrueba();
+      if (interpretarPrueba) await interpretarPrueba();
     } catch (error) {
       estado.textContent = mensaje(error);
     } finally {

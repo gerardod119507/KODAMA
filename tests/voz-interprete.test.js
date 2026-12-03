@@ -44,4 +44,46 @@ function registrarPruebas(test,assert,turno){
   test("acciones fuera de alcance",()=>{assert.equal(t("registra un pago con Diego Condori Flores").borrador,null);});
   test("zona horaria Bolivia",()=>{const r=turno("agenda una clase con Diego Condori Flores mañana a las 16:00",null,new Date("2026-12-03T02:30:00Z"));assert.equal(r.borrador.fecha,"2026-12-03");});
 }
-registrarPruebas(test,assert,window.KodamaVoz.interpretar);
+const ficticios=[
+    {id:"demo-01",nombre:"Mateo Quispe Vargas"},
+    {id:"demo-02",nombre:"Mateo Quispe Rojas"},
+    {id:"demo-03",nombre:"Lucía Fernández Rojas"},
+    {id:"demo-04",nombre:"Valentina Mamani Choque"},
+    {id:"demo-05",nombre:"Diego Condori Flores"},
+    {id:"demo-06",nombre:"Sofía Villca Méndez"},
+    {id:"demo-07",nombre:"Camila Peña Salazar"},
+    {id:"demo-08",nombre:"Nicolás Rivas Paredes"}
+  ];
+registrarPruebas(test,assert,window.KodamaVoz.crearInterprete(ficticios).turno);
+
+test("catálogo real simulado: activos, identificadores reales, sin datos extra ni escrituras",async()=>{
+  const acciones=[], w={};
+  const api={haySesion:()=>true,llamar:async accion=>{acciones.push(accion);return {ok:true,data:{alumnos:[
+    {id:"db-17",nombre:"Ana",apellido:"Pérez",archivado:"FALSE",notas:"privado"},
+    {id:"db-18",nombre:"Ana",apellido:"Paredes",archivado:false},
+    {id:"db-19",nombre:"Luis",apellido:"Mora",archivado:"TRUE"},
+    {id:"db-20",nombre:"Eva",apellido:"Díaz",archivado:true}
+  ]}};}};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/voz.js'),'utf8'),{window:w,KodamaApi:api,KodamaSupabase:{correo:()=>"prueba@example.invalid"}});
+  const alumnos=await w.KodamaVoz.cargarCatalogoReal();
+  assert.equal(JSON.stringify(alumnos),JSON.stringify([{id:"db-17",nombre:"Ana Pérez"},{id:"db-18",nombre:"Ana Paredes"}]));
+  const turno=w.KodamaVoz.crearInterprete(alumnos).turno,hoy=new Date("2026-12-02T09:00:00-04:00");
+  assert.equal(turno("agenda una clase con Ana Pérez mañana a las 16:00",null,hoy).borrador.alumnoId,"db-17");
+  assert.equal(turno("agenda una clase con Ana mañana a las 16:00",null,hoy).candidatos.length,2);
+  assert.equal(turno("agenda una clase con Luis Mora mañana a las 16:00",null,hoy).candidatos.length,0);
+  assert.equal(turno("agenda una clase con Mateo Quispe Vargas mañana a las 16:00",null,hoy).candidatos.length,0);
+  assert.deepEqual(acciones,["listarAlumnos"]);
+});
+test("sin sesión, lectura fallida y cambio de cuenta no exponen un catálogo",async()=>{
+  let correo="", llamadas=0, ok=false, cambio=false;const w={};
+  const api={haySesion:()=>!!correo,llamar:async()=>{llamadas++;if(cambio)correo="otra@example.invalid";return ok?{ok:true,data:{alumnos:[]}}:{ok:false};}};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/voz.js'),'utf8'),{window:w,KodamaApi:api,KodamaSupabase:{correo:()=>correo}});
+  await assert.rejects(w.KodamaVoz.cargarCatalogoReal(),/sin_sesion/);assert.equal(llamadas,0);
+  correo="prueba@example.invalid";await assert.rejects(w.KodamaVoz.cargarCatalogoReal(),/catalogo_no_disponible/);
+  ok=true;assert.equal((await w.KodamaVoz.cargarCatalogoReal()).length,0);
+  cambio=true;await assert.rejects(w.KodamaVoz.cargarCatalogoReal(),/sin_sesion/);
+});
+test("el intérprete no usa alumnos de demostración por defecto",()=>{
+  const r=window.KodamaVoz.interpretar("agenda una clase con Mateo Quispe Vargas mañana a las 16:00",null,new Date("2026-12-02T09:00:00-04:00"));
+  assert.equal(r.candidatos.length,0);assert.equal(r.borrador.alumno,null);
+});
