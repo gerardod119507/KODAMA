@@ -58,7 +58,7 @@
     if(r.listoParaValidar){
       // Siempre se vuelve a verificar al confirmar: no se reutiliza un resultado anterior.
       try{
-        d=normalDecision(await validar({clases:copy(r.clases),pendientes:copy(r.pendientes),ahora:fecha,adaptador:api,signal}));
+        d=normalDecision(await validar({clases:copy(r.clases),pendientes:copy(r.pendientes),ahora:fecha,adaptador:api,catalogo,signal}));
       }catch(e){aborto(signal);d=sinVerificar();}
       aborto(signal);
     }

@@ -17,6 +17,8 @@ Este directorio conserva las decisiones, investigaciones, resultados de pruebas 
 
 | 2026-12-03 | [Fase 2 secuencial — conversación](2026-12-03-fase2-conversacion.md) |
 
+| 2026-12-03 | [Fase 3 secuencial — decisiones](2026-12-03-fase3-decisiones.md) |
+
 ## Reglas para continuar
 
 - Leer primero el historial, después la investigación y después el código vigente de `js/voz.js` y sus pruebas.
