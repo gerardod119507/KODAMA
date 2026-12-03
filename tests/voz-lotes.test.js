@@ -1,0 +1,36 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const window={};
+vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/voz.js'),'utf8'),{window});
+function pruebasLote(test,assert,api){
+  const alumnos=[{id:"demo-1",nombre:"Mateo Quispe Vargas"},{id:"demo-2",nombre:"Ana Pérez"},{id:"demo-3",nombre:"Ana Paredes"},{id:"demo-4",nombre:"Sofía Villca Méndez"}];
+  const hoy=new Date("2026-12-03T09:00:00-04:00"),turno=api.crearInterprete(alumnos).turno,t=(s,p)=>turno(s,p?.borrador||null,hoy);
+  const horario="agenda clases con Mateo Quispe Vargas el lunes de tres a cuatro de la tarde y el martes de cinco a siete de la noche y el miércoles de una a dos de la tarde y de tres a cuatro de la tarde";
+  test("cuatro clases, fechas y rangos",()=>{const r=t(horario);assert.equal(r.completo,true);assert.equal(r.clases.map(c=>c.fecha+" "+c.hora+"-"+c.fin).join("|"),"2026-12-07 15:00-16:00|2026-12-08 17:00-19:00|2026-12-09 13:00-14:00|2026-12-09 15:00-16:00");assert.equal(r.clases.every(c=>c.alumnoId==="demo-1"),true);});
+  test("ejemplo largo con cabecera y fechas al final",()=>{const r=t("programo una clase para el día lunes para el día martes para el día miércoles para Mateo Quispe Vargas de tres a cuatro de la tarde el día lunes de cinco a siete de la noche el día martes y de una a dos de la tarde y de tres a cuatro de la tarde el día miércoles");assert.equal(r.completo,true);assert.equal(r.clases.length,4);assert.equal(r.clases[2].fecha,"2026-12-09");assert.equal(r.clases[3].hora,"15:00");});
+  test("dos alumnos distintos",()=>{const r=t("agenda clases con Mateo Quispe Vargas el lunes de 15:00 a 16:00 y con Ana Pérez el martes de 17:00 a 19:00");assert.equal(r.completo,true);assert.equal(r.clases.map(c=>c.alumnoId).join(","),"demo-1,demo-2");});
+  test("diez clases recurrentes",()=>{const r=t("agenda diez clases con Mateo Quispe Vargas cada lunes y miércoles de 15:00 a 16:00 durante cinco semanas");assert.equal(r.clases.length,10);assert.equal(r.completo,true);assert.equal(r.clases[9].fecha,"2027-01-06");});
+  test("veinte clases recurrentes",()=>{const r=t("agenda veinte clases con Mateo Quispe Vargas cada lunes martes miércoles jueves viernes de 15:00 a 16:00 durante cuatro semanas");assert.equal(r.clases.length,20);assert.equal(r.completo,true);});
+  test("recurrencia pide duración",()=>{const r=t("agenda clases con Mateo Quispe Vargas cada lunes de 15:00 a 16:00");assert.equal(r.completo,false);const s=t("durante tres semanas",r);assert.equal(s.clases.length,3);assert.equal(s.completo,true);});
+  test("nombre ambiguo por grupo",()=>{const r=t("agenda clases con Ana el lunes de 15:00 a 16:00 y el martes de 15:00 a 16:00");assert.equal(r.candidatos.length,2);const s=t("opción 2",r);assert.equal(s.completo,true);assert.equal(s.clases.every(c=>c.alumnoId==="demo-3"),true);});
+  test("nombre fonético conserva confirmación",()=>{const r=t("agenda clases con Sofia Bilca Mendes el lunes de 15:00 a 16:00");assert.equal(r.candidatos.length,1);assert.equal(t("sí",r).clases[0].alumnoId,"demo-4");});
+  test("cambio de hora conserva duración",()=>{const s=t("mejor cambia la del martes para las seis de la tarde",t(horario));assert.equal(s.clases[1].hora,"18:00");assert.equal(s.clases[1].fin,"20:00");assert.equal(s.clases[0].hora,"15:00");});
+  test("cambio ambiguo por día",()=>{const s=t("cambia la del miércoles a las cinco de la tarde",t(horario));assert.equal(s.clases[2].hora,"13:00");assert.match(s.respuesta,/varias clases/);});
+  test("aclarar AM PM en corrección",()=>{const s=t("cambia la clase 2 a las seis",t(horario));assert.equal(s.completo,false);assert.equal(t("de la tarde",s).clases[1].hora,"18:00");});
+  test("retirar y confirmar simulación",()=>{const r=t("quita la clase 2",t(horario));assert.equal(r.clases.length,3);assert.equal(t("confirma todas",r).borrador.confirmado,true);});
+  test("añadir conservando contexto",()=>{const r=t("agrega otra el viernes de 15:00 a 16:00",t(horario));assert.equal(r.clases.length,5);assert.equal(r.clases[4].alumnoId,"demo-1");});
+  test("colisión bloquea confirmar",()=>{const r=t("agenda clases con Mateo Quispe Vargas el lunes de 15:00 a 17:00 y de 16:00 a 18:00");assert.equal(r.completo,false);assert.match(r.respuesta,/superponen/);assert.equal(t("confirma todas",r).borrador.confirmado,false);});
+  test("límites adyacentes",()=>{assert.equal(t("agenda clases con Mateo Quispe Vargas el lunes de 15:00 a 16:00 y de 16:00 a 17:00").completo,true);});
+  test("fecha pasada esta semana",()=>{const r=t("agenda clases con Mateo Quispe Vargas esta semana el lunes de 15:00 a 16:00");assert.equal(r.completo,false);assert.equal(r.clases[0].fecha,null);});
+  test("no inventar duración",()=>{const r=t("agenda clases con Mateo Quispe Vargas el lunes a las 15:00 y el martes a las 16:00");assert.equal(r.clases.length,2);assert.equal(r.clases[0].fin,null);assert.equal(r.completo,false);});
+  test("cantidad declarada",()=>{const r=t("agenda cinco clases con Mateo Quispe Vargas el lunes de 15:00 a 16:00");assert.equal(r.completo,false);assert.match(r.respuesta,/Pediste 5/);});
+  test("conflictos contra agenda simulada",()=>{const r=t(horario);assert.equal(api.crucesAgenda(r.clases,[{fecha:"2026-12-07",inicio:"15:30:00",fin:"16:30:00",estado:"programada"},{fecha:"2026-12-08",inicio:"17:00",fin:"19:00",estado:"cancelada"},{fecha:"2026-12-09",inicio:"14:00",fin:"15:00",estado:"programada"}]).length,1);});
+  test("límite 100 no confirma",()=>{const r=t("agenda clases con Mateo Quispe Vargas cada lunes martes miércoles jueves viernes de 15:00 a 16:00 durante 52 semanas");assert.equal(r.clases.length,100);assert.equal(r.completo,false);});
+  test("corrige alumno individual",()=>{const s=t("cambia la clase 2 con Ana Pérez",t(horario));assert.equal(s.clases[1].alumnoId,"demo-2");assert.equal(s.clases[0].alumnoId,"demo-1");});
+  test("cancelar todo",()=>{assert.equal(t("cancela",t(horario)).borrador,null);});
+}
+pruebasLote(test,assert,window.KodamaVoz);

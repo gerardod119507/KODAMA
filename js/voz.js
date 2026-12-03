@@ -248,7 +248,147 @@
     let aviso="";if(b.fecha===iso(actual.dia)&&b.hora&&b.hora<actual.hora)aviso="Aviso: esa hora de hoy ya pasó; esta es solo una simulación.";
     return salida(b,aviso);
   }
-  return {turno,alumnos:alumnos.map(a=>({...a}))};
+  function agendaMultiple(entrada,previo,hoy=new Date()){
+  const t=normal(entrada),actual=ahora(hoy),base=actual.dia;
+  const dp=String.raw`(?:(?:el|este|proximo|el proximo|los)\s+)?(?:dia\s+)?(?:${dias.join("|")})s?`;
+  const ep=String.raw`(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?|${num}\s+de\s+(?:${meses.join("|")})(?:\s+(?:de|del)\s+(?:\d{4}|dos mil(?:\s+${num})?))?)`;
+  const fp=String.raw`(?:${dp}\s+${ep}|${ep}|pasado manana|manana|hoy|ayer|anteayer|(?:dentro de|en)\s+${num}\s+dias?|${dp})`;
+  const hp=String.raw`${num}(?:(?:\s*:\s*|\s+y\s+)${num})?(?:\s+menos\s+${num})?(?:\s*${periodo})?`;
+  const rp=String.raw`\b(?:de|desde)\s+(?:las?\s+)?(${hp})\s+(?:a|hasta)\s+(?:las?\s+)?(${hp})\b`;
+  const ip=String.raw`\b(?:a|para|sobre)\s+las?\s+(${hp})\b`;
+  const rs=s=>[...s.matchAll(new RegExp(rp,"g"))];
+  const fs=s=>[...s.replace(/\b(?:de|por|en) la (?:manana|tarde|noche|madrugada)\b/g,hueco).matchAll(new RegExp(String.raw`\b${fp}\b`,"g"))];
+  const lote=Array.isArray(previo?.clases),agrega=/^(?:agrega|agregar|anade|suma|tambien|y otra|y otro)\b/.test(t);
+  const orden=/\b(?:agenda|agendar|agendame|agendemos|programa|programar|programame|programo|programemos|crea|crear|anota|anotar|reserva|reservar|planifica|planificar|quiero|necesito|organiza|organizar)\b/.test(t)&&/\bclases?\b/.test(t);
+  if(!lote&&!/\bclases\b|\b(?:cada|todos los|todas las)\b|\bdurante .+ semanas?\b/.test(t)&&!rs(t).length&&!(agrega&&previo))return turno(entrada,previo,hoy);
+  const nuevo=()=>({clases:[],grupos:[],avisos:[],confirmado:false,cantidad:null,semana:null,pendienteOrden:null,correccion:null});
+  const grupo=()=>({alumno:null,alumnoId:null,candidatos:[],consulta:""});
+  const copia=b=>JSON.parse(JSON.stringify(b));
+  const pendiente=b=>b.grupos.find(g=>!g.alumnoId);
+  function asignar(g,a){g.alumno=a.nombre;g.alumnoId=a.id;g.candidatos=[];}
+  function buscar(g,q,lista=nombres){g.consulta=q.join(" ");g.alumno=null;g.alumnoId=null;g.candidatos=coincidencias(q,lista);if(g.candidatos.length===1&&g.candidatos[0].completo)asignar(g,g.candidatos[0]);}
+  const min=h=>{const [a,b]=h.split(":").map(Number);return a*60+b;};
+  const hm=n=>dos(Math.floor(n/60))+":"+dos(n%60);
+  const valido=h=>typeof h==="string"&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(h);
+  const ds=f=>f?dias[new Date(f+"T00:00:00Z").getUTCDay()]:"";
+  function podar(b){const ids=[...new Set(b.clases.map(c=>c.grupo))].sort((a,c)=>a-c),map=new Map(ids.map((x,i)=>[x,i]));b.grupos=ids.map(x=>b.grupos[x]);for(const c of b.clases)c.grupo=map.get(c.grupo);}
+  function responder(b,nota=""){
+    if(!b)return salida(null,nota);
+    const g=pendiente(b),dudas=[...b.avisos],cruces=[];
+    const clases=b.clases.map(c=>({...c,alumno:b.grupos[c.grupo]?.alumno||null,alumnoId:b.grupos[c.grupo]?.alumnoId||null}));
+    const filas=clases.map((c,i)=>(i+1)+". "+(c.alumno||"Alumno pendiente")+" | "+(c.fecha?ds(c.fecha)+" "+c.fecha:"fecha pendiente")+" | "+(c.hora||"inicio pendiente")+" – "+(c.fin||"fin pendiente")+(c.problema?" ("+c.problema+")":""));
+    for(let i=0;i<clases.length;i++)for(let j=i+1;j<clases.length;j++){const a=clases[i],c=clases[j];if(a.fecha&&a.fecha===c.fecha&&valido(a.hora)&&valido(a.fin)&&valido(c.hora)&&valido(c.fin)&&a.hora<c.fin&&c.hora<a.fin)cruces.push("Las clases "+(i+1)+" y "+(j+1)+" se superponen.");}
+    if(b.correccion)dudas.push("Hay una corrección pendiente.");
+    if(b.pendienteOrden)dudas.push("¿Durante cuántas semanas? Por ejemplo: durante cuatro semanas (1 a 52).");
+    if(g)dudas.push(g.candidatos.length?"¿Qué alumno corresponde a «"+(g.consulta||"pendiente")+"»?\n"+g.candidatos.map((a,i)=>(i+1)+". "+a.nombre).join("\n"):"Dime el nombre completo del alumno"+(g.consulta?" «"+g.consulta+"»":"")+".");
+    if(!clases.length&&!b.pendienteOrden)dudas.push("Indica los días y horarios de las clases.");
+    const faltan=clases.map((c,i)=>!c.fecha||!valido(c.hora)||!valido(c.fin)||c.hora>=c.fin||c.problema?i+1:null).filter(x=>x!==null);
+    if(faltan.length)dudas.push("Aclara las clases "+faltan.join(", ")+". Ejemplo: «cambia la clase "+faltan[0]+" el lunes de 15:00 a 16:00».");
+    if(b.cantidad!=null&&b.cantidad!==clases.length)dudas.push("Pediste "+b.cantidad+" clases; identifiqué "+clases.length+". Completa o corrige la lista.");
+    const completo=clases.length>0&&!dudas.length&&!cruces.length;
+    b.confirmado=Boolean(b.confirmado&&completo);
+    return {borrador:b,clases,candidatos:g?.candidatos||[],completo,respuesta:[clases.length+" clase(s) de prueba",...filas,nota,...dudas,...cruces,completo?(b.confirmado?"Vista previa confirmada.":"Vista previa completa. Di «confirma todas» para aceptar la simulación."):"","No se guardó ninguna clase."].filter(Boolean).join("\n")};
+  }
+  function rango(a,b){
+    const p=s=>s.match(new RegExp(String.raw`\b${periodo}$`)),parse=s=>hora("a las "+s,false);
+    let x=parse(a),y=parse(b);
+    if(!x.valor&&x.pendiente&&p(b))x=parse(a+" "+p(b)[0]);
+    if(!y.valor&&y.pendiente&&p(a))y=parse(b+" "+p(a)[0]);
+    if(!x.valor||!y.valor)return {hora:x.valor||null,fin:y.valor||null,problema:x.problema||y.problema||"Aclara inicio y fin.",rangoOriginal:[a,b]};
+    return {hora:x.valor,fin:y.valor,problema:x.valor>=y.valor?"El fin debe ser posterior al inicio; aclara AM/PM.":null,rangoOriginal:[a,b]};
+  }
+  function dia(m,semana){
+    const f=m[0].replace(/\b(sabado|domingo)s\b/g,"$1"),d=dias.findIndex(x=>new RegExp("\\b"+x+"\\b").test(f));
+    if(semana&&d!==-1&&!new RegExp(ep).test(f)){const lunes=sumar(base,-((base.getUTCDay()+6)%7)+(semana==="proxima"?7:0)),x=sumar(lunes,(d+6)%7);return x<base?{valor:null,problema:"Ese día de esta semana ya pasó."}:{valor:iso(x)};}
+    return fecha(f,base);
+  }
+  function marcas(s){return [...s.matchAll(/\b(?:con|para)\s+(?:(?:el|la)\s+)?(?:(?:alumno|alumna|estudiante)\s+)?(?=[a-z])/g)].filter(m=>{const r=s.slice(m.index+m[0].length);return !dias.includes(r.split(" ")[0])&&!/^(?:dia|hoy|manana|pasado|ayer|anteayer|dentro|esta|este|proxim[oa]|cada|las|los|una|un|el|la|todos|todas|mediodia|medianoche|semana)\b/.test(r)&&!new RegExp(String.raw`^${num}\b`).test(r);});}
+  function analizar(s,b,anadir=false){
+    const semana=/\b(?:la )?proxima semana\b/.test(s)?"proxima":/\besta semana\b/.test(s)?"esta":anadir?b.semana:null;b.semana=semana;
+    const dur=new RegExp(String.raw`\b(?:durante|por)\s+(${num})\s+semanas?\b`).exec(s),rep=/\b(?:cada|todos los|todas las)\b/.test(s)||Boolean(dur),n=dur?numero(dur[1]):1;
+    if(rep&&(!dur||!Number.isInteger(n)||n<1||n>52)){if(!anadir)b.pendienteOrden=s.replace(new RegExp(String.raw`\b(?:durante|por)\s+${num}\s+semanas?\b`),"").trim();else b.avisos.push("Repite la instrucción indicando cuántas semanas (1 a 52).");return;}
+    const cuenta=new RegExp(String.raw`\b(${num})\s+clases\b`).exec(s);if(cuenta&&!anadir)b.cantidad=numero(cuenta[1]);
+    s=s.replace(/\b(?:la )?proxima semana\b|\besta semana\b/g,hueco);if(dur)s=s.replace(dur[0],hueco(dur[0]));s=s.replace(/\b(?:cada|todos los|todas las)\b/g,hueco);
+    const ms=marcas(s),cab=ms.length?fs(s.slice(0,ms[0].index)):[],segs=ms.length?ms.map((m,i)=>s.slice(m.index+m[0].length,ms[i+1]?.index??s.length)):[s],desde=b.clases.length;
+    const extras=new Set("cada semana semanas todos todas programo programemos organiza organizar sesiones distintas diferentes agrega agregar anade suma otra otro tambien para el mismo misma luego despues ademas respectivamente mas hasta desde".split(" "));
+    function append(gi,f,h){
+      for(let w=0;w<n;w++){
+        if(b.clases.length>=100){const a="Límite: 100 clases por borrador; divide la instrucción.";if(!b.avisos.includes(a))b.avisos.push(a);break;}
+        const fd=f.valor?iso(sumar(new Date(f.valor+"T00:00:00Z"),7*w)):null;
+        b.clases.push({grupo:gi,fecha:fd,...h,problema:f.problema||h.problema||(fd===iso(base)&&h.hora&&h.hora<actual.hora?"Esa hora de hoy ya pasó.":null)});
+      }
+    }
+    for(let i=0;i<segs.length;i++){
+      const seg=segs[i],fe=fs(seg),ra=rs(seg);
+      const hs=[...ra.map(m=>({index:m.index,len:m[0].length,h:rango(m[1],m[2])})),...[...seg.matchAll(new RegExp(ip,"g"))].filter(m=>!ra.some(r=>m.index>=r.index&&m.index<r.index+r[0].length)).map(m=>({index:m.index,len:m[0].length,h:{hora:hora("a las "+m[1],false).valor||null,fin:null,problema:"Indica la hora de fin y aclara AM/PM si hace falta."}}))].sort((a,b)=>a.index-b.index);
+      const primera=Math.min(fe[0]?.index??seg.length,hs[0]?.index??seg.length),q=tokens(seg.slice(0,primera)).filter(x=>!extras.has(x));
+      let gi;
+      if(q.length||!b.grupos.length||ms.length||anadir&&b.grupos.length!==1){const g=grupo();buscar(g,q);gi=b.grupos.push(g)-1;}else gi=b.grupos.length-1;
+      const ff=fe.map(m=>({index:m.index,len:m[0].length,texto:m[0],...dia(m,semana)}));
+      if(!hs.length){for(const f of ff.length?ff:i===0?cab.map(m=>dia(m,semana)):[])append(gi,f,{hora:null,fin:null,problema:"Indica el horario."});if(!ff.length&&!cab.length)b.avisos.push("Falta un día y horario para un alumno.");continue;}
+      const ev=[...ff.map(f=>({...f,tipo:"f"})),...hs.map(h=>({...h,tipo:"h"}))].sort((a,b)=>a.index-b.index),runs=[];
+      for(const e of ev){if(runs.length&&runs[runs.length-1][0].tipo===e.tipo)runs[runs.length-1].push(e);else runs.push([e]);}
+      const sinFecha={valor:null,problema:"Indica el día de esta clase."};
+      if(!ff.length){const dd=i===0&&cab.length?cab.map(m=>dia(m,semana)):[sinFecha];for(const f of dd)for(const h of hs)append(gi,f,h.h);}
+      else if(runs[0][0].tipo==="f"){for(let j=0;j<runs.length;j+=2){const dd=runs[j],tt=runs[j+1];if(!tt){for(const f of dd)append(gi,f,{hora:null,fin:null,problema:"Indica el horario."});continue;}for(const f of dd)for(const h of tt)append(gi,f,h.h);}}
+      else{for(let j=0;j<runs.length;j+=2){const tt=runs[j],dd=runs[j+1]||[sinFecha];for(const f of dd)for(const h of tt)append(gi,f,h.h);}}
+      if(i===0&&cab.length&&ff.length&&cab.map(m=>dia(m,semana)).some(f=>!f.valor||!b.clases.slice(desde).some(c=>c.fecha===f.valor)))b.avisos.push("Hay días anunciados sin horario asociado.");
+      let resto=seg.slice(primera);for(const e of [...ev].reverse()){const j=e.index-primera;if(j>=0)resto=resto.slice(0,j)+hueco(resto.slice(j,j+e.len))+resto.slice(j+e.len);}
+      const desconocido=tokens(resto).filter(x=>!extras.has(x));if(desconocido.length)b.avisos.push("No quedó interpretado: «"+desconocido.join(" ")+"». Reformula si corresponde a otra clase.");
+    }
+    if(n>1&&!anadir)b.clases.sort((a,c)=>(a.fecha||"9999").localeCompare(c.fecha||"9999")||(a.hora||"99").localeCompare(c.hora||"99"));
+  }
+  function objetivos(s,b){
+    const m=new RegExp(String.raw`\b(?:clase|sesion|numero)\s+(${num})\b`).exec(s);
+    if(m){const i=numero(m[1])-1;return Number.isInteger(i)&&b.clases[i]?[i]:[];}
+    const f=fs(s)[0];
+    if(f){const w=dias.find(d=>new RegExp("\\b"+d+"\\b").test(f[0])),d=dia(f,b.semana).valor;return b.clases.map((c,i)=>c.fecha&&(w&&!new RegExp(ep).test(f[0])?ds(c.fecha)===w:c.fecha===d)?i:-1).filter(i=>i>=0);}
+    if(/\b(?:ultima|ultimo)\b/.test(s))return b.clases.length?[b.clases.length-1]:[];
+    if(/\b(?:primera|primero)\b/.test(s))return b.clases.length?[0]:[];
+    return b.clases.length===1?[0]:[];
+  }
+  if(/^(?:cancela(?:r)?|olvida|reinicia|empezar de nuevo)\b/.test(t)&&!/\b(?:clase|sesion|del|de la)\b/.test(t)||/\bno\s+(?:quiero|agendes|agendar|programes|programar|crear|crees|registres|anotes)\b/.test(t))return salida(null,"Prueba cancelada. No se guardó nada.");
+  if(/\b(?:pago|pagos|cobro|cobra|guarda|guardar)\b/.test(t))return lote?responder(copia(previo),"Solo preparo vistas previas; no guardo datos."):salida(null,"Esta prueba no ejecuta acciones.");
+  if(!lote||orden&&!agrega&&!/^(?:confirma|cambia|corrige|mueve|mejor|quita|elimina|borra|cancela)\b/.test(t)){
+    const b=nuevo();if(agrega&&previo?.alumno){b.grupos.push({alumno:previo.alumno,alumnoId:previo.alumnoId,candidatos:[],consulta:""});b.clases.push({grupo:0,fecha:previo.fecha,hora:previo.hora,fin:null,problema:"Indica la hora de fin."});}
+    analizar(t,b,agrega);return responder(b);
+  }
+  const b=copia(previo);b.confirmado=false;
+  if(b.pendienteOrden){const d=new RegExp(String.raw`^(?:(?:durante|por)\s+)?(${num})\s+semanas?$`).exec(t);if(d){const z=nuevo();analizar(b.pendienteOrden+" durante "+d[1]+" semanas",z);return responder(z);}}
+  const esPeriodo=new RegExp(String.raw`^(?:${periodo}|manana|tarde|noche)$`).test(t),per=/^(?:manana|tarde|noche)$/.test(t)?"de la "+t:t;
+  if(b.correccion&&esPeriodo){const p=b.correccion;delete b.correccion;return agendaMultiple(p+" "+per,b,hoy);}
+  if(/^(?:confirma(?:r)?|acepta(?:r)?)(?:\s+(?:todas|todo|la lista|las clases))?$/.test(t)){b.confirmado=true;const r=responder(b);return r.completo?r:responder(b,"Primero resuelve las dudas y cruces.");}
+  if(agrega){analizar(t,b,true);return responder(b);}
+  if(/^(?:cambia|cambiar|corrige|corregir|mueve|modifica|reprograma|reagenda|quita|elimina|borra|cancela|mejor)\b/.test(t)){
+    const ids=objetivos(t,b);
+    if(ids.length!==1)return responder(b,ids.length>1?"Ese día tiene varias clases. Indica el número.":"Indica el número o día de la clase que quieres corregir.");
+    const i=ids[0],c=b.clases[i];
+    if(/^(?:quita|elimina|borra|cancela)\b/.test(t)){b.clases.splice(i,1);podar(b);b.cantidad=null;delete b.correccion;return responder(b,"Retiré la clase del borrador.");}
+    const rgs=rs(t),rg=rgs[0],fd=fs(t),porNumero=new RegExp(String.raw`\b(?:clase|sesion|numero)\s+${num}\b`).test(t),nf=fd.length>1||porNumero?fd[fd.length-1]:null;
+    if(rgs.length>1)return responder(b,"Corrige un rango por vez.");
+    let fechaNueva=c.fecha;
+    if(nf){const f=dia(nf,b.semana);if(!f.valor)return responder(b,f.problema||"Aclara la nueva fecha.");fechaNueva=f.valor;}
+    if(rg){const r=rango(rg[1],rg[2]);if(r.problema){b.correccion=t;return responder(b,r.problema);}Object.assign(c,r,{fecha:fechaNueva});delete b.correccion;return responder(b,"Revisé la clase "+(i+1)+".");}
+    const ini=[...t.matchAll(new RegExp(ip,"g"))].pop();
+    if(ini){const h=hora("a las "+ini[1],false);if(!h.valor){b.correccion=t;return responder(b,h.problema||"Aclara la nueva hora.");}if(!valido(c.hora)||!valido(c.fin))return responder(b,"Indica el rango completo, de inicio a fin.");const fin=min(h.valor)+min(c.fin)-min(c.hora);if(fin>=1440||fin<=min(h.valor))return responder(b,"Indica un horario válido dentro del día.");c.hora=h.valor;c.fin=hm(fin);c.fecha=fechaNueva;c.problema=null;delete b.correccion;return responder(b,"Cambié el inicio conservando la duración.");}
+    if(nf&&fechaNueva){c.fecha=fechaNueva;if(c.hora&&c.fin&&c.hora<c.fin)c.problema=null;delete b.correccion;return responder(b,"Actualicé la fecha de la clase "+(i+1)+".");}
+    const nm=marcas(t)[0];if(nm){const g=grupo();buscar(g,tokens(t.slice(nm.index+nm[0].length)));c.grupo=b.grupos.push(g)-1;podar(b);delete b.correccion;return responder(b,"Actualicé el alumno de la clase "+(i+1)+".");}
+    return responder(b,"Indica el nuevo día o rango horario.");
+  }
+  const g=pendiente(b);
+  if(g){
+    const idx=new RegExp(String.raw`^(?:(?:la )?opcion(?: numero)?\s+)?(${num})$`).exec(t);
+    if(idx){const a=g.candidatos[numero(idx[1])-1];if(a)asignar(g,a);else return responder(b,"Esa opción no está en la lista.");}
+    else if(/^(?:si|correcto|exacto|si correcto)$/.test(t)){if(g.candidatos.length===1)asignar(g,g.candidatos[0]);else return responder(b,"Indica el nombre completo o la opción.");}
+    else if(/^(?:no|ninguno|ninguna|otro|otra)$/.test(t)){g.candidatos=[];g.consulta="";}
+    else{const q=tokens(t),antes=g.candidatos;buscar(g,q,antes.length?nombres.filter(n=>antes.some(a=>a.id===n.id)):nombres);if(!g.candidatos.length&&!g.alumnoId)buscar(g,q);if(g.candidatos.length===1&&antes.length>1&&antes.some(a=>a.id===g.candidatos[0].id)&&q.every(x=>nombres.find(n=>n.id===g.candidatos[0].id).palabras.includes(x)))asignar(g,g.candidatos[0]);}
+    return responder(b);
+  }
+  const pends=b.clases.filter(c=>c.rangoOriginal&&c.problema);
+  if(pends.length===1&&esPeriodo){const c=pends[0],r=rango(c.rangoOriginal[0],c.rangoOriginal[1]+" "+per);Object.assign(c,r);return responder(b);}
+  return responder(b,"Puedes cambiar una clase por su número, agregar otra o confirmar todas.");
+}
+  return {turno:agendaMultiple,alumnos:alumnos.map(a=>({...a}))};
 }
 
   // Usa la misma lectura autenticada que el directorio de alumnos de Kodama.
@@ -276,6 +416,18 @@
     if(!r||!r.ok||!r.data)throw new Error("catalogo_no_disponible");
     return normalizarCatalogo(r.data.alumnos);
   }
+  function crucesAgenda(clases,bloques){
+  const avisos=[];
+  for(const [i,c] of clases.entries()){
+    if(!c.fecha||!c.hora||!c.fin||c.hora>=c.fin)continue;
+    for(const b of bloques){
+      if(!b||String(b.archivado).toUpperCase()==="TRUE"||["cancelada","cancelado"].includes(String(b.estado||"").toLowerCase()))continue;
+      const inicio=String(b.inicio||"").slice(0,5),fin=String(b.fin||"").slice(0,5);
+      if(b.fecha===c.fecha&&/^\d\d:\d\d$/.test(inicio)&&/^\d\d:\d\d$/.test(fin)&&c.hora<fin&&inicio<c.fin)avisos.push("Clase "+(i+1)+": ya existe un bloque de "+inicio+" a "+fin+" el "+c.fecha+".");
+    }
+  }
+  return [...new Set(avisos)];
+}
   function instalarPrueba(global,doc,texto,boton){
     let borrador=null, version=0, cuentaAnterior=null, firmaAnterior=null;
     const panel=doc.createElement("div");
@@ -285,7 +437,7 @@
     const reiniciar=doc.createElement("button");reiniciar.type="button";reiniciar.className="secundario";reiniciar.textContent="Nueva prueba";
     const resultado=doc.createElement("p");resultado.setAttribute("role","status");resultado.style.whiteSpace="pre-line";
     const opciones=doc.createElement("div");panel.append(aviso,catalogo,probar,reiniciar,resultado,opciones);texto.insertAdjacentElement("afterend",panel);
-    texto.readOnly=false;texto.placeholder="Agenda una clase con [nombre y apellido] mañana a las cuatro de la tarde";
+    texto.readOnly=false;texto.placeholder="Agenda clases con [nombre y apellido] el lunes de 15:00 a 16:00 y el martes de 17:00 a 19:00";
     function limpiar(){
       version++;borrador=null;cuentaAnterior=null;firmaAnterior=null;texto.value="";resultado.textContent="";opciones.replaceChildren();probar.disabled=false;
       catalogo.textContent="Se consultarán los alumnos activos al interpretar una instrucción.";
@@ -306,8 +458,30 @@
         catalogo.textContent="Alumnos activos disponibles: "+alumnos.length+".";
         if(!alumnos.length){borrador=null;resultado.textContent="No hay alumnos activos en tu registro. No se guardó nada.";return;}
         const r=crearInterprete(alumnos).turno(entrada,borrador);
+        let revision="";
+        if(Array.isArray(r.clases)&&r.clases.some(c=>c.fecha&&c.hora&&c.fin)){
+          const fechas=[...new Set(r.clases.filter(c=>c.fecha&&c.hora&&c.fin).map(c=>c.fecha))].sort();
+          try{
+            const bloques=[];
+            for(let i=0;i<fechas.length;i+=8){
+              const respuestas=await Promise.all(fechas.slice(i,i+8).map(fecha=>KodamaApi.llamar("listarBloquesDia",{fecha})));
+              if(turno!==version)return;
+              if(identidad()!==cuenta)throw new Error("sin_sesion");
+              for(const agenda of respuestas){if(!agenda||!agenda.ok||!Array.isArray(agenda.data))throw new Error("agenda_no_disponible");bloques.push(...agenda.data);}
+            }
+            const cruces=crucesAgenda(r.clases,bloques);
+            if(cruces.length){if(r.borrador)r.borrador.confirmado=false;r.completo=false;r.respuesta=r.respuesta.replace("Vista previa confirmada.","Vista previa con conflictos.").replace("Vista previa completa. Di «confirma todas» para aceptar la simulación.","Resuelve los conflictos antes de confirmar.");revision="\nConflictos con tu agenda:\n"+cruces.join("\n");}
+            else revision="\nSin cruces con los bloques existentes en las fechas consultadas.";
+          }catch(error){
+            if(turno!==version)return;
+            if(identidad()!==cuenta)throw new Error("sin_sesion");
+            if(r.borrador)r.borrador.confirmado=false;r.completo=false;
+            r.respuesta=r.respuesta.replace("Vista previa confirmada.","Vista previa sin verificación de agenda.").replace("Vista previa completa. Di «confirma todas» para aceptar la simulación.","Vista previa sin verificación de agenda.");
+            revision="\nNo se pudo verificar la agenda. No hay confirmación de disponibilidad.";
+          }
+        }
         borrador=r.borrador;
-        resultado.textContent=(cambio?"El directorio cambió. Inicia una nueva instrucción si faltan datos.\n":"")+r.respuesta;
+        resultado.textContent=(cambio?"El directorio cambió. Inicia una nueva instrucción si faltan datos.\n":"")+r.respuesta+revision;
         for(const [i,a] of (r.candidatos||[]).entries()){
           const b=doc.createElement("button");b.type="button";b.className="secundario";b.textContent=(i+1)+". "+a.nombre;
           b.addEventListener("click",()=>{texto.value="opción "+(i+1);procesar();});opciones.append(b);
@@ -336,6 +510,7 @@
     interpretar: function(entrada,previo,hoy,alumnos=[]){return crearInterprete(alumnos).turno(entrada,previo,hoy);},
     crearInterprete: crearInterprete,
     cargarCatalogoReal: cargarCatalogoReal,
+    crucesAgenda: crucesAgenda,
     disponible: function () { return Boolean(obtenerPlugin() || constructorWeb()); },
     cancelar: function () { if (cancelarWeb) cancelarWeb(); }
   };
