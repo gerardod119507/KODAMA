@@ -121,109 +121,161 @@
   }
 
   function crearInterprete() {
-  const horas = {una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiuno:21,veintiuna:21,veintidos:22,veintitres:23};
-  const normal = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b([ap])\s*\.\s*m\.?/g,'$1m').replace(/[¿?¡!,;]+/g,' ').replace(/\s+/g,' ').trim();
-  const numero = s => /^\d+$/.test(s) ? Number(s) : horas[s];
-  const dos = n => String(n).padStart(2,'0');
-  function fecha(t, hoy) {
-    const texto = t.replace(/\b(?:de|por|en) la manana\b/g,'');
-    const relativa = /\b(pasado manana|manana|hoy)\b/.exec(texto);
-    const exacta = /\b(\d{1,2})[/-](\d{1,2})(?:[/-](\d{4}))?\b/.exec(texto);
-    const dias = ['domingo','lunes','martes','miercoles','jueves','viernes','sabado'];
-    const semana = new RegExp('\\b('+dias.join('|')+')\\b').exec(texto);
-    if (Number(Boolean(relativa))+Number(Boolean(exacta))+Number(Boolean(semana)) > 1) return {valor:null,problema:'Indica una sola fecha.'};
-    if (/\b(?:ayer|anteayer)\b/.test(texto)) return {valor:null,problema:'Indica una fecha de hoy en adelante.'};
-    const base = new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate());
-    let d = new Date(base);
-    if (relativa) d.setDate(d.getDate()+({hoy:0,manana:1,'pasado manana':2}[relativa[1]]));
-    else if (exacta) {
-      const y = exacta[3] ? Number(exacta[3]) : base.getFullYear(), m=Number(exacta[2]), a=Number(exacta[1]);
-      d = new Date(y,m-1,a);
-      if (d.getFullYear()!==y||d.getMonth()!==m-1||d.getDate()!==a) return {valor:null,problema:'Esa fecha no es válida.'};
-    } else if (semana) {
-      let delta=(dias.indexOf(semana[1])-base.getDay()+7)%7;
-      if (/\bproximo\b/.test(texto)&&delta===0) delta=7;
-      d.setDate(d.getDate()+delta);
-    } else return {valor:null};
-    if (d<base) return {valor:null,problema:'La fecha ya pasó; indica otra.'};
-    return {valor:d.getFullYear()+'-'+dos(d.getMonth()+1)+'-'+dos(d.getDate())};
-  }
-  function hora(t, suelta, anterior) {
-    const patron='(?:\\d{1,2}|'+Object.keys(horas).join('|')+')';
-    const periodo='(?:am|pm|de la manana|de la tarde|de la noche|por la manana|por la tarde|por la noche)';
-    const sufijo='(?:\\s*(?::\\s*(\\d{2})|y\\s+(media|cuarto|treinta|quince)))?\\s*('+periodo+')?';
-    let m=new RegExp('\\ba la(?:s)?\\s+('+patron+')'+sufijo+'\\b').exec(t);
-    if (!m) m=new RegExp('\\b(\\d{1,2}):(\\d{2})\\s*('+periodo+')?\\b').exec(t);
-    let h,min=0,p;
-    if (m && m.length===4) {h=numero(m[1]);min=Number(m[2]);p=m[3];}
-    else if (m) {h=numero(m[1]);min=m[2]!==undefined?Number(m[2]):({media:30,cuarto:15,treinta:30,quince:15}[m[3]]||0);p=m[4];}
-    else if (suelta) {
-      m=new RegExp('^('+patron+')'+sufijo+'(?:\\s+horas?)?\\.?$').exec(t);
-      if(m){h=numero(m[1]);min=m[2]!==undefined?Number(m[2]):({media:30,cuarto:15,treinta:30,quince:15}[m[3]]||0);p=m[4];}
-      else if(anterior && new RegExp('^(?:'+periodo+'|manana|tarde|noche)\\.?$').test(t)) {h=anterior.h;min=anterior.min;p=t.replace(/\.$/,'');}
+  // Catalogo de demostracion aislado: nunca consulta ni escribe datos reales.
+  const alumnos=Object.freeze([
+    {id:"demo-01",nombre:"Mateo Quispe Vargas"},
+    {id:"demo-02",nombre:"Mateo Quispe Rojas"},
+    {id:"demo-03",nombre:"Lucía Fernández Rojas"},
+    {id:"demo-04",nombre:"Valentina Mamani Choque"},
+    {id:"demo-05",nombre:"Diego Condori Flores"},
+    {id:"demo-06",nombre:"Sofía Villca Méndez"},
+    {id:"demo-07",nombre:"Camila Peña Salazar"},
+    {id:"demo-08",nombre:"Nicolás Rivas Paredes"}
+  ].map(Object.freeze));
+  const normal=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\b([ap])\s*\.?\s*m\.?(?=\s|$|[,.!?])/g,"$1m").replace(/(\d)(am|pm)\b/g,"$1 $2").replace(/[¿?¡!,;]/g," ").replace(/\.(?=\s|$)/g," ").replace(/\s+/g," ").trim();
+  const nums=Object.create(null);
+  ["cero","uno","dos","tres","cuatro","cinco","seis","siete","ocho","nueve","diez","once","doce","trece","catorce","quince","dieciseis","diecisiete","dieciocho","diecinueve","veinte","veintiuno","veintidos","veintitres","veinticuatro","veinticinco","veintiseis","veintisiete","veintiocho","veintinueve"].forEach((s,i)=>{nums[s]=i;});
+  nums.una=1;nums.primero=1;nums.veintiuna=21;nums.media=30;nums.cuarto=15;
+  ["treinta","cuarenta","cincuenta"].forEach((d,i)=>{
+    nums[d]=30+i*10;
+    for(let u=1;u<=9;u++)nums[d+" y "+Object.keys(nums).find(k=>nums[k]===u)]=30+i*10+u;
+  });
+  const num=String.raw`(?:\d{1,3}|${Object.keys(nums).sort((a,b)=>b.length-a.length).join("|")})`;
+  const numero=s=>/^\d+$/.test(s)?Number(s):nums[s];
+  const dos=n=>String(n).padStart(2,"0");
+  const dias=["domingo","lunes","martes","miercoles","jueves","viernes","sabado"];
+  const meses=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+  const periodo=String.raw`(?:am|pm|(?:de|por|en) la (?:manana|tarde|noche|madrugada)|del mediodia)`;
+  const formato=new Intl.DateTimeFormat("en-GB",{timeZone:"America/La_Paz",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+  function ahora(hoy){const p=Object.fromEntries(formato.formatToParts(hoy).map(x=>[x.type,x.value]));return {dia:new Date(Date.UTC(+p.year,+p.month-1,+p.day)),hora:p.hour+":"+p.minute};}
+  const iso=d=>d.toISOString().slice(0,10);
+  function sumar(d,n){const r=new Date(d);r.setUTCDate(r.getUTCDate()+n);return r;}
+  const hueco=s=>" ".repeat(s.length);
+  function fecha(t,base){
+    let vista=t.replace(/\b(?:de|por|en) la (?:manana|tarde|noche|madrugada)\b/g,hueco);
+    let resto=t,fechas=[],semanas=[],problemas=[];
+    function tomar(re,fn){for(const m of [...vista.matchAll(re)]){fn(m);const i=m.index,h=hueco(m[0]);vista=vista.slice(0,i)+h+vista.slice(i+m[0].length);resto=resto.slice(0,i)+h+resto.slice(i+m[0].length);}}
+    function exacta(d,m,y){
+      const anio=y??base.getUTCFullYear();
+      if(!Number.isInteger(d)||!Number.isInteger(m)||!Number.isInteger(anio)||anio<1900||anio>2199){problemas.push("Esa fecha no es válida.");return;}
+      const f=new Date(Date.UTC(anio,m-1,d));
+      if(f.getUTCDate()!==d||f.getUTCMonth()!==m-1||f.getUTCFullYear()!==anio){problemas.push("Esa fecha no es válida.");return;}
+      if(f<base){problemas.push(y?"Esa fecha ya pasó. Indica una fecha futura.":"Esa fecha ya pasó este año. Indica el año que quieres.");return;}fechas.push(f);
     }
-    if (h===undefined) return {valor:null};
-    if (h>23||h<0||min>59) return {valor:null,problema:'Esa hora no es válida.'};
-    if (p) {
-      if (h<1||h>12) return {valor:null,problema:'Usa una hora de 1 a 12 con AM/PM, o formato de 24 horas sin AM/PM.'};
-      const pm=/(?:pm|tarde|noche)/.test(p);
-      h=(h%12)+(pm?12:0);
-    } else if (h>=1&&h<=12) return {valor:null,pendiente:{h,min},problema:'¿A las '+h+':'+dos(min)+' de la mañana o de la tarde/noche?'};
-    return {valor:dos(h)+':'+dos(min)};
+    tomar(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/g,m=>exacta(+m[3],+m[2],+m[1]));
+    tomar(/\b(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?\b/g,m=>exacta(+m[1],+m[2],m[3]?(m[3].length===2?2000+ +m[3]:+m[3]):null));
+    tomar(new RegExp(String.raw`\b(${num})\s+de\s+(${meses.join("|")})(?:\s+(?:de|del)\s+(\d{4}|dos mil(?:\s+${num})?))?\b`,"g"),m=>{
+      const y=m[3];let anio=null;if(y)anio=/^\d+$/.test(y)?+y:2000+(y==="dos mil"?0:numero(y.slice(8)));exacta(numero(m[1]),meses.indexOf(m[2])+1,anio);
+    });
+    tomar(/\b(pasado manana|manana|hoy|anteayer|ayer)\b/g,m=>{const n={"pasado manana":2,manana:1,hoy:0,anteayer:-2,ayer:-1}[m[1]];if(n<0)problemas.push("Esa fecha ya pasó. Indica una fecha futura.");else fechas.push(sumar(base,n));});
+    tomar(new RegExp(String.raw`\b(?:dentro de|en) (${num}) dias?\b`,"g"),m=>{const n=numero(m[1]);if(!Number.isInteger(n)||n<0)problemas.push("Indica cuántos días.");else fechas.push(sumar(base,n));});
+    tomar(new RegExp(String.raw`\b(?:(?:el|este|proximo|el proximo)\s+)?(${dias.join("|")})\b`,"g"),m=>semanas.push({dia:dias.indexOf(m[1]),proximo:/proximo/.test(m[0])}));
+    tomar(new RegExp(String.raw`\b(?:el dia|dia)\s+(${num})\b`,"g"),()=>problemas.push("¿De qué mes es ese día?"));
+    if(problemas.length)return {valor:null,problema:problemas[0],resto};
+    if(new Set(fechas.map(iso)).size>1||new Set(semanas.map(s=>s.dia)).size>1)return {valor:null,problema:"Indica una sola fecha.",resto};
+    if(fechas.length&&semanas.some(s=>fechas[0].getUTCDay()!==s.dia))return {valor:null,problema:"El día de la semana no coincide con la fecha. ¿Cuál es correcto?",resto};
+    if(fechas.length)return {valor:iso(fechas[0]),resto};
+    if(semanas.length){let n=(semanas[0].dia-base.getUTCDay()+7)%7;if(n===0&&semanas[0].proximo)n=7;return {valor:iso(sumar(base,n)),resto};}return {valor:null,resto};
   }
-  function alumno(t, suelto) {
-    const m=/(?:\b(?:con|para)\s+(?:(?:el|la)\s+)?(?:alumn[oa]\s+)?|\balumn[oa]\s+)(.+?)(?=\s+(?:a la[s]?|hoy|manana|pasado manana|el (?:lunes|martes|miercoles|jueves|viernes|sabado|domingo)|el \d|el dia|de la (?:manana|tarde|noche)|a \d)|$)/.exec(t);
-    let s=m?m[1]:suelto?t:'';
-    s=s.replace(/[.!?]+$/,'').trim();
-    if (!s||s.length>100||/\d|\b(?:hoy|manana|tarde|noche|lunes|martes|miercoles|jueves|viernes|sabado|domingo|agenda|clase|pago|am|pm|no|cancelar)\b/.test(s)||/^(?:un|una|el|la|si|ok|listo)$/.test(s)) return null;
-    return /^[a-zñ]+(?:[ '-][a-zñ]+)*$/.test(s)?s:null;
+  function hora(t,suelta,anterior,soloPeriodo){
+    let resto=t,lecturas=[];
+    const minutos=String.raw`(?:(?:\s*:\s*|\s+y\s+|\s+)(${num}))?`;
+    const forma=String.raw`(${num})${minutos}(?:\s+menos\s+(${num}))?(?:\s*(${periodo}))?`;
+    function convertir(h,m,menos,p){
+      const hh=numero(h),mm=m==null?0:numero(m),descuento=menos==null?0:numero(menos);
+      if(!Number.isInteger(hh)||hh<0||hh>23||!Number.isInteger(mm)||mm<0||mm>59||!Number.isInteger(descuento)||descuento<0||descuento>59||m!=null&&menos!=null)return {problema:"Esa hora no es válida."};
+      let x=hh;
+      if(p){const pm=/pm|tarde|noche|mediodia/.test(p),medianoche=hh===12&&/noche/.test(p);if(hh>12||hh===0){if((hh>=12)!==pm)return {problema:"La hora y AM/PM se contradicen."};}else x=medianoche?0:hh%12+(pm?12:0);}
+      else if(hh>=1&&hh<=12&&!/^0\d$/.test(h))return {pendiente:{h:hh,min:mm,menos:descuento},problema:"¿A las "+hh+":"+dos(mm)+(descuento?" menos "+descuento+" minutos":"")+" de la mañana o de la tarde/noche?"};
+      const total=(x*60+mm-descuento+1440)%1440;return {valor:dos(Math.floor(total/60))+":"+dos(total%60)};
+    }
+    if(soloPeriodo&&anterior){const r=convertir(String(anterior.h),anterior.menos?null:String(anterior.min||0),anterior.menos?String(anterior.menos):null,t.trim());return {...r,resto:""};}
+    function tomar(re,fn){for(const m of [...resto.matchAll(re)]){lecturas.push(fn(m));const i=m.index;resto=resto.slice(0,i)+hueco(m[0])+resto.slice(i+m[0].length);}}
+    tomar(new RegExp(String.raw`\b(?:a las?|a eso de las?|sobre las?)\s+${forma}\b`,"g"),m=>convertir(m[1],m[2],m[3],m[4]));
+    tomar(new RegExp(String.raw`\b(\d{1,3})\s*:\s*(\d{1,3})(?:\s*(${periodo}))?\b`,"g"),m=>convertir(m[1],m[2],null,m[3]));
+    tomar(new RegExp(String.raw`\b(${num})(?:\s+y\s+(${num}))?\s+(${periodo})\b`,"g"),m=>convertir(m[1],m[2],null,m[3]));
+    tomar(/\b(?:al |a la )?(mediodia|medianoche)\b/g,m=>({valor:m[1]==="mediodia"?"12:00":"00:00"}));
+    if(!lecturas.length&&suelta){const m=new RegExp(String.raw`^\s*${forma}(?:\s+horas?)?\s*$`).exec(resto);if(m){lecturas.push(convertir(m[1],m[2],m[3],m[4]));resto="";}}
+    if(lecturas.length>1)return {valor:null,problema:"Indica una sola hora de inicio.",resto};
+    return {...(lecturas[0]||{valor:null}),resto};
   }
-  function turno(entrada, previo, hoy=new Date()) {
-    const t=normal(entrada);
-    const nuevo=/\b(?:agenda|agendar|programa|programar|crea|crear|anota|anotar|registra|registrar|quiero|necesito|pon|reserva)\b.*\bclase\b/.test(t);
-    if (/^(?:cancelar|cancela|olvida|reinicia|empezar de nuevo)\b/.test(t)||/\bno\s+(?:agendes|agendar|programes|crear|crees|registres|anotes)\b/.test(t)) return {borrador:null,respuesta:'Prueba cancelada. No se guardó nada.'};
-    if (/\b(?:pago|pagos|cobro|cobra|elimina|borra|modifica|cambia|reprograma|reagenda|confirma)\b/.test(t)) return {borrador:previo||null,respuesta:'En esta prueba solo entiendo solicitudes de agendar una clase. No ejecuto acciones.'};
-    if (!nuevo&&!previo) return {borrador:null,respuesta:'Prueba: «Agenda una clase mañana a las diez de la mañana».'};
-    if (/\b(?:dos|tres|varias|muchas)\s+clases\b|\bclases\b/.test(t)) return {borrador:previo||null,respuesta:'Indica una sola clase por vez.'};
-    const b=nuevo?{alumno:null,fecha:null,hora:null,pendiente:null}:{...previo};
-    const campo=b.alumno===null?'alumno':b.fecha===null?'fecha':b.hora===null?'hora':null;
-    const soloPeriodo = !nuevo && b.pendiente && /^(?:(?:de|por) la )?(?:manana|tarde|noche)\.?$/.test(t);
-    const f=soloPeriodo?{valor:null}:fecha(t,hoy), h=hora(t,!nuevo&&(campo==='hora'||Boolean(soloPeriodo)),b.pendiente);
-    const a=alumno(t,!nuevo&&campo==='alumno');
-    if (a) b.alumno=a;
-    if(f.valor)b.fecha=f.valor;
-    if(f.problema)b.fecha=null;
-    if(h.valor){b.hora=h.valor;b.pendiente=null;}
-    if(h.problema){b.hora=null;b.pendiente=h.pendiente||null;}
+  const relleno=new Set("agenda agendar agendame programa programar programame crea crear creame anota anotar anotame registra registrar registrame quiero quisiera necesito pon poner ponme reserva reservar tengo tendre tendria voy dar darle dictar dictarle hacer hacerle organizar organizarme planifica planificar planea una un el la las los al a de del con para alumno alumna estudiante estudiantes clase clases sesion le me mi que por favor hoy manana ayer anteayer pasado dia dias hora horas am pm tarde noche madrugada mediodia medianoche en este proximo es se llama nombre apellido apellidos seria sera correctos correcto bien listo ok si no gracias y pues bueno exactamente entonces realmente prueba agendemos sobre eso o minutos".split(" "));
+  for(const x of dias.concat(meses))relleno.add(x);
+  function tokens(t){return normal(t).replace(/[^a-z0-9\s]/g," ").split(/\s+/).filter(x=>x&&!relleno.has(x)&&!/^\d+$/.test(x)&&nums[x]===undefined);}
+  const nombres=alumnos.map(a=>({...a,palabras:tokens(a.nombre)}));
+  function fon(s){return s.replace(/qu(?=[ei])/g,"k").replace(/gu(?=[ei])/g,"g").replace(/c(?=[ei])/g,"s").replace(/c/g,"k").replace(/z/g,"s").replace(/v/g,"b").replace(/ll/g,"y").replace(/g(?=[ei])/g,"j").replace(/h/g,"").replace(/y$/,"i").replace(/nn/g,"n");}
+  function distancia(a,b){let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const r=[i];for(let j=1;j<=b.length;j++)r[j]=Math.min(r[j-1]+1,p[j]+1,p[j-1]+Number(a[i-1]!==b[j-1]));p=r;}return p[b.length];}
+  function calidad(a,b){if(a===b)return 4;if(Math.min(a.length,b.length)<4)return 0;const x=fon(a),y=fon(b);if(x===y)return 3;const max=Math.max(x.length,y.length),d=distancia(x,y);return d<=(max>=7?2:1)&&d/max<=0.3?2:0;}
+  function puntuar(q,n){if(!q.length||q.length>n.length)return null;let mejor=0;function paso(i,usados,p){if(i===q.length){mejor=Math.max(mejor,p);return;}for(let j=0;j<n.length;j++){if(usados.includes(j))continue;const c=calidad(q[i],n[j]);if(c)paso(i+1,usados.concat(j),p+c);}}paso(0,[],0);return mejor?{p:mejor,exacto:mejor===4*q.length,completo:mejor===4*q.length&&q.length===n.length}:null;}
+  function coincidencias(q,lista){let rs=lista.map(n=>({n,r:puntuar(q,n.palabras)})).filter(x=>x.r);if(!rs.length)return [];const exactas=rs.filter(x=>x.r.exacto);if(exactas.length)rs=exactas;else{const max=Math.max(...rs.map(x=>x.r.p));rs=rs.filter(x=>x.r.p>=max-1);}rs.sort((a,b)=>b.r.p-a.r.p||a.n.id.localeCompare(b.n.id));return rs.map(x=>({id:x.n.id,nombre:x.n.nombre,completo:x.r.completo}));}
+  function elegir(b,a){b.alumno=a.nombre;b.alumnoId=a.id;b.candidatos=[];b.consulta=null;}
+  function salida(b,nota=""){
+    if(!b)return {borrador:null,respuesta:nota,completo:false,candidatos:[]};
     const falta=[];
-    if(!b.alumno) falta.push('¿Con qué alumno?');
-    if(!b.fecha) falta.push(f.problema||'¿Qué día será la clase?');
-    if(!b.hora) falta.push(h.problema||(b.pendiente?'¿De la mañana o de la tarde/noche?':'¿A qué hora?'));
-    const resumen='Clase | Alumno: '+(b.alumno||'pendiente')+' | Fecha: '+(b.fecha||'pendiente')+' | Hora: '+(b.hora||'pendiente');
-    return {borrador:b,respuesta:resumen+'\n'+(falta.length?'Falta: '+falta.join(' '):'Vista previa completa. No se guardó ninguna clase.'),completo:falta.length===0};
+    if(!b.alumno){
+      if(b.candidatos.length===1)falta.push("¿Te refieres a "+b.candidatos[0].nombre+"? Di «sí» u «opción 1».");
+      else if(b.candidatos.length>1)falta.push("Hay varias coincidencias. Di el nombre completo o el número de opción:\n"+b.candidatos.map((a,i)=>(i+1)+". "+a.nombre).join("\n"));
+      else if(b.consulta)falta.push("No encontré «"+b.consulta+"» en la base ficticia. Prueba otro nombre o apellido.");
+      else falta.push("¿Con qué alumno?");
+    }
+    if(!b.fecha)falta.push(b.errorFecha||"¿Qué día será la clase?");
+    if(!b.hora)falta.push(b.errorHora||(b.pendiente?"¿De la mañana o de la tarde/noche?":"¿A qué hora?"));
+    const resumen="Clase de prueba | Alumno: "+(b.alumno||"pendiente")+" | Fecha: "+(b.fecha||"pendiente")+" | Hora: "+(b.hora||"pendiente");
+    return {borrador:b,respuesta:[resumen,nota,...falta,!falta.length?"Vista previa completa. No se guardó ninguna clase.":""].filter(Boolean).join("\n"),completo:!falta.length,candidatos:b.candidatos};
   }
-  return {turno};
+  function turno(entrada,previo,hoy=new Date()){
+    const t=normal(entrada),actual=ahora(hoy);
+    const nuevo=/\bclase\b/.test(t)&&(/\b(?:agenda|agendar|agendame|agendemos|programa|programar|programame|crea|crear|creame|anota|anotar|anotame|registra|registrar|registrame|quiero|quisiera|necesito|pon|ponme|poner|reserva|reservar|tengo|tendre|dar|darle|dictar|planifica|planificar)\b/.test(t)||/\bclase\s+(?:con|para|el|manana|hoy|a)\b/.test(t));
+    if(/^(?:cancelar|cancela|olvida|reinicia|empezar de nuevo)\b/.test(t)||/\bno\s+(?:quiero|agendes|agendar|programes|programar|crear|crees|registres|anotes)\b/.test(t))return salida(null,"Prueba cancelada. No se guardó nada.");
+    if(/\b(?:pago|pagos|cobro|cobra|elimina|borra|modifica|reprograma|reagenda|confirma|guarda)\b/.test(t))return salida(previo||null,"En esta prueba solo preparo una clase ficticia; no ejecuto acciones.");
+    if(/\bclases\b|\b(?:dos|tres|varias)\s+clase\b/.test(t))return salida(previo||null,"Indica una sola clase por vez.");
+    if(!nuevo&&!previo)return salida(null,"Prueba: «Agenda una clase con Lucía Fernández Rojas mañana a las diez de la mañana».");
+    const b=nuevo?{alumno:null,alumnoId:null,fecha:null,hora:null,pendiente:null,candidatos:[],consulta:null,errorFecha:null,errorHora:null}:{...previo,candidatos:[...(previo.candidatos||[])]};
+    if(!nuevo&&b.candidatos.length){
+      let idx=null;
+      const m=/^(?:(?:la )?opcion(?: numero)?\s+)?(\d+|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho)$/.exec(t);if(m)idx=numero(m[1])-1;
+      const ordinal=/^(?:la |el )?(primera|primero|segunda|segundo|tercera|tercero|cuarta|cuarto|quinta|quinto|sexta|sexto|septima|septimo|octava|octavo)(?: opcion)?$/.exec(t);
+      if(ordinal)idx=["primera","segunda","tercera","cuarta","quinta","sexta","septima","octava"].indexOf(ordinal[1].replace(/o$/,"a"));
+      if(/^(?:si|si correcto|correcto|ese|esa|exacto|exactamente)$/.test(t)){if(b.candidatos.length===1)idx=0;else return salida(b,"Necesito saber cuál de las opciones.");}
+      if(idx!==null){if(!b.candidatos[idx])return salida(b,"Esa opción no está en la lista.");elegir(b,b.candidatos[idx]);return salida(b);}
+      if(/^(?:no|ninguno|ninguna|otro|otra)$/.test(t)){b.candidatos=[];b.consulta=null;return salida(b,"De acuerdo. Dime otro nombre.");}
+    }
+    if(!nuevo&&/^(?:si|correcto|ok|listo|gracias|perfecto|bien|confirmado)$/.test(t))return salida(b);
+    const esPeriodo=!nuevo&&b.pendiente&&(/^(?:am|pm|(?:de|por|en) la (?:manana|tarde|noche|madrugada)|del mediodia|tarde|noche|madrugada)$/.test(t)||(t==="manana"&&Boolean(b.fecha)));
+    const f=esPeriodo?{valor:null,resto:t}:fecha(t,actual.dia);
+    const h=hora(f.resto,!nuevo&&!b.hora&&!f.valor,b.pendiente,esPeriodo);
+    if(f.valor){b.fecha=f.valor;b.errorFecha=null;}else if(f.problema){b.fecha=null;b.errorFecha=f.problema;}
+    if(h.valor){b.hora=h.valor;b.pendiente=null;b.errorHora=null;}else if(h.problema){b.hora=null;b.pendiente=h.pendiente||null;b.errorHora=h.problema;}
+    const q=tokens(h.resto||"");
+    const explicito=/\b(?:con|para|alumn[oa]|estudiante|se llama|nombre|apellido)\b/.test(h.resto||"");
+    if(q.length&&(nuevo||!b.alumno||explicito||/^(?:no|es)\s/.test(t))){
+      let cs=[];
+      if(!nuevo&&b.candidatos.length&&!explicito)cs=coincidencias(q,nombres.filter(n=>b.candidatos.some(c=>c.id===n.id)));
+      if(!cs.length)cs=coincidencias(q,nombres);
+      b.alumno=null;b.alumnoId=null;b.consulta=q.join(" ");b.candidatos=cs;
+      if(cs.length===1&&cs[0].completo)elegir(b,cs[0]);
+      else if(cs.length===1&&previo?.candidatos?.length>1&&previo.candidatos.some(c=>c.id===cs[0].id)&&q.every(x=>nombres.find(n=>n.id===cs[0].id).palabras.includes(x)))elegir(b,cs[0]);
+    }
+    let aviso="";if(b.fecha===iso(actual.dia)&&b.hora&&b.hora<actual.hora)aviso="Aviso: esa hora de hoy ya pasó; esta es solo una simulación.";
+    return salida(b,aviso);
+  }
+  return {turno,alumnos:alumnos.map(a=>({...a}))};
 }
 
-  function instalarPrueba(global, doc, texto, boton, interpretar) {
+  function instalarPrueba(global,doc,texto,boton,interpretar){
   let borrador=null;
-  const panel=doc.createElement('div');
-  const aviso=doc.createElement('p'); aviso.className='nota'; aviso.textContent='Intérprete de instrucciones (solo prueba web). Usa nombres ficticios. No guarda datos. Puedes hablar o escribir una frase.';
-  const probar=doc.createElement('button'); probar.type='button'; probar.textContent='Interpretar texto';
-  const reiniciar=doc.createElement('button'); reiniciar.type='button'; reiniciar.className='secundario'; reiniciar.textContent='Nueva prueba';
-  const resultado=doc.createElement('p'); resultado.setAttribute('role','status'); resultado.style.whiteSpace='pre-line';
-  panel.append(aviso,probar,reiniciar,resultado); texto.insertAdjacentElement('afterend',panel);
-  texto.readOnly=false;
-  texto.placeholder='Agenda una clase mañana a las diez de la mañana';
-  function procesar() {
-    if(!texto.value.trim())return;
-    const r=interpretar.turno(texto.value,borrador);
-    borrador=r.borrador;
-    resultado.textContent=r.respuesta;
-  }
-  probar.addEventListener('click',procesar);
-  reiniciar.addEventListener('click',()=>{borrador=null;texto.value='';resultado.textContent='';});
-  return procesar;
+  const panel=doc.createElement("div");
+  const aviso=doc.createElement("p");aviso.className="nota";aviso.textContent="Intérprete de voz — BASE FICTICIA (solo web). No consulta alumnos reales ni guarda clases. Habla o escribe; confirma los nombres dudosos.";
+  const catalogo=doc.createElement("details");catalogo.open=true;
+  const titulo=doc.createElement("summary");titulo.textContent="Alumnos ficticios disponibles ("+interpretar.alumnos.length+")";
+  const lista=doc.createElement("ul");for(const a of interpretar.alumnos){const li=doc.createElement("li");li.textContent=a.nombre;lista.append(li);}catalogo.append(titulo,lista);
+  const probar=doc.createElement("button");probar.type="button";probar.textContent="Interpretar texto";
+  const reiniciar=doc.createElement("button");reiniciar.type="button";reiniciar.className="secundario";reiniciar.textContent="Nueva prueba";
+  const resultado=doc.createElement("p");resultado.setAttribute("role","status");resultado.style.whiteSpace="pre-line";
+  const opciones=doc.createElement("div");panel.append(aviso,catalogo,probar,reiniciar,resultado,opciones);texto.insertAdjacentElement("afterend",panel);
+  texto.readOnly=false;texto.placeholder="Agenda una clase con Mateo Quispe mañana a las cuatro de la tarde";
+  function procesar(){if(!texto.value.trim())return;const r=interpretar.turno(texto.value,borrador);borrador=r.borrador;resultado.textContent=r.respuesta;opciones.replaceChildren();for(const [i,a] of (r.candidatos||[]).entries()){const b=doc.createElement("button");b.type="button";b.className="secundario";b.textContent=(i+1)+". "+a.nombre;b.addEventListener("click",()=>{texto.value="opción "+(i+1);procesar();});opciones.append(b);}}
+  probar.addEventListener("click",procesar);reiniciar.addEventListener("click",()=>{borrador=null;texto.value="";resultado.textContent="";opciones.replaceChildren();});return procesar;
 }
 
   const interprete = crearInterprete();
