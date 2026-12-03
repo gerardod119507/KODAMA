@@ -20,11 +20,13 @@ function servicio(cambios = {}) {
     start: async () => ({ matches: ['  Clase de prueba  '] }), ...cambios };
 }
 
-test('sin complemento nativo y en web no intenta grabar', async () => {
-  for (const voz of [entorno(null), entorno(servicio(), 'web')]) {
-    assert.equal(voz.disponible(), false);
-    await assert.rejects(voz.dictar(), /sin_plugin/);
-  }
+test('sin complemento nativo o sin API web no intenta grabar', async () => {
+  const nativo = entorno(null);
+  const web = entorno(servicio(), 'web');
+  assert.equal(nativo.disponible(), false);
+  assert.equal(web.disponible(), false);
+  await assert.rejects(nativo.dictar(), /sin_plugin/);
+  await assert.rejects(web.dictar(), /sin_web/);
 });
 
 test('devuelve el texto final en español, con ventana nativa', async () => {
@@ -66,4 +68,78 @@ test('evita sesiones simultáneas y permite reintentar tras cancelar', async () 
   cancelar(new Error('0'));
   await fallo;
   assert.equal(await voz.dictar(), 'segunda prueba');
+});
+
+function entornoWeb(opciones = {}) {
+  let instancia;
+  class Reconocimiento {
+    constructor() { instancia = this; }
+    start() { if (opciones.fallaInicio) throw new Error('inicio'); }
+    abort() { this.abortado = true; if (this.onend) this.onend(); }
+  }
+  const window = {
+    isSecureContext: opciones.seguro !== false,
+    [opciones.prefijo ? 'webkitSpeechRecognition' : 'SpeechRecognition']: Reconocimiento
+  };
+  if (opciones.android) window.Capacitor = {
+    getPlatform: () => 'android', isPluginAvailable: () => false, Plugins: {}
+  };
+  vm.runInNewContext(codigo, { window });
+  return { voz: window.KodamaVoz, instancia: () => instancia };
+}
+
+test('navegador webkit: reconoce un turno en español y espera el fin de la escucha', async () => {
+  const e = entornoWeb({ prefijo: true });
+  assert.equal(e.voz.disponible(), true);
+  const promesa = e.voz.dictar();
+  const r = e.instancia();
+  assert.equal(r.lang, 'es-BO');
+  assert.equal(r.continuous, false);
+  assert.equal(r.interimResults, false);
+  r.onresult({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: ' Hola prueba ' } }] });
+  r.onend();
+  assert.equal(await promesa, 'Hola prueba');
+});
+
+test('web maneja permisos, silencio y vuelve a aceptar otro turno', async () => {
+  const e = entornoWeb();
+  const p1 = e.voz.dictar();
+  e.instancia().onerror({ error: 'not-allowed' });
+  await assert.rejects(p1, /not-allowed/);
+  const p2 = e.voz.dictar();
+  e.instancia().onend();
+  await assert.rejects(p2, /sin_texto/);
+  const p3 = e.voz.dictar();
+  e.instancia().onnomatch();
+  await assert.rejects(p3, /sin_texto/);
+});
+
+test('web permite cancelar, bloquea turnos simultáneos y libera el reconocedor', async () => {
+  const e = entornoWeb();
+  const p = e.voz.dictar();
+  const r = e.instancia();
+  await assert.rejects(e.voz.dictar(), /ocupado/);
+  e.voz.cancelar();
+  assert.equal(r.abortado, true);
+  assert.equal(r.onresult, null);
+  await assert.rejects(p, /aborted/);
+  const p2 = e.voz.dictar();
+  e.instancia().onresult({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: 'Otra prueba' } }] });
+  e.instancia().onend();
+  assert.equal(await p2, 'Otra prueba');
+});
+
+test('no intenta usar el micrófono en un contexto web inseguro ni en APK antigua', async () => {
+  const inseguro = entornoWeb({ seguro: false });
+  const apk = entornoWeb({ android: true });
+  assert.equal(inseguro.voz.disponible(), false);
+  assert.equal(apk.voz.disponible(), false);
+  await assert.rejects(inseguro.voz.dictar(), /sin_web/);
+  await assert.rejects(apk.voz.dictar(), /sin_plugin/);
+});
+
+test('un error síncrono de inicio no bloquea el siguiente intento', async () => {
+  const e = entornoWeb({ fallaInicio: true });
+  await assert.rejects(e.voz.dictar(), /Error/);
+  await assert.rejects(e.voz.dictar(), /Error/);
 });

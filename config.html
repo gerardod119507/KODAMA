@@ -62,9 +62,10 @@
     <hr class="separador" />
     <h2>Reconocimiento de voz (prueba)</h2>
     <p class="nota">Prueba el dictado en español sin guardar datos ni contratar una API.
-      El servicio de reconocimiento de Android puede requerir internet y procesar el audio
-      fuera del dispositivo. Usa frases de prueba, sin nombres ni datos personales.</p>
+      El servicio de reconocimiento de Android o del navegador puede requerir internet
+      y procesar el audio fuera del dispositivo. Usa frases de prueba, sin nombres ni datos personales.</p>
     <button id="voz-probar" type="button">Probar micrófono</button>
+    <button id="voz-cancelar" type="button" class="secundario" hidden>Cancelar dictado</button>
     <p id="voz-estado" role="status" class="nota"></p>
     <label for="voz-texto">Texto reconocido</label>
     <textarea id="voz-texto" rows="3" readonly autocomplete="off"></textarea>
