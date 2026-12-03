@@ -26,6 +26,7 @@
 
   let ocupado = false;
   let cancelarWeb = null;
+  let finalizarWeb = null;
 
   function dictarWeb(Constructor) {
     return new Promise(function (resolve, reject) {
@@ -36,13 +37,14 @@
         if (terminado) return;
         terminado = true;
         cancelarWeb = null;
+        finalizarWeb = null;
         reconocimiento.onresult = reconocimiento.onerror = reconocimiento.onnomatch = reconocimiento.onend = null;
         const texto = resultados.filter(Boolean).join(' ').trim();
         if (error || !texto) reject(new Error(error || 'sin_texto'));
         else resolve(texto);
       }
       reconocimiento.lang = 'es-BO';
-      reconocimiento.continuous = false;
+      reconocimiento.continuous = true;
       reconocimiento.interimResults = false;
       reconocimiento.maxAlternatives = 1;
       reconocimiento.onresult = function (evento) {
@@ -53,12 +55,16 @@
           }
         }
       };
-      reconocimiento.onerror = function (evento) { terminar(evento.error || 'error_web'); };
-      reconocimiento.onnomatch = function () { terminar('sin_texto'); };
+      reconocimiento.onerror = function (evento) { terminar(evento.error === 'no-speech' && resultados.some(Boolean) ? null : evento.error || 'error_web'); };
+      reconocimiento.onnomatch = function () { terminar(resultados.some(Boolean) ? null : 'sin_texto'); };
       reconocimiento.onend = function () { terminar(); };
       cancelarWeb = function () {
         terminar('aborted');
         try { reconocimiento.abort(); } catch (_) { /* ya terminó */ }
+      };
+      finalizarWeb = function () {
+        if (terminado || typeof reconocimiento.stop !== 'function') return false;
+        try { reconocimiento.stop(); return true; } catch (_) { return false; }
       };
       try { reconocimiento.start(); } catch (error) { terminar(error.name || 'error_web'); }
     });
@@ -331,14 +337,20 @@
     };
     const filas=clases.map((c,i)=>(i+1)+". "+etiquetaAlumno(c)+" | "+(c.fecha?ds(c.fecha)+" "+c.fecha:"fecha pendiente")+" | "+(c.hora||"inicio pendiente")+" – "+(c.fin||"fin pendiente")+(c.problema?" ("+c.problema+")":""));
     for(let i=0;i<clases.length;i++)for(let j=i+1;j<clases.length;j++){const a=clases[i],c=clases[j];if(a.fecha&&a.fecha===c.fecha&&valido(a.hora)&&valido(a.fin)&&valido(c.hora)&&valido(c.fin)&&a.hora<c.fin&&c.hora<a.fin)cruces.push("Las clases "+(i+1)+" y "+(j+1)+" se superponen.");}
+    const simultaneas=[];
+    for(let i=0;i<clases.length;i++)for(let j=i+1;j<clases.length;j++){
+      const a=clases[i],c=clases[j];
+      if(a.grupo!==c.grupo&&a.fecha&&a.fecha===c.fecha&&a.hora&&a.hora===c.hora)simultaneas.push((i+1)+" y "+(j+1));
+    }
+    if(simultaneas.length)dudas.push("Hay alumnos distintos con el mismo inicio (clases "+simultaneas.join(", ")+"). ¿Es una clase grupal o son clases individuales? La prueba todavía no confirma grupos simultáneos.");
     if(b.correccion)dudas.push("Hay una corrección pendiente.");
     if(b.pendienteOrden)dudas.push("¿Durante cuántas semanas? Por ejemplo: durante cuatro semanas (1 a 52).");
     if(g)dudas.push(g.candidatos.length?"¿Qué alumno corresponde a «"+(g.consulta||"pendiente")+"»?\n"+g.candidatos.map((a,i)=>(i+1)+". "+a.nombre).join("\n"):"Dime el nombre completo del alumno"+(g.consulta?" «"+g.consulta+"»":"")+".");
     if(!clases.length&&!b.pendienteOrden&&!b.listaPendiente)dudas.push("Indica los días y horarios de las clases.");
     for(const [i,c] of clases.entries())if(c.fecha&&(c.fecha<iso(base)||c.fecha===iso(base)&&c.hora&&c.hora<actual.hora))dudas.push("La clase "+(i+1)+" está en el pasado.");
     const faltan=clases.map((c,i)=>!c.fecha||!valido(c.hora)||!valido(c.fin)||c.hora>=c.fin||c.problema?i+1:null).filter(x=>x!==null);
-    if(clases.some(c=>c.horaPendiente))dudas.push("¿Las horas pendientes son de la mañana o de la tarde/noche? Puedes decir «todas de la tarde» o corregir una clase por su número.");
-    if(clases.some(c=>!c.fin&&(c.hora||c.horaPendiente)))dudas.push("¿Cuánto dura cada clase? Por ejemplo: «todas de una hora».");
+    if(clases.some(c=>c.horaPendiente||c.rangoOriginal&&(!c.hora||!c.fin)))dudas.push("¿Las horas pendientes son de la mañana o de la tarde/noche? Puedes decir «todas de la tarde» o corregir una clase por su número.");
+    if(clases.some(c=>!c.fin&&!c.rangoOriginal&&(c.hora||c.horaPendiente)))dudas.push("¿Cuánto dura cada clase? Por ejemplo: «todas de una hora».");
     if(faltan.length)dudas.push("Aclara las clases "+faltan.join(", ")+". Ejemplo: «cambia la clase "+faltan[0]+" el lunes de 15:00 a 16:00».");
     if(b.cantidad!=null&&b.cantidad!==clases.length)dudas.push("Pediste "+b.cantidad+" clases; identifiqué "+clases.length+". Completa o corrige la lista.");
     const completo=clases.length>0&&!dudas.length&&!cruces.length;
@@ -371,6 +383,21 @@
   const x=m[1],n=x==="media hora"?30:numero(x.split(/\s+(?:horas?|minutos?)\b/)[0])*(/\bhoras?\b/.test(x)?60:1)+(/\by media\b/.test(x)?30:0);
   return {minutos:Number.isInteger(n)&&n>0&&n<1440?n:null,resto:s.slice(0,m.index)+hueco(m[0])+s.slice(m.index+m[0].length)};
 }
+  function extraerDuraciones(s){
+  // Una unidad posterior a un inicio es duración, no otro inicio de clase.
+  const unidad=String.raw`(?:media hora|(?:${num})\s+horas?(?:\s+y\s+media)?|(?:${num})\s+minutos?)`;
+  const re=new RegExp(String.raw`^\s+(?:y\s+)?(${unidad})\b`);
+  const rangos=rs(s);
+  const eventos=[...s.matchAll(new RegExp(ip,"g"))].filter(m=>!rangos.some(r=>m.index>=r.index&&m.index<r.index+r[0].length));
+  const ds=[];
+  for(const m of eventos){
+    const i=m.index+m[0].length,d=re.exec(s.slice(i));
+    if(!d)continue;
+    const x=d[1],n=x==="media hora"?30:numero(x.split(/\s+(?:horas?|minutos?)\b/)[0])*(/\bhoras?\b/.test(x)?60:1)+(/\by media\b/.test(x)?30:0);
+    ds.push({index:i,len:d[0].length,inicio:m.index,minutos:Number.isInteger(n)&&n>0&&n<1440?n:null});
+  }
+  return ds;
+}
   function completarInicio(c){
   if(c.hora&&c.duracion){
     const fin=min(c.hora)+c.duracion;
@@ -383,6 +410,8 @@
   let vista=s;
   function tapar(e){vista=vista.slice(0,e.index)+hueco(vista.slice(e.index,e.index+e.len))+vista.slice(e.index+e.len);}
   for(const e of fechas)tapar(e);
+  const duraciones=extraerDuraciones(s);
+  for(const e of duraciones)tapar(e);
   const horas=rs(vista).map(m=>({tipo:"h",index:m.index,len:m[0].length,h:rango(m[1],m[2])}));
   for(const e of horas)tapar(e);
   const minutos=String.raw`(?:media|cuarto|(?:1[0-9]|[2-5][0-9])|diez|once|doce|trece|catorce|quince|dieciseis|diecisiete|dieciocho|diecinueve|veinte|veintiuno|veintidos|veintitres|veinticuatro|veinticinco|veintiseis|veintisiete|veintiocho|veintinueve|(?:treinta|cuarenta|cincuenta)(?: y (?:uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve))?)`;
@@ -396,7 +425,7 @@
     const seguir=new RegExp(String.raw`^\s+(?:y\s+)?(?:(?:${ancla})\s+)?(${hpLista})\b`);
     while(cursor<vista.length&&serie.length<101){
       const n=seguir.exec(s.slice(cursor));
-      if(!n||!vista.slice(cursor,cursor+n[0].length).trim()||fechas.some(f=>f.index>=cursor&&f.index<cursor+n[0].length)||horas.some(h=>h.index>=cursor&&h.index<cursor+n[0].length))break;
+      if(!n||!vista.slice(cursor,cursor+n[0].length).trim()||fechas.some(f=>f.index>=cursor&&f.index<cursor+n[0].length)||horas.some(h=>h.index>=cursor&&h.index<cursor+n[0].length)||duraciones.some(d=>d.index<cursor+n[0].length&&d.index+d.len>cursor))break;
       serie.push({tipo:"h",index:cursor,len:n[0].length,original:n[1]});cursor+=n[0].length;
     }
     const sufijo=serie[serie.length-1].original.match(new RegExp(String.raw`\b${periodo}$`));
@@ -405,14 +434,28 @@
   }
   for(const m of [...vista.matchAll(/\b\d{1,2}:\d{2}\b/g)]){const e={tipo:"h",index:m.index,len:m[0].length,h:inicioLista(m[0])};horas.push(e);tapar(e);}
   horas.sort((a,b)=>a.index-b.index);
+  for(const d of duraciones){
+    const h=horas.find(h=>h.index<=d.inicio&&h.index+h.len<=d.index&&/^\s*$/.test(s.slice(h.index+h.len,d.index)));
+    if(h){h.h.duracion=d.minutos;if(d.minutos)completarInicio(h.h);else h.h.problema="Indica una duración válida.";}
+  }
   const temporal=[...fechas,...horas].sort((a,b)=>a.index-b.index);
-  const extra=new Set("respectivamente correlativamente correspondientes correspondiente cada semana semanas programo programemos programes programe programen organiza organizar sesiones distintas diferentes agrega agregar anade suma otra otro tambien mismo misma luego despues ademas mas hasta desde fechas fecha horarios horario inicio final duracion nombres listar lista todos todas cada una primero segundo tercero cuarto quinto sexto septimo octavo noveno decimo asigna asignar dictame prepara preparar puedes podrias necesito quiero que sean seran para con estudiantes alumnos alumnas".split(" "));
+  const extra=new Set("respectivamente correlativamente correspondientes correspondiente siguiente cada semana semanas programo programemos programes programe programen organiza organizar sesiones distintas diferentes agrega agregar anade suma otra otro tambien mismo misma luego despues ademas mas hasta desde fechas fecha horarios horario inicio final duracion nombres listar lista todos todas cada una primero segundo tercero cuarto quinto sexto septimo octavo noveno decimo asigna asignar dictame prepara preparar puedes podrias necesito quiero que sean seran para con estudiantes alumnos alumnas".split(" "));
   const palabras=s=>tokens(s).filter(x=>!extra.has(x));
   // Índice de fragmentos exactos; segmentar únicamente con solución mínima única.
-  let indice=null;
+  let indice=null,anclas=null;
   function segmentar(q){
     if(q.length<2||q.length>100)return [q];
-    if(!indice){indice=new Set();for(const a of nombres){for(let i=0;i<a.palabras.length;i++)for(let j=i+1;j<=a.palabras.length&&j-i<=16;j++)indice.add(a.palabras.slice(i,j).join(" "));}}
+    if(!indice){
+      indice=new Set();anclas=new Set();
+      for(const a of nombres){
+        const p=a.palabras;
+        // Un apellido aislado no demuestra que se haya dictado otro alumno.
+        for(let i=0;i<p.length;i++)for(let j=i+1;j<=p.length&&j-i<=16;j++){
+          if(i===0||j-i>=2)indice.add(p.slice(i,j).join(" "));
+          if(i===0&&j-i>=2)anclas.add(p.slice(i,j).join(" "));
+        }
+      }
+    }
     const dp=Array.from({length:q.length+1},()=>({n:Infinity,c:0,partes:[]}));
     dp[q.length]={n:0,c:1,partes:[]};
     for(let i=q.length-1;i>=0;i--)for(let j=i+1;j<=q.length&&j-i<=16;j++){
@@ -421,7 +464,18 @@
       if(n<dp[i].n)dp[i]={n,c:dp[j].c,partes:[q.slice(i,j),...dp[j].partes]};
       else if(n===dp[i].n)dp[i].c=Math.min(2,dp[i].c+dp[j].c);
     }
-    return dp[0].c===1?dp[0].partes:[q];
+    if(dp[0].c===1)return dp[0].partes;
+    // Rescatar un nombre compuesto reconocible en un extremo; el otro
+    // fragmento queda pendiente. No elegir entre segmentaciones ambiguas.
+    if(dp[0].c===0){
+      const posibles=[];
+      for(let j=1;j<q.length;j++){
+        if(j>=2&&anclas.has(q.slice(0,j).join(" ")))posibles.push({n:j,partes:[q.slice(0,j),q.slice(j)]});
+        if(q.length-j>=2&&anclas.has(q.slice(j).join(" ")))posibles.push({n:q.length-j,partes:[q.slice(0,j),q.slice(j)]});
+      }
+      if(posibles.length){const max=Math.max(...posibles.map(x=>x.n)),mejores=posibles.filter(x=>x.n===max);if(mejores.length===1)return mejores[0].partes;}
+    }
+    return [q];
   }
   const alumnos=[];
   function gap(inicio,fin){
@@ -457,7 +511,7 @@
 }
   function asociarListas(s,b,semana,duracion){
   const l=extraerListas(s,semana),explicita=/\brespectivamente\b/.test(s),agrupada=l.tipos.length===new Set(l.tipos).size&&l.tipos.length>=2;
-  if(!explicita&&!(agrupada&&(l.alumnos.length>1||l.fechas.length>1&&l.horas.length>1||l.horas.length>1&&l.horas.some(h=>h.h.horaOriginal))))return false;
+  if(!explicita&&!(agrupada&&(l.alumnos.length>1||l.fechas.length>1&&l.horas.length>1||l.horas.length>1&&l.horas.some(h=>h.h.horaOriginal)||l.horas.some(h=>h.h.duracion!=null))))return false;
   prepararListas(b,l,duracion,explicita);return true;
 }
   function aclararListas(t,b,esPeriodo){
@@ -473,6 +527,10 @@
   if(re.test(t)&&!b.correccion){
     let p=t.replace(/^(?:(?:todas?|todos|son|las horas|los horarios)\s+)*/,"");if(/^(?:manana|tarde|noche|madrugada)$/.test(p))p="de la "+p;
     let cambios=0;for(const c of b.clases)if(c.horaOriginal&&c.horaPendiente){const d=c.duracion,r=inicioLista(c.horaOriginal+" "+p);if(r.hora){Object.assign(c,r,{duracion:d,problema:c.fechaProblema||r.problema});completarInicio(c);cambios++;}}
+    for(const c of b.clases)if(c.rangoOriginal&&(!c.hora||!c.fin)){
+      const [a,z]=c.rangoOriginal.map(x=>hora("a las "+x,false).pendiente?x+" "+p:x),r=rango(a,z);
+      if(r.hora&&r.fin&&!r.problema){Object.assign(c,r,{problema:c.fechaProblema||null});cambios++;}
+    }
     if(cambios)return responder(b,"Aclaré el período de "+cambios+" clase(s).");
   }
   const dur=duracionComun(t);
@@ -484,11 +542,11 @@
   return null;
 }
   function analizar(s,b,anadir=false){
-    const semana=/\b(?:la )?proxima semana\b/.test(s)?"proxima":/\besta semana\b/.test(s)?"esta":anadir?b.semana:null;b.semana=semana;
+    const semana=/\b(?:la )?(?:proxima|siguiente) semana\b/.test(s)?"proxima":/\besta semana\b/.test(s)?"esta":anadir?b.semana:null;b.semana=semana;
     const dur=new RegExp(String.raw`\b(?:durante|por)\s+(${num})\s+semanas?\b`).exec(s),rep=/\b(?:cada|todos los|todas las)\b/.test(s)||Boolean(dur),n=dur?numero(dur[1]):1;
     if(rep&&(!dur||!Number.isInteger(n)||n<1||n>52)){if(!anadir)b.pendienteOrden=s.replace(new RegExp(String.raw`\b(?:durante|por)\s+${num}\s+semanas?\b`),"").trim();else b.avisos.push("Repite la instrucción indicando cuántas semanas (1 a 52).");return;}
     const cuenta=new RegExp(String.raw`\b(${num})\s+clases\b`).exec(s);if(cuenta&&!anadir)b.cantidad=numero(cuenta[1]);
-    s=s.replace(/\b(?:la )?proxima semana\b|\besta semana\b/g,hueco);if(dur)s=s.replace(dur[0],hueco(dur[0]));s=s.replace(/\b(?:cada|todos los|todas las)\b/g,hueco);
+    s=s.replace(/\b(?:de\s+)?(?:la )?(?:proxima|siguiente) semana\b|\besta semana\b/g,hueco);if(dur)s=s.replace(dur[0],hueco(dur[0]));s=s.replace(/\b(?:cada|todos los|todas las)\b/g,hueco);
     const duracion=duracionComun(s);
     if(duracion){s=duracion.resto;if(!duracion.minutos)b.avisos.push("La duración indicada no es válida.");}
     if(n===1&&!anadir&&asociarListas(s,b,semana,duracion?.minutos))return;
@@ -505,7 +563,7 @@
     }
     for(let i=0;i<segs.length;i++){
       const seg=segs[i],fe=fs(seg),ra=rs(seg);
-      const hs=[...ra.map(m=>({index:m.index,len:m[0].length,h:rango(m[1],m[2])})),...[...seg.matchAll(new RegExp(ip,"g"))].filter(m=>!ra.some(r=>m.index>=r.index&&m.index<r.index+r[0].length)).map(m=>({index:m.index,len:m[0].length,h:inicioLista(m[1])}))].sort((a,b)=>a.index-b.index);
+      const hs=extraerDuraciones(seg).length?extraerListas(seg,semana).horas:[...ra.map(m=>({index:m.index,len:m[0].length,h:rango(m[1],m[2])})),...[...seg.matchAll(new RegExp(ip,"g"))].filter(m=>!ra.some(r=>m.index>=r.index&&m.index<r.index+r[0].length)).map(m=>({index:m.index,len:m[0].length,h:inicioLista(m[1])}))].sort((a,b)=>a.index-b.index);
       const primera=Math.min(fe[0]?.index??seg.length,hs[0]?.index??seg.length),q=tokens(seg.slice(0,primera)).filter(x=>!extras.has(x));
       let gi;
       if(q.length||!b.grupos.length||ms.length||anadir&&b.grupos.length!==1){const g=grupo();buscar(g,q);gi=b.grupos.push(g)-1;}else gi=b.grupos.length-1;
@@ -545,13 +603,15 @@
     const esOrden=orden||/\bclase\s+(?:con|para|el|manana|hoy|a)\b/.test(t);
     // No hacer búsqueda adicional en saludos, aclaraciones o acciones ajenas.
     // Las comas se conservan como separadores, igual que en analizar().
-    if(!esOrden||!contieneVarias(normal(String(entrada).replace(/,/g," y "))))return turno(entrada,previo,hoy);
+    if(!esOrden||!(duracionComun(t)||extraerDuraciones(t).length||/\b(?:proxima|siguiente) semana\b/.test(t)||contieneVarias(normal(String(entrada).replace(/,/g," y ")))))return turno(entrada,previo,hoy);
   }
   if(/^(?:cancela(?:r)?|olvida|reinicia|empezar de nuevo)\b/.test(t)&&!/\b(?:clase|sesion|del|de la)\b/.test(t)||/\bno\s+(?:quiero|agendes|agendar|programes|programar|crear|crees|registres|anotes)\b/.test(t))return salida(null,"Prueba cancelada. No se guardó nada.");
   if(/\b(?:pago|pagos|cobro|cobra|guarda|guardar)\b/.test(t))return lote?responder(copia(previo),"Solo preparo vistas previas; no guardo datos."):salida(null,"Esta prueba no ejecuta acciones.");
   if(!lote||orden&&!agrega&&!/^(?:confirma|cambia|corrige|mueve|mejor|quita|elimina|borra|cancela)\b/.test(t)){
     const b=nuevo();if(agrega&&previo?.alumno){b.grupos.push({alumno:previo.alumno,alumnoId:previo.alumnoId,candidatos:[],consulta:""});b.clases.push({grupo:0,fecha:previo.fecha,hora:previo.hora,fin:null,problema:"Indica la hora de fin."});}
-    analizar(normal(String(entrada).replace(/,/g,' y ')),b,agrega);return responder(b);
+    analizar(normal(String(entrada).replace(/,/g,' y ')),b,agrega);
+    if(/\b(?:y|tambien|ademas|para|con)\s*$/.test(t))b.avisos.push("La instrucción parece incompleta. Continúa el dictado o vuelve a enviar el texto completo antes de confirmar.");
+    return responder(b);
   }
   const b=copia(previo);b.confirmado=false;
   const aclarada=aclararListas(t,b);if(aclarada)return aclarada;
@@ -640,6 +700,7 @@
     const opciones=doc.createElement("div");panel.append(aviso,catalogo,probar,reiniciar,resultado,opciones);texto.insertAdjacentElement("afterend",panel);
     texto.readOnly=false;texto.placeholder="Agenda clases con [nombre y apellido] el lunes de 15:00 a 16:00 y el martes de 17:00 a 19:00";
     function limpiar(){
+      if(typeof global.KodamaVoz.cancelar==="function")global.KodamaVoz.cancelar();
       version++;borrador=null;cuentaAnterior=null;firmaAnterior=null;texto.value="";resultado.textContent="";opciones.replaceChildren();probar.disabled=false;
       catalogo.textContent="Se consultarán los alumnos activos al interpretar una instrucción.";
     }
@@ -713,7 +774,8 @@
     cargarCatalogoReal: cargarCatalogoReal,
     crucesAgenda: crucesAgenda,
     disponible: function () { return Boolean(obtenerPlugin() || constructorWeb()); },
-    cancelar: function () { if (cancelarWeb) cancelarWeb(); }
+    cancelar: function () { if (cancelarWeb) cancelarWeb(); },
+    finalizar: function () { return finalizarWeb ? finalizarWeb() : false; }
   };
 
   const doc = global.document;
@@ -723,6 +785,10 @@
   const texto = doc.getElementById('voz-texto');
   if (!boton || !estado || !texto) return;
   const cancelar = doc.getElementById('voz-cancelar');
+  const finalizar = doc.getElementById('voz-finalizar');
+  const continuar = doc.getElementById('voz-continuar');
+  let finSolicitado=false;
+  let captura=0;
   const interpretarPrueba = !plataformaNativa() ? instalarPrueba(global, doc, texto, boton) : null;
   if (!global.KodamaVoz.disponible()) {
     boton.disabled = true;
@@ -733,20 +799,38 @@
   if (typeof global.addEventListener === 'function') {
     global.addEventListener('pagehide', global.KodamaVoz.cancelar);
   }
-  boton.addEventListener('click', async function () {
-    boton.disabled = true;
-    texto.value = '';
-    estado.textContent = 'Escuchando… Di una frase de prueba.';
-    if (cancelar && constructorWeb()) cancelar.hidden = false;
-    try {
-      texto.value = await dictar();
-      estado.textContent = 'Texto reconocido. No se guardó ningún dato.';
-      if (interpretarPrueba) await interpretarPrueba();
-    } catch (error) {
-      estado.textContent = mensaje(error);
-    } finally {
-      boton.disabled = false;
-      if (cancelar) cancelar.hidden = true;
-    }
+  if(finalizar)finalizar.addEventListener('click',function(){
+    finSolicitado=true;
+    if(global.KodamaVoz.finalizar()){finalizar.disabled=true;estado.textContent='Finalizando dictado…';}
+    else{finSolicitado=false;estado.textContent='El servicio ya terminó o no permite finalizar manualmente.';}
   });
+  async function capturar(anexar){
+    const id=++captura,anterior=anexar?texto.value.trim():'';
+    finSolicitado=false;boton.disabled=true;
+    if(continuar)continuar.disabled=true;
+    if(!anexar)texto.value='';
+    const web=Boolean(constructorWeb());
+    estado.textContent=web?'Escuchando… Pulsa Finalizar dictado cuando termines.':'Escuchando… Di una frase de prueba.';
+    if(cancelar&&web)cancelar.hidden=false;
+    if(finalizar&&web){finalizar.hidden=false;finalizar.disabled=false;}
+    try{
+      const parte=await dictar();
+      if(id!==captura)return;
+      texto.value=[anterior,parte].filter(Boolean).join(' ');
+      if(finalizar)finalizar.hidden=true;
+      if(cancelar)cancelar.hidden=true;
+      estado.textContent=web&&!finSolicitado?'El navegador terminó la escucha. Puedes continuar el dictado si falta texto.':'Texto reconocido. No se guardó ningún dato.';
+      if(interpretarPrueba)await interpretarPrueba();
+    }catch(error){if(id===captura)estado.textContent=mensaje(error);}
+    finally{
+      if(id===captura){
+        boton.disabled=false;
+        if(cancelar)cancelar.hidden=true;
+        if(finalizar)finalizar.hidden=true;
+        if(continuar){continuar.disabled=false;continuar.hidden=!web||!texto.value.trim();}
+      }
+    }
+  }
+  boton.addEventListener('click',()=>capturar(false));
+  if(continuar)continuar.addEventListener('click',()=>capturar(true));
 })(window);

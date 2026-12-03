@@ -76,6 +76,7 @@ function entornoWeb(opciones = {}) {
     constructor() { instancia = this; }
     start() { if (opciones.fallaInicio) throw new Error('inicio'); }
     abort() { this.abortado = true; if (this.onend) this.onend(); }
+    stop() { this.finalizado = true; if (this.onend) this.onend(); }
   }
   const window = {
     isSecureContext: opciones.seguro !== false,
@@ -94,7 +95,7 @@ test('navegador webkit: reconoce un turno en español y espera el fin de la escu
   const promesa = e.voz.dictar();
   const r = e.instancia();
   assert.equal(r.lang, 'es-BO');
-  assert.equal(r.continuous, false);
+  assert.equal(r.continuous, true);
   assert.equal(r.interimResults, false);
   r.onresult({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: ' Hola prueba ' } }] });
   r.onend();
@@ -142,4 +143,15 @@ test('un error síncrono de inicio no bloquea el siguiente intento', async () =>
   const e = entornoWeb({ fallaInicio: true });
   await assert.rejects(e.voz.dictar(), /Error/);
   await assert.rejects(e.voz.dictar(), /Error/);
+});
+
+test('dictado continuo concatena varios resultados y finaliza por botón', async () => {
+  const e=entornoWeb();const p=e.voz.dictar(),r=e.instancia();
+  r.onresult({resultIndex:0,results:[{isFinal:true,0:{transcript:'Programa una clase'}}]});
+  r.onresult({resultIndex:1,results:[{isFinal:true,0:{transcript:'Programa una clase'}},{isFinal:true,0:{transcript:'mañana a las tres'}}]});
+  assert.equal(e.voz.finalizar(),true);assert.equal(r.finalizado,true);
+  assert.equal(await p,'Programa una clase mañana a las tres');assert.equal(e.voz.finalizar(),false);
+});
+test('conserva segmentos finales si el servicio termina por silencio',async()=>{
+ const e=entornoWeb(),p=e.voz.dictar(),r=e.instancia();r.onresult({resultIndex:0,results:[{isFinal:true,0:{transcript:'Texto anterior'}}]});r.onerror({error:'no-speech'});assert.equal(await p,'Texto anterior');
 });

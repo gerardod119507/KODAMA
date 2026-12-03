@@ -11,6 +11,8 @@ Este directorio conserva las decisiones, investigaciones, resultados de pruebas 
 
 | 2026-12-03 | [Corrección de órdenes múltiples en singular](2026-12-03-singular-multiple.md) |
 
+| 2026-12-03 | [Nombres, duración y dictado largo](2026-12-03-dictado-largo.md) |
+
 ## Reglas para continuar
 
 - Leer primero el historial, después la investigación y después el código vigente de `js/voz.js` y sus pruebas.
