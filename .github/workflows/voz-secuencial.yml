@@ -1,0 +1,36 @@
+name: Laboratorio conversacional secuencial
+on:
+  push:
+    branches: ['chatgpt/voz-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  conversacion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: experiments/voz-conversacional
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolver lockfile si aún no existe
+        run: test -f package-lock.json || npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Instalar dependencia fijada
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Pruebas de conversación XState
+        run: npm test
+      - name: Regresión del intérprete y aplicación
+        working-directory: .
+        run: npm test
+      - name: Medir motor y verificar licencia
+        run: node -e "const fs=require('node:fs'),z=require('node:zlib'); const b=fs.readFileSync('node_modules/xstate/dist/xstate.umd.min.js'); if(!fs.existsSync('node_modules/xstate/LICENSE'))process.exit(1); console.log(JSON.stringify({version:require('xstate/package.json').version,bytes:b.length,gzip:z.gzipSync(b).length}))"
+      - name: Conservar lockfile para integración
+        uses: actions/upload-artifact@v4
+        with:
+          name: lockfile-voz-secuencial
+          path: experiments/voz-conversacional/package-lock.json
+          if-no-files-found: error

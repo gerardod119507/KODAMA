@@ -1,0 +1,11 @@
+{
+  "name": "kodama-laboratorio-voz",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test *.test.cjs"
+  },
+  "dependencies": {
+    "xstate": "5.33.4"
+  }
+}
