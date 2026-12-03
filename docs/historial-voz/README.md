@@ -6,12 +6,12 @@ Este directorio conserva las decisiones, investigaciones, resultados de pruebas 
 |---|---|
 | 2026-12-02 a 2026-12-03 | [Historial de conversación y desarrollo](2026-12-03-historial-conversacion.md) |
 | 2026-12-03 | [Investigación de repositorios y estrategia técnica](2026-12-03-investigacion-repositorios.md) |
-
 | 2026-12-03 | [Mejora de listas y nombres](2026-12-03-listas-y-nombres.md) |
-
 | 2026-12-03 | [Corrección de órdenes múltiples en singular](2026-12-03-singular-multiple.md) |
-
 | 2026-12-03 | [Nombres, duración y dictado largo](2026-12-03-dictado-largo.md) |
+
+| 2026-12-03 | [Cierre de sesión y estado del laboratorio](2026-12-03-cierre-y-continuidad.md) |
+| 2026-12-03 | [Orquestación de cuatro agentes para Codex](2026-12-03-orquestacion-4-agentes.md) |
 
 ## Reglas para continuar
 
