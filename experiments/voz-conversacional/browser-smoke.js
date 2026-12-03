@@ -60,6 +60,8 @@
     };
     id('modo').value='real';id('modo').dispatchEvent(new Event('change'));
     assert(!KodamaVozHistorial.estado().activo,'la cuenta nueva no debe heredar el consentimiento');
+    assert(!$('hist-voz-activo').checked,'consentimiento visible actualizado al cambiar de cuenta');
+    assert($('hist-voz-texto').hidden&&!$('hist-voz-texto').value,'exportación anterior descartada al cambiar de cuenta');
     $('hist-voz-activo').click();assert(KodamaVozHistorial.estado().activo,'activación en cuenta simulada');
     await send('agenda una clase con Mateo Campos mañana de 15:00 a 16:00','Revisión');
     id('confirmar').click();await until(()=>id('estado').textContent==='Simulación confirmada','confirmación real simulada');

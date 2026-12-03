@@ -29,9 +29,10 @@
     e.lista.disabled=e.esperado.disabled=e.anotar.disabled=!rows.length;
   }
   e.lista.addEventListener('change',()=>{selected=e.lista.value;e.esperado.value=H.estado().registros.find(r=>r.id===selected)?.esperado||'';});
-  e.activo.addEventListener('change',()=>{H.activar(e.activo.checked);render();});
-  e.anotar.addEventListener('click',()=>{if(H.anotar(e.lista.value,e.esperado.value))e.aviso.textContent='Anotación guardada.';vaciar();});
+  e.activo.addEventListener('change',()=>{if(scope()!==account){render();return;}H.activar(e.activo.checked);render();});
+  e.anotar.addEventListener('click',()=>{if(scope()!==account){render();return;}if(H.anotar(e.lista.value,e.esperado.value))e.aviso.textContent='Anotación guardada.';vaciar();});
   function preparar(){
+    if(scope()!==account){render();return null;}
     try{
       e.texto.value=H.exportar();e.texto.hidden=false;e.copiar.hidden=false;e.descargar.hidden=false;
       e.aviso.textContent='Revisa el archivo antes de compartirlo: puede contener palabras o nombres privados.';return e.texto.value;
@@ -51,9 +52,10 @@
       e.aviso.textContent='Descarga solicitada. Si tu dispositivo no descarga el archivo, usa Copiar JSON.';
     }catch(_){e.aviso.textContent='No se pudo descargar. Usa Copiar JSON.';}
   });
-  e.borrar.addEventListener('click',()=>{if(global.confirm('¿Borrar este historial local? Exporta antes si quieres conservarlo.')&&H.borrar()){vaciar();e.esperado.value='';selected=null;render();}});
+  e.borrar.addEventListener('click',()=>{if(scope()!==account){render();return;}if(global.confirm('¿Borrar este historial local? Exporta antes si quieres conservarlo.')&&H.borrar()){vaciar();e.esperado.value='';selected=null;render();}});
   global.addEventListener('kodama:voz-historial',render);
   global.addEventListener('storage',ev=>{if(ev.key===null||ev.key==='kodama.sesion'||ev.key?.startsWith('kodama.voz.historial.'))render();});
+  doc.getElementById('lab-voz-modo')?.addEventListener('change',render);
   global.addEventListener('focus',render);global.addEventListener('pagehide',vaciar);
   const cuenta=doc.getElementById('sesion-correo');
   if(cuenta&&typeof MutationObserver!=='undefined')new MutationObserver(render).observe(cuenta,{childList:true,characterData:true,subtree:true});
