@@ -7,6 +7,8 @@ Este directorio conserva las decisiones, investigaciones, resultados de pruebas 
 | 2026-12-02 a 2026-12-03 | [Historial de conversación y desarrollo](2026-12-03-historial-conversacion.md) |
 | 2026-12-03 | [Investigación de repositorios y estrategia técnica](2026-12-03-investigacion-repositorios.md) |
 
+| 2026-12-03 | [Mejora de listas y nombres](2026-12-03-listas-y-nombres.md) |
+
 ## Reglas para continuar
 
 - Leer primero el historial, después la investigación y después el código vigente de `js/voz.js` y sus pruebas.

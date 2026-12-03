@@ -1,0 +1,7 @@
+# 2026-12-03 — Flexibilidad de listas y nombres
+
+Prioridad del propietario: mejorar primero el intérprete web que ya utiliza; mantener el laboratorio XState separado. Se pidió interpretar alumnos, fechas y horarios en cualquier orden de listas y asociarlos respectivamente, tolerar errores de nombres, permitir aclaraciones y desplegar. No se autorizaron escrituras reales.
+
+Se incorpora extracción por posiciones, emparejamiento por orden hablado (sin ordenar fechas), control de cantidades, detección de ambigüedad, aclaraciones de período y duración, correcciones sin perder el resto del borrador. La búsqueda de nombres usa distancia de edición con transposición y asignación ponderada acotada, con coincidencias relajadas que siempre requieren confirmación. La gramática anterior permanece para instrucciones intercaladas y recurrencias. Sin dependencias nuevas; los nombres del corpus son ficticios. El límite sigue en 100 clases; entrada máxima 12000 caracteres normalizados. No se cambia el backend, datos, APK nativa ni laboratorio.
+
+Pruebas: `tests/voz-flexible.test.js` cubre las seis permutaciones de listas, confirmaciones, errores de transcripción, nombres compuestos, rangos, cantidades, duraciones y correcciones. Ejecutar `npm test`; verificar GitHub Actions y Pages antes de afirmar que la actualización está publicada. La comprensión de todas las frases posibles y el micrófono real requieren pruebas del propietario. El procesamiento remoto del dictado sigue dependiendo del navegador. No incluir nombres reales en incidencias públicas.
