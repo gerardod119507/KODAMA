@@ -21,6 +21,8 @@ Este directorio conserva las decisiones, investigaciones, resultados de pruebas 
 
 | 2026-12-03 | [Fase 4 secuencial — integración web](2026-12-03-fase4-integracion.md) |
 
+| 2026-12-03 | [Historial local de pruebas de voz](2026-12-03-historial-pruebas-voz.md) |
+
 ## Reglas para continuar
 
 - Leer primero el historial, después la investigación y después el código vigente de `js/voz.js` y sus pruebas.

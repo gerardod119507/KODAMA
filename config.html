@@ -61,7 +61,7 @@
 
     <hr class="separador" />
     <h2>Reconocimiento de voz (prueba)</h2>
-    <p class="nota">Prueba el dictado en español sin guardar datos ni contratar una API.
+    <p class="nota">Prueba el dictado en español sin guardar clases ni contratar una API.
       El servicio de reconocimiento de Android o del navegador puede requerir internet
       y procesar el audio fuera del dispositivo. Usa frases de prueba, sin nombres ni datos personales.</p>
     <button id="voz-probar" type="button">Probar micrófono</button>
@@ -113,6 +113,29 @@
           <button id="lab-voz-reinicio" type="button" class="secundario">Nueva conversación</button>
           <button id="lab-voz-cerrar" type="button" class="secundario">Cerrar laboratorio</button>
         </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="hist-voz-titulo">
+      <hr class="separador" />
+      <h2 id="hist-voz-titulo">Historial de pruebas de voz</h2>
+      <p class="nota">Registra el texto reconocido, instrucciones, respuestas y errores de ambos intérpretes. No graba audio ni envía el historial a GitHub, Supabase o ChatGPT. Queda en este navegador o APK, separado por cuenta; puede contener datos privados y no está cifrado. Actívalo antes de probar y exporta el resultado cuando termines.</p>
+      <label><input id="hist-voz-activo" type="checkbox" /> Registrar mis pruebas de voz en este dispositivo</label>
+      <p id="hist-voz-estado" class="nota" role="status"></p>
+      <label for="hist-voz-lista">Elegir un intento para anotar un error</label>
+      <select id="hist-voz-lista"></select>
+      <label for="hist-voz-esperado">¿Qué dijiste realmente o qué debería haber entendido? (opcional)</label>
+      <textarea id="hist-voz-esperado" rows="3" maxlength="12000" autocomplete="off"></textarea>
+      <button id="hist-voz-anotar" type="button" class="secundario">Guardar anotación</button>
+      <div class="fila-con-boton">
+        <button id="hist-voz-exportar" type="button">Preparar exportación JSON</button>
+        <button id="hist-voz-borrar" type="button" class="secundario">Borrar historial</button>
+      </div>
+      <p id="hist-voz-aviso" role="status" class="nota"></p>
+      <textarea id="hist-voz-texto" rows="8" readonly hidden aria-label="Historial privado para exportar"></textarea>
+      <div class="fila-con-boton">
+        <button id="hist-voz-copiar" type="button" hidden>Copiar JSON</button>
+        <button id="hist-voz-descargar" type="button" hidden>Descargar JSON</button>
       </div>
     </section>
 
@@ -200,8 +223,10 @@
   <script src="js/api.js"></script>
   <script src="js/ui/rendimiento.js"></script>
   <script src="js/config.js"></script>
+  <script src="js/voz-historial.js"></script>
   <script src="js/voz.js"></script>
   <script src="js/voz-lab.js"></script>
+  <script src="js/voz-historial-ui.js"></script>
   <script src="js/importar.js"></script>
   <script src="js/pwa.js"></script>
 </body>

@@ -10,6 +10,7 @@
   try{
     assert($('voz-probar')&&$('voz-texto'),'intérprete original no encontrado');
     assert(!$('lab-voz-seccion').hidden,'laboratorio oculto en web');
+    const h=$('hist-voz-activo');assert(h&&!h.checked,'registro debe iniciar desactivado');h.click();
     id('abrir').click();
     await until(()=>!id('panel').hidden&&id('estado').textContent==='En espera','carga de módulos');
     id('comparar').click();
@@ -38,6 +39,11 @@
     await until(()=>id('texto').value.includes('15:00'),'texto reconocido');
     assert(id('texto').value.includes('Mateo Campos'),'segmento perdido');
     id('enviar').click();await until(()=>id('estado').textContent==='Revisión','voz a propuesta');
+    const historial=JSON.parse(KodamaVozHistorial.exportar());
+    assert(historial.registros.some(r=>r.tipo==='dictado'&&r.reconocido?.includes('Mateo Campos')),'registro de dictado');
+    assert(historial.registros.some(r=>r.tipo==='interpretacion'&&r.estado==='confirmado'),'registro de confirmación');
+    assert(historial.registros.some(r=>r.tipo==='interpretacion'&&r.estado==='aclaracion'),'registro de dudas');
+    $('hist-voz-exportar').click();assert(!$('hist-voz-texto').hidden&&$('hist-voz-texto').value.includes('kodama-voz-pruebas-v1'),'exportación');
     // Simular contrato real de lectura, sin acceder a Supabase.
     const calls=[];let cuenta='ficticio@example.invalid';
     KodamaApi.haySesion=()=>Boolean(cuenta);KodamaSupabase.correo=()=>cuenta;

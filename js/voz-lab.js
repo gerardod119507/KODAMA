@@ -1,4 +1,4 @@
-/* Laboratorio opcional web. No guarda transcripciones ni modifica datos. */
+/* Laboratorio opcional web. Solo el historial optativo conserva pruebas; no modifica datos. */
 (function (global) {
   'use strict';
   const doc=global.document;
@@ -10,6 +10,8 @@
   const e=Object.fromEntries(ids.map(id=>[id,by('lab-voz-'+id)]));
   if(ids.some(id=>!e[id]))return;
   const estados={esperando:'En espera',escuchando:'Escuchando',procesando:'Procesando',aclaracion:'Faltan datos o hay conflictos',revision:'Revisión',confirmado:'Simulación confirmada',hablando:'Leyendo respuesta',error:'Error de verificación'};
+  const H=global.KodamaVozHistorial;
+  let registroTurno=null;
   let actor=null,subscription=null,capture=false,speaking=false,version=0,sessionVersion=0,loading=null,assetsReady=false,legacy=null,legacyCatalog='',catalog=[],compareTurn=null,dictated=false,oldLocks=[];
   const isBusy=s=>['procesando','escuchando','hablando'].includes(s?.value);
   const session=()=>typeof KodamaApi!=='undefined'&&KodamaApi.haySesion()&&typeof KodamaSupabase!=='undefined'?KodamaSupabase.correo()+':'+sessionVersion:null;
@@ -81,8 +83,14 @@
         e.comparacion.hidden=false;
       }
     }
+    if(!busy&&registroTurno){
+      const token=registroTurno;registroTurno=null;
+      const estado=s.value==='error'?'error':d.estado==='no_verificado'?'no_verificado':d.estado==='conflicto'?'conflicto':c.confirmado?'confirmado':s.value==='aclaracion'?'aclaracion':'completo';
+      H?.terminar(token,{estado,respuesta:c.respuesta,pregunta:c.pregunta,decision:e.decision.textContent,comparacion:e.comparar.checked&&!e.comparacion.hidden?e.comparacion.textContent:undefined,clases:c.clases});
+    }
   }
   function clear(){
+    if(registroTurno){H?.terminar(registroTurno,{estado:'interrumpido',detalle:'cambio_contexto'});registroTurno=null;}
     version++;compareTurn=null;legacy=null;legacyCatalog='';catalog=[];
     stopAudio();subscription?.unsubscribe();actor?.stop();subscription=null;actor=null;
     e.texto.value='';dictated=false;e.dictado.textContent='';e.pregunta.textContent='';e.respuesta.textContent='';
@@ -150,6 +158,8 @@
     if(!actor||capture||speaking||isBusy(actor.getSnapshot())||!text.trim())return;
     if(text.length>12000){e.dictado.textContent='Divide la instrucción en partes de hasta 12.000 caracteres.';return;}
     compareTurn=e.comparar.checked?text:null;
+    e.comparacion.hidden=true;e.comparacion.textContent='';
+    registroTurno=H?.iniciar('interpretacion',{motor:'laboratorio',modo:e.modo.value,origen,entrada:text})||null;
     actor.send({type:'TEXTO',texto:text,origen:origin});
     e.texto.value='';dictated=false;e.dictado.textContent='';render();
   }
@@ -164,7 +174,7 @@
     const v=version,anterior=append?e.texto.value.trim():'';
     capture=true;lockOld();e.dictado.textContent='Escuchando… Pulsa Finalizar dictado cuando termines.';e.finalizar.disabled=false;render();
     try{
-      const part=await global.KodamaVoz.dictar();
+      const part=await global.KodamaVoz.dictar({motor:'laboratorio',modo:e.modo.value,continuacion:append});
       if(v!==version)return;
       e.texto.value=[anterior,part].filter(Boolean).join(' ').slice(0,12000);
       dictated=true;e.dictado.textContent='Texto reconocido. Puedes editarlo, continuar el dictado o enviarlo.';

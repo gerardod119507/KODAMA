@@ -40,7 +40,11 @@
         finalizarWeb = null;
         reconocimiento.onresult = reconocimiento.onerror = reconocimiento.onnomatch = reconocimiento.onend = null;
         const texto = resultados.filter(Boolean).join(' ').trim();
-        if (error || !texto) reject(new Error(error || 'sin_texto'));
+        if (error || !texto) {
+          const fallo=new Error(error || 'sin_texto');
+          if(texto)fallo.textoParcial=texto;
+          reject(fallo);
+        }
         else resolve(texto);
       }
       reconocimiento.lang = 'es-BO';
@@ -70,7 +74,7 @@
     });
   }
 
-  async function dictar() {
+  async function dictarInterno() {
     if (ocupado) throw new Error('ocupado');
     const plugin = obtenerPlugin();
     const Constructor = constructorWeb();
@@ -100,6 +104,21 @@
       return texto.trim();
     } finally {
       ocupado = false;
+    }
+  }
+
+  async function dictar(contexto={}) {
+    const H=global.KodamaVozHistorial;
+    const token=H?.iniciar('dictado',{motor:contexto.motor||'actual',modo:contexto.modo||(plataformaNativa()?'android':'web'),origen:'voz',continuacion:contexto.continuacion===true});
+    try{
+      const texto=await dictarInterno();
+      H?.terminar(token,{estado:'completo',reconocido:texto});
+      return texto;
+    }catch(error){
+      const codigo=String(error?.message||'error');
+      const detalle=/^(?:[a-zA-Z0-9_-]{1,80})$/.test(codigo)?codigo:'error_dictado';
+      H?.terminar(token,{estado:detalle==='aborted'||detalle==='0'?'cancelado':'error',reconocido:error?.textoParcial,detalle});
+      throw error;
     }
   }
 
@@ -704,8 +723,12 @@
       version++;borrador=null;cuentaAnterior=null;firmaAnterior=null;texto.value="";resultado.textContent="";opciones.replaceChildren();probar.disabled=false;
       catalogo.textContent="Se consultarán los alumnos activos al interpretar una instrucción.";
     }
-    async function procesar(){
+    async function procesar(origen){
       const entrada=texto.value.trim();if(!entrada)return;
+      const H=global.KodamaVozHistorial;
+      const registro=H?.iniciar("interpretacion",{motor:"actual",modo:"real",origen:origen==="voz"?"voz":"texto",entrada});
+      let registrado=false;
+      const registrar=(campos)=>{registrado=true;H?.terminar(registro,campos);};
       const turno=++version, cuenta=identidad();
       opciones.replaceChildren();resultado.textContent="";probar.disabled=true;
       catalogo.textContent="Consultando alumnos activos…";
@@ -718,7 +741,7 @@
         if(cambio)borrador=null;
         cuentaAnterior=cuenta;firmaAnterior=firma;
         catalogo.textContent="Alumnos activos disponibles: "+alumnos.length+".";
-        if(!alumnos.length){borrador=null;resultado.textContent="No hay alumnos activos en tu registro. No se guardó nada.";return;}
+        if(!alumnos.length){borrador=null;resultado.textContent="No hay alumnos activos en tu registro. No se guardó nada.";registrar({estado:"aclaracion",respuesta:resultado.textContent,detalle:"catalogo_vacio"});return;}
         const r=crearInterprete(alumnos).turno(entrada,borrador);
         let revision="";
         if(Array.isArray(r.clases)&&r.clases.some(c=>c.fecha&&c.hora&&c.fin)){
@@ -744,6 +767,7 @@
         }
         borrador=r.borrador;
         resultado.textContent=(cambio?"El directorio cambió. Inicia una nueva instrucción si faltan datos.\n":"")+r.respuesta+revision;
+        registrar({estado:revision.includes("No se pudo verificar")?"no_verificado":revision.includes("Conflictos con")?"conflicto":r.borrador?.confirmado?"confirmado":r.completo?"completo":"aclaracion",respuesta:resultado.textContent,decision:revision,clases:r.clases});
         for(const [i,a] of (r.candidatos||[]).entries()){
           const b=doc.createElement("button");b.type="button";b.className="secundario";b.textContent=(i+1)+". "+a.nombre;
           b.addEventListener("click",()=>{texto.value="opción "+(i+1);procesar();});opciones.append(b);
@@ -753,7 +777,8 @@
         borrador=null;cuentaAnterior=null;firmaAnterior=null;
         catalogo.textContent=error.message==="sin_sesion"?"Inicia sesión en Configuración para consultar tus alumnos.":"No se pudo consultar el directorio. Comprueba tu sesión y conexión e inténtalo de nuevo.";
         resultado.textContent="No se guardó nada.";
-      }finally{if(turno===version)probar.disabled=false;}
+        registrar({estado:"error",respuesta:catalogo.textContent+"\n"+resultado.textContent,detalle:error.message==="sin_sesion"?"sin_sesion":"directorio_no_disponible"});
+      }finally{if(!registrado)registrar({estado:"interrumpido",detalle:"cambio_contexto"});if(turno===version)probar.disabled=false;}
     }
     probar.addEventListener("click",procesar);reiniciar.addEventListener("click",limpiar);
     // Borra los resultados privados cuando cambia o termina la sesión.
@@ -814,13 +839,13 @@
     if(cancelar&&web)cancelar.hidden=false;
     if(finalizar&&web){finalizar.hidden=false;finalizar.disabled=false;}
     try{
-      const parte=await dictar();
+      const parte=await dictar({motor:"actual",modo:plataformaNativa()?"android":"web",continuacion:anexar});
       if(id!==captura)return;
       texto.value=[anterior,parte].filter(Boolean).join(' ');
       if(finalizar)finalizar.hidden=true;
       if(cancelar)cancelar.hidden=true;
       estado.textContent=web&&!finSolicitado?'El navegador terminó la escucha. Puedes continuar el dictado si falta texto.':'Texto reconocido. No se guardó ningún dato.';
-      if(interpretarPrueba)await interpretarPrueba();
+      if(interpretarPrueba)await interpretarPrueba("voz");
     }catch(error){if(id===captura)estado.textContent=mensaje(error);}
     finally{
       if(id===captura){
