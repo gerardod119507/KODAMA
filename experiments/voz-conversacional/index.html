@@ -1,0 +1,8 @@
+<!doctype html><html lang="es-BO"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kodama — laboratorio conversacional</title>
+<style>body{font:16px system-ui;max-width:48rem;margin:2rem auto;padding:0 1rem;color:#202424;background:#fafafa}textarea{box-sizing:border-box;width:100%;font:inherit;padding:.7rem}button{font:inherit;margin:.4rem .4rem .4rem 0;padding:.6rem}pre{white-space:pre-wrap;background:white;border:1px solid #ccc;padding:1rem}small{color:#555}</style>
+<h1>Laboratorio conversacional de Kodama</h1><p><strong>Prueba aislada, alumnos ficticios. No es producción.</strong> El dictado puede usar servicios del navegador; no dictes datos privados. La salida hablada requiere una voz local.</p>
+<p>Alumnos: Mateo Quispe Vargas, Mateo Quispe Rojas, Lucía Fernández Rojas y Sofía Villca Méndez.</p>
+<p>Estado XState: <strong id="estado"></strong></p><form id="form"><label for="entrada">Instrucción</label><textarea id="entrada" rows="4" maxlength="4000" placeholder="Agenda clases con Lucía Fernández Rojas mañana de 15:00 a 16:00"></textarea><button id="interpretar" type="submit">Interpretar</button></form>
+<button id="micro">Dictar</button><button id="leer">Leer respuesta</button><button id="reset">Nueva prueba</button><pre id="respuesta" role="status"></pre><div id="opciones"></div>
+<small>Se reutiliza el intérprete vigente. XState v5, gramática propia inspirada en HassIL, catálogo ficticio y validación sin escrituras.</small>
+<script src="vendor/xstate.umd.min.js"></script><script src="voz.js"></script><script src="gramatica.js"></script><script src="datos-demo.js"></script><script src="motor.js"></script><script src="app.js"></script></html>

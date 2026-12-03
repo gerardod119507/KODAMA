@@ -1,0 +1,12 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib');
+const p=__dirname,out=path.join(p,'dist');
+fs.rmSync(out,{recursive:true,force:true});fs.mkdirSync(path.join(out,'vendor'),{recursive:true});
+const pkgRoot=path.join(p,'node_modules','xstate');
+const vendor=path.join(pkgRoot,'dist','xstate.umd.min.js');
+fs.copyFileSync(vendor,path.join(out,'vendor','xstate.umd.min.js'));
+fs.copyFileSync(path.join(pkgRoot,'LICENSE'),path.join(out,'vendor','LICENSE-xstate'));
+fs.copyFileSync(path.resolve(p,'../../js/voz.js'),path.join(out,'voz.js'));
+for(const [src,dst] of [['gramatica.cjs','gramatica.js'],['datos-demo.cjs','datos-demo.js'],['motor.cjs','motor.js'],['app.js','app.js'],['index.html','index.html']])fs.copyFileSync(path.join(p,src),path.join(out,dst));
+const bytes=fs.readFileSync(vendor);
+console.log(JSON.stringify({xstate_version:require(path.join(pkgRoot,'package.json')).version,xstate_bytes:bytes.length,xstate_gzip:zlib.gzipSync(bytes).length},null,2));

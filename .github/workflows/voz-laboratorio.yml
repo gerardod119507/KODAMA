@@ -1,0 +1,38 @@
+name: Laboratorio de voz (XState)
+on:
+  push:
+    branches: ['experimento/voz-conversacional-xstate']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  laboratorio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: experiments/voz-conversacional
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolver dependencia exacta y registrar integridad
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Instalar XState con lockfile
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Pruebas del motor conversacional
+        run: npm test
+      - name: Regresión de Kodama
+        working-directory: .
+        run: npm test
+      - name: Preparar laboratorio web local
+        run: npm run build
+      - name: Empaquetar demo y lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: laboratorio-voz-xstate
+          path: |
+            experiments/voz-conversacional/dist/
+            experiments/voz-conversacional/package-lock.json
+          if-no-files-found: error
