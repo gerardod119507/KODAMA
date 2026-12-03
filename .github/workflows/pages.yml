@@ -32,6 +32,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Instalar y verificar el laboratorio antes de publicar
+        run: |
+          npm test
+          npm ci --prefix experiments/voz-conversacional --ignore-scripts --no-audit --no-fund
+          npm test --prefix experiments/voz-conversacional
+          npm audit --prefix experiments/voz-conversacional --omit=dev --audit-level=high
+          node experiments/voz-conversacional/benchmark.cjs
+
       - name: Armar el sitio, version.json y bundle.zip
         run: |
           scripts/armar-web.sh sitio
@@ -39,6 +50,7 @@ jobs:
           # index.html en la raíz del zip (lo que espera el actualizador).
           (cd sitio && zip -qr ../bundle.zip .)
           mv bundle.zip sitio/bundle.zip
+          bash experiments/voz-conversacional/armar.sh sitio
           ls -la sitio
 
       - uses: actions/configure-pages@v5

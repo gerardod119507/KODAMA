@@ -73,6 +73,49 @@
     <textarea id="voz-texto" rows="3" readonly autocomplete="off"></textarea>
 
     <hr class="separador" />
+    <section id="lab-voz-seccion" hidden>
+      <hr class="separador" />
+      <h2>Laboratorio conversacional (experimental)</h2>
+      <p class="nota">Un segundo intérprete, independiente de la prueba anterior. Puedes preparar clases,
+        responder preguntas y corregir propuestas. Todo es simulación: no guarda clases ni pagos.
+        El modo ficticio no consulta Supabase; el modo de agenda real solo lee datos con tu sesión.
+        Usa texto para nombres privados: el navegador puede enviar audio a su servicio de dictado.</p>
+      <button id="lab-voz-abrir" type="button">Abrir laboratorio</button>
+      <p id="lab-voz-carga" role="status" class="nota"></p>
+      <div id="lab-voz-panel" hidden>
+        <label for="lab-voz-modo">Datos de prueba</label>
+        <select id="lab-voz-modo">
+          <option value="demo">Alumnos y agenda ficticios</option>
+          <option value="real">Mi agenda (solo lectura)</option>
+        </select>
+        <p id="lab-voz-ejemplo" class="nota">Prueba: Agenda una clase para Mateo Campos mañana de 15:00 a 16:00.</p>
+        <label for="lab-voz-texto">Escribe o dicta una instrucción</label>
+        <textarea id="lab-voz-texto" rows="4" maxlength="12000" autocomplete="off" spellcheck="false"></textarea>
+        <div class="fila-con-boton">
+          <button id="lab-voz-microfono" type="button" class="secundario">Dictar</button>
+          <button id="lab-voz-continuar" type="button" class="secundario" hidden>Continuar dictado</button>
+          <button id="lab-voz-finalizar" type="button" hidden>Finalizar dictado</button>
+          <button id="lab-voz-cancelar" type="button" class="secundario" hidden>Cancelar dictado</button>
+          <button id="lab-voz-enviar" type="button">Enviar instrucción</button>
+        </div>
+        <p id="lab-voz-dictado" role="status" class="nota"></p>
+        <label><input id="lab-voz-comparar" type="checkbox" /> Comparar también con el intérprete actual (solo análisis local)</label>
+        <p class="nota">Estado: <strong id="lab-voz-estado">En espera</strong></p>
+        <p id="lab-voz-respuesta" role="status" style="white-space: pre-wrap; overflow-wrap: anywhere"></p>
+        <p id="lab-voz-pregunta" style="white-space: pre-wrap; overflow-wrap: anywhere"></p>
+        <ul id="lab-voz-clases" aria-label="Clases propuestas"></ul>
+        <ul id="lab-voz-candidatos" aria-label="Candidatos de alumno"></ul>
+        <p id="lab-voz-decision" class="nota" style="white-space: pre-wrap; overflow-wrap: anywhere"></p>
+        <p id="lab-voz-comparacion" class="nota" hidden style="white-space: pre-wrap; overflow-wrap: anywhere"></p>
+        <div class="fila-con-boton">
+          <button id="lab-voz-confirmar" type="button" disabled>Confirmar simulación</button>
+          <button id="lab-voz-leer" type="button" class="secundario">Leer respuesta</button>
+          <button id="lab-voz-reinicio" type="button" class="secundario">Nueva conversación</button>
+          <button id="lab-voz-cerrar" type="button" class="secundario">Cerrar laboratorio</button>
+        </div>
+      </div>
+    </section>
+
     <h2>Rendimiento</h2>
     <p class="nota">
       Tiempos reales medidos en este dispositivo (se guardan solo aquí).
@@ -158,6 +201,7 @@
   <script src="js/ui/rendimiento.js"></script>
   <script src="js/config.js"></script>
   <script src="js/voz.js"></script>
+  <script src="js/voz-lab.js"></script>
   <script src="js/importar.js"></script>
   <script src="js/pwa.js"></script>
 </body>

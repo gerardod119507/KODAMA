@@ -81,7 +81,7 @@
     const reset={target:'.esperando',actions:[parar,assign(()=>inicial())]};
     const comunes={
       TEXTO:{guard:({event})=>typeof event.texto==='string'&&event.texto.trim().length>0&&event.texto.length<=12000,
-        target:'procesando',actions:assign({entrada:({event})=>event.texto.trim(),origen:()=> 'texto'})},
+        target:'procesando',actions:assign({entrada:({event})=>event.texto.trim(),origen:({event})=>event.origen==='voz'?'voz':'texto'})},
       MICROFONO:{guard:()=>typeof dictar==='function',target:'escuchando'},
       LEER:{guard:({context})=>typeof hablar==='function'&&Boolean(context.respuesta),target:'hablando'}
     };
