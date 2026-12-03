@@ -7,3 +7,5 @@ Registra intentos de dictado (texto reconocido, segmentos finales recuperados si
 Pruebas de consentimiento, persistencia, aislamiento, límites, error de almacenamiento y captura parcial; smoke Chromium ampliado. No declarar pruebas ni despliegue aprobados hasta verificarlos.
 
 La primera ejecución de CI (47189143294) aprobó 435 pruebas generales y 18 del laboratorio, pero Chromium agotó la espera de una propuesta. Se amplía el margen del navegador, se añade diagnóstico de etapa/estado y se desacopla la notificación de cambios del historial de la transición del actor. Se comprueba además que el consentimiento sea independiente por cuenta y se registre la confirmación en ambas modalidades. No se declara resuelto hasta CI.
+
+CI 47202241755 identificó ReferenceError: origen is not defined antes del envío al actor. Se corrige la propiedad origen para recibir el parámetro origin. Comprobación dirigida de la función de envío con dobles: pasa el origen voz tanto al historial como al actor. Pendiente confirmar CI de la revisión.

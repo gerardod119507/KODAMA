@@ -161,7 +161,7 @@
     if(text.length>12000){e.dictado.textContent='Divide la instrucción en partes de hasta 12.000 caracteres.';return;}
     compareTurn=e.comparar.checked?text:null;
     e.comparacion.hidden=true;e.comparacion.textContent='';
-    registroTurno=empezarRegistro({motor:'laboratorio',modo:e.modo.value,origen,entrada:text});
+    registroTurno=empezarRegistro({motor:'laboratorio',modo:e.modo.value,origen:origin,entrada:text});
     actor.send({type:'TEXTO',texto:text,origen:origin});
     e.texto.value='';dictated=false;e.dictado.textContent='';render();
   }
