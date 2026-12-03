@@ -13,7 +13,7 @@
  * - VERSION solo hay que cambiarla si cambia la LISTA de archivos (una
  *   pantalla o script nuevo); tests/pwa.test.js avisa si falta alguno.
  */
-const VERSION = 'kodama-v10';
+const VERSION = 'kodama-v11';
 const ARCHIVOS = [
   './',
   './index.html',
@@ -57,6 +57,7 @@ const ARCHIVOS = [
   './js/horario-secciones.js',
   './js/horario.js',
   './js/config.js',
+  './js/voz.js',
   './js/importar.js',
   './js/alumnos-pagina.js',
   './js/estadisticas.js',

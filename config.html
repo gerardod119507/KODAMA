@@ -60,6 +60,17 @@
     <ul id="areas"></ul>
 
     <hr class="separador" />
+    <h2>Reconocimiento de voz (prueba)</h2>
+    <p class="nota">Prueba el dictado en español sin guardar datos ni contratar una API.
+      El servicio de reconocimiento de Android o del navegador puede requerir internet
+      y procesar el audio fuera del dispositivo. Usa frases de prueba, sin nombres ni datos personales.</p>
+    <button id="voz-probar" type="button">Probar micrófono</button>
+    <button id="voz-cancelar" type="button" class="secundario" hidden>Cancelar dictado</button>
+    <p id="voz-estado" role="status" class="nota"></p>
+    <label for="voz-texto">Texto reconocido</label>
+    <textarea id="voz-texto" rows="3" readonly autocomplete="off"></textarea>
+
+    <hr class="separador" />
     <h2>Rendimiento</h2>
     <p class="nota">
       Tiempos reales medidos en este dispositivo (se guardan solo aquí).
@@ -144,6 +155,7 @@
   <script src="js/api.js"></script>
   <script src="js/ui/rendimiento.js"></script>
   <script src="js/config.js"></script>
+  <script src="js/voz.js"></script>
   <script src="js/importar.js"></script>
   <script src="js/pwa.js"></script>
 </body>

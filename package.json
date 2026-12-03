@@ -1,8 +1,11 @@
 {
   "name": "kodama",
   "private": true,
-  "description": "KODAMA — sin dependencias: solo define el comando de pruebas, que usa el runner que ya trae Node.",
+  "description": "KODAMA — JavaScript web sin dependencias; pruebas con el runner de Node y reconocimiento de voz nativo para Android.",
   "scripts": {
     "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "@capacitor-community/speech-recognition": "6.0.0"
   }
 }
