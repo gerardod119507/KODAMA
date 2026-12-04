@@ -118,12 +118,14 @@ function filaPublica(c, pendientes) {
 
 function fusionarDuplicadas(borrador) {
   const porHorario = new Map();
+  const claveDe = c => JSON.stringify([c.alumnoId || null, c.fecha, c.inicio]);
   const gruposConfirmados = new Set(borrador.filas.filter(c => c.grupoConfirmado)
-    .map(c => JSON.stringify([c.fecha, c.inicio])));
+    .map(claveDe));
   const duplicadas = new Map();
   borrador.filas = borrador.filas.filter(c => {
-    if (!c.fecha || !c.inicio || gruposConfirmados.has(JSON.stringify([c.fecha, c.inicio]))) return true;
-    const clave = JSON.stringify([c.alumnoId || null, c.fecha, c.inicio]);
+    if (!c.fecha || !c.inicio) return true;
+    const clave = claveDe(c);
+    if (gruposConfirmados.has(clave)) return true;
     const anterior = porHorario.get(clave);
     if (!anterior) {
       porHorario.set(clave, c);
@@ -145,6 +147,18 @@ function fusionarDuplicadas(borrador) {
   }
 }
 
+function contieneFecha(alcance, fecha) {
+  if (alcance.mes) return fecha.startsWith(alcance.mes + '-');
+  if (alcance.anio) return fecha.startsWith(alcance.anio + '-');
+  return alcance.desde <= fecha && fecha <= alcance.hasta;
+}
+
+function preguntaDeCobertura({literal, faltantes}) {
+  return pregunta('cobertura_temporal', null, 'Mencionaste «' + literal + '». ' + (faltantes.length
+    ? '¿Qué clase va en esa fecha, ' + faltantes[0] + '?'
+    : '¿Qué clases van en ese período?'));
+}
+
 function comprobarCobertura(tiempos, filas) {
   const pendientes = [];
   for (const t of tiempos) {
@@ -155,25 +169,44 @@ function comprobarCobertura(tiempos, filas) {
       if (!asociadas.some(c => c.conflictoFecha)) pendientes.push(pregunta('fecha', null, t.problema));
       continue;
     }
+    if (t.tipo === 'fecha' && (t.pendiente || t.problema) && !asociadas.length && !t.cobertura?.length) {
+      const campo = t.pendiente === 'hoy_o_proxima' ? 'hoy_o_proxima' : 'fecha';
+      pendientes.push(pregunta(campo, null, t.problema || undefined));
+      continue;
+    }
     const representadas = new Set(asociadas.map(c => c.fecha).filter(Boolean));
+    if (t.tipo === 'fecha' && t.problema) {
+      for (const c of asociadas) if (!c.fecha) c.problemaFecha ||= t.problema;
+    }
     const fechas = t.tipo === 'fecha'
       ? !t.pendiente && !t.problema && t.fecha ? [t.fecha] : []
       : (t.expansion || []).map(f => f.fecha);
     const faltantes = fechas.filter(fecha => !representadas.has(fecha));
-    const pedir = (literal, fecha) => pendientes.push(pregunta('cobertura_temporal', null,
-      'Mencionaste «' + literal + '». ' + (fecha
-        ? '¿Qué clase va en esa fecha, ' + fecha + '?'
-        : '¿Qué clases van en ese período?')));
     const alcances = t.cobertura || [];
     for (const alcance of alcances) {
-      const contiene = f => alcance.mes ? f.startsWith(alcance.mes + '-') :
-        alcance.desde <= f && f <= alcance.hasta;
-      const faltante = faltantes.find(contiene);
-      if (faltante || ![...representadas].some(contiene)) pedir(alcance.literal, faltante);
+      const contiene = fecha => contieneFecha(alcance, fecha);
+      const fechasFaltantes = faltantes.filter(contiene);
+      if (fechasFaltantes.length || ![...representadas].some(contiene)) {
+        pendientes.push({literal: alcance.literal, faltantes: fechasFaltantes, alcance});
+      }
     }
-    if (!alcances.length && faltantes.length) pedir(t.texto || faltantes[0], faltantes[0]);
+    if (!alcances.length && faltantes.length) {
+      pendientes.push({literal: t.texto || faltantes[0], faltantes});
+    }
   }
   return pendientes;
+}
+
+function resolverCobertura(pendientes, fechas) {
+  const dichas = new Set(fechas.filter(Boolean));
+  return (pendientes || []).flatMap(p => {
+    if (!p.literal) return [p];
+    if (p.faltantes.length) {
+      const faltantes = p.faltantes.filter(fecha => !dichas.has(fecha));
+      return faltantes.length ? [{...p, faltantes}] : [];
+    }
+    return p.alcance && [...dichas].some(fecha => contieneFecha(p.alcance, fecha)) ? [] : [p];
+  });
 }
 
 function revisar(borrador, referencia) {
@@ -205,7 +238,7 @@ function revisar(borrador, referencia) {
       pendientes.push(pregunta('fin', id, '¿A qué hora termina? El fin debe ser posterior al inicio y coincidir con la duración.'));
     }
   }
-  return pendientes.concat(borrador.coberturaPendiente || []);
+  return pendientes.concat((borrador.coberturaPendiente || []).map(p => p.literal ? preguntaDeCobertura(p) : p));
 }
 
 function salida(intencion, borrador, referencia, respuesta, extra = [], bloquea = false) {
@@ -433,6 +466,7 @@ function modificar(texto, b, catalogo, contexto, intencion, referencia, evidenci
       c.grupoConfirmado = false;
       cambio = true;
     }
+    if (fechaCambiada && c.fecha) b.coberturaPendiente = resolverCobertura(b.coberturaPendiente, [c.fecha]);
   }
   if (!cambio) return null;
   b.estructura = b.estructura.filter(p => !(p.campo === 'grupo' || p.campo === 'rango' && filas.some(c => p.claseId === c.idLocal)));
@@ -522,7 +556,9 @@ function crearLenguaje({catalogo} = {}) {
       return responder('aclarar', previo, 'Entendido. La revisión de horarios grupales sigue pendiente.');
     }
     const decideDistribucion = pendiente?.campo === 'asociacion' && distribucionDicha(frase);
-    const intencion = decideDuracion || decideDistribucion ? 'aclarar' : pred.intencion;
+    const respondeFecha = pendiente?.campo === 'fecha' && pred.intencion === 'desconocida' &&
+      pred.confianza < 1 && fechas.some(t => t.tipo === 'fecha' && t.fecha);
+    const intencion = decideDuracion || decideDistribucion || respondeFecha ? 'aclarar' : pred.intencion;
     if (intencion === 'cancelar') return responder(intencion, null, 'Se descartó el borrador.');
     if (intencion === 'fuera_de_alcance') {
       return responder(intencion, previo, 'El laboratorio prepara simulaciones de clases.', [], true);
@@ -540,7 +576,10 @@ function crearLenguaje({catalogo} = {}) {
       const nuevas = preparar(texto, activos, contexto, {...previo, clase: previo.filas.at(-1)}, {}, evidencia);
       const b = {...previo, filas: [...previo.filas, ...nuevas.filas], secuencia: nuevas.secuencia};
       b.avisos = [...new Set([...(previo.avisos || []), ...nuevas.avisos])];
-      b.coberturaPendiente = [...(previo.coberturaPendiente || []), ...nuevas.coberturaPendiente];
+      b.coberturaPendiente = [
+        ...resolverCobertura(previo.coberturaPendiente, nuevas.filas.map(c => c.fecha)),
+        ...nuevas.coberturaPendiente,
+      ];
       b.estructura = [...previo.estructura, ...nuevas.estructura]
         .filter(p => p.campo !== 'cantidad' || b.cantidad !== b.filas.length);
       fusionarDuplicadas(b);

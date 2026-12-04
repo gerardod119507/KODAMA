@@ -1,7 +1,7 @@
 name: Laboratorio conversacional
 on:
   push:
-    branches: ['chatgpt/voz-*', 'codex/voz-v2']
+    branches: ['chatgpt/voz-*', 'codex/voz-v2', 'codex/voz-v2-ronda2']
   workflow_dispatch:
 permissions:
   contents: read
@@ -37,3 +37,5 @@ jobs:
         run: bash experiments/voz-conversacional/browser-smoke.sh /tmp/kodama-lab
       - name: Medir calidad con el corpus de desarrollo coloquial
         run: npm run evaluar --prefix experiments/voz-conversacional/v2 -- --desarrollo --estricto
+      - name: Medir calidad con el corpus mensual de ronda 2
+        run: npm run evaluar --prefix experiments/voz-conversacional/v2 -- --ronda2 --estricto

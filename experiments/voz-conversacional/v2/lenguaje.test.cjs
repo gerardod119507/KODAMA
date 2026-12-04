@@ -280,4 +280,26 @@ test('solo una confirmación grupal explícita exceptúa esa hora de la fusión'
   const t = await publicarTurno(lenguaje, 'Agrega otra con Iván Doria mañana de 15:00 a 16:00', s);
   assert.equal(t.clases.length, 3);
   assert.equal(t.listoParaValidar, false);
+  const u = await publicarTurno(lenguaje, 'Agrega otra con Celia Ruiz mañana de 15:00 a 16:00', t);
+  const v = await publicarTurno(lenguaje, 'Agrega otra con Celia Ruiz mañana de 15:00 a 16:00', u);
+  assert.equal(v.clases.filter(c => c.alumnoId === 'prueba-3').length, 1);
+});
+
+test('la protección de cobertura conserva una pregunta para cada mes omitido', async () => {
+  const lenguaje = crear();
+  const r = await publicarTurno(lenguaje, 'Programa dos clases para Iván Doria los martes de diciembre y enero de tres a cuatro de la tarde');
+  const referencias = r.pendientes.filter(p => p.campo === 'cobertura_temporal').map(p => p.motivo);
+  assert.equal(r.listoParaValidar, false);
+  assert.ok(referencias.some(p => p.includes('diciembre')));
+  assert.ok(referencias.some(p => p.includes('enero')));
+});
+
+test('el año sin día requiere aclaración y admite una fecha explícita en ese año', async () => {
+  const lenguaje = crear();
+  const r = await publicarTurno(lenguaje, 'Agenda para Iván Doria el año 2027 de 3 a 4 de la tarde');
+  assert.equal(r.listoParaValidar, false);
+  assert.match(r.pendientes[0].motivo, /2027/);
+  const s = await publicarTurno(lenguaje, 'el 3 de enero del 2027', r);
+  assert.deepEqual(ver(s), [['prueba-2', '2027-01-03', '15:00', '16:00']]);
+  assert.equal(s.listoParaValidar, true);
 });
