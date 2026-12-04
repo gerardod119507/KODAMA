@@ -146,6 +146,14 @@ test('rango de días consecutivos es inclusivo y conserva el horario común', ()
   assert.deepEqual(deTipo('el viernes de la semana que viene', 'fecha').map(t => t.fecha), ['2027-02-19']);
 });
 
+test('una semana sin día en la segunda cláusula queda pendiente', () => {
+  const [fecha, alcance] = deTipo('mañana por una hora y para la otra persona la siguiente semana por dos horas', 'fecha');
+  assert.equal(fecha.fecha, '2027-02-09');
+  assert.equal(alcance.fecha, undefined);
+  assert.equal(alcance.semana, '2027-02-15');
+  assert.match(alcance.problema, /Qué día/);
+});
+
 test('un alumno nuevo tras una duración no se confunde con otra hora', () => {
   const texto = 'mañana a las tres de la tarde por una hora de un alumno nuevo';
   assert.deepEqual(extraer(texto).map(t => t.tipo), ['fecha', 'hora', 'duracion']);

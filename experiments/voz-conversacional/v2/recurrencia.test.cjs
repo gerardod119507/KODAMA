@@ -34,6 +34,13 @@ test('repetición por el resto del mes conserva todos los días dichos', () => {
   ]);
 });
 
+test('el mes dicho junto al día acota la recurrencia al calendario', () => {
+  const ahora = new Date('2027-02-12T12:00:00Z');
+  const {regla} = extraerTiempos('los sábados de febrero desde las dos hasta las cuatro de la tarde',
+    {...ctx, ahora}).find(t => t.tipo === 'recurrencia');
+  assert.deepEqual(fechas(regla, {ahora}), ['2027-02-13', '2027-02-20', '2027-02-27']);
+});
+
 test('dos días de la semana siguiente se repiten durante dos semanas completas', () => {
   const {regla} = extraer('el siguiente martes y el siguiente viernes a las cuatro de la tarde y así por dos semanas seguidas');
   assert.deepEqual(fechas(regla), ['2027-02-16', '2027-02-19', '2027-02-23', '2027-02-26']);

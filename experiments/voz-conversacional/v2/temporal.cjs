@@ -134,7 +134,7 @@ function extraerFechas(texto, ref) {
 
   // Se aplica el calificador de semana a los días de la misma cláusula.
   const semana = /\b(?:(siguiente|proxima) semana|semana (siguiente|proxima|que viene)|(esta) semana|semana (actual))\b/g;
-  const separador = /[.;!?]|\b(?:luego|despues|finalmente|a continuacion|por ultimo)\b/g;
+  const separador = /[.;!?]|\b(?:luego|despues|finalmente|a continuacion|por ultimo)\b|\by\s+(?:para|con)\s+(?!(?:amb[oa]s|todas?|todos?|l[oa]s dos)\b)/g;
   const cortes = [-1, ...[...texto.matchAll(separador)].map(m => m.index), texto.length];
   const calificadores = [...texto.matchAll(semana)];
   const dias = new RegExp('\\b(?:(proximo|siguiente)\\s+)?(' + PATRON_DIA + ')\\b', 'g');
@@ -366,7 +366,7 @@ function inicioDeMes(mes, anioDicho, hoy) {
   return new Date(Date.UTC(anio, numeroMes, 1));
 }
 
-function limitesDeMes(texto, hoy) {
+function limitesDeMes(texto, hoy, finLista) {
   const hastaInicio = new RegExp('\\bhasta\\s+que\\s+(?:(?:sea|empiece|comience|llegue|arranque)\\s+(?:el mes de\\s+)?|(?:entremos|estemos)\\s+en\\s+)(' +
     PATRON_MES + ')(?:\\s+de\\s+(\\d{4}))?\\b').exec(texto);
   if (hastaInicio) {
@@ -374,9 +374,14 @@ function limitesDeMes(texto, hoy) {
     if (!hastaInicio[2] && inicio.toISOString().slice(0, 10) <= hoy) inicio.setUTCFullYear(inicio.getUTCFullYear() + 1);
     return {hasta: sumar(inicio.toISOString().slice(0, 10), -1), marca: hastaInicio};
   }
-  const duranteMes = new RegExp('\\b(?:(?:para|en|durante|todo)\\s+(?:(?:el\\s+)?mes\\s+de\\s+)?|' +
+  let duranteMes = new RegExp('\\b(?:(?:para|en|durante|todo)\\s+(?:(?:el\\s+)?mes\\s+de\\s+)?|' +
     '(?:por\\s+)?(?:lo\\s+que\\s+(?:queda|resta)|el\\s+resto)\\s+de\\s+)(' +
     PATRON_MES + ')(?:\\s+de\\s+(\\d{4}))?\\b').exec(texto);
+  if (!duranteMes && finLista !== undefined) {
+    duranteMes = new RegExp('^\\s+(?:de|del mes de)\\s+(' + PATRON_MES + ')(?:\\s+de\\s+(\\d{4}))?\\b')
+      .exec(texto.slice(finLista));
+    if (duranteMes) duranteMes.index += finLista;
+  }
   if (!duranteMes) return {};
   const anio = duranteMes[2] || (/\b(?:queda|resta|resto)\b/.test(duranteMes[0]) ? hoy.slice(0, 4) : null);
   const inicio = inicioDeMes(duranteMes[1], anio, hoy);
@@ -389,7 +394,7 @@ function agregarRecurrencia(texto, ref, fechas) {
   const marca = new RegExp('\\b(?:cada(?:\\s+dia)?|(?:todos\\s+)?los(?:\\s+dias)?)\\s+(?=' + PATRON_DIA + '\\b)').exec(texto);
   const repeticion = /\b(?:y\s+(?:asi|lo mismo)|de la misma manera|esta semana(?:\s*,?\s*y)?\s+la[s]?\s+(?:siguiente[s]?|subsiguiente[s]?))\b/.exec(texto);
   const {semanas, fechaLimite} = limites(texto, fechas.filter(f => !marca || f.posicion[0] > marca.index));
-  const mes = limitesDeMes(texto, ref.hoy);
+  let mes = limitesDeMes(texto, ref.hoy);
   const semanasExplicitas = semanas && /\b(?:por|durante)\s*$/.test(texto.slice(0, semanas.index));
   if (!marca && !repeticion && !semanasExplicitas && !mes.marca) return {fechas};
   const dias = fechas.filter(f => (f.dia !== undefined || !marca && f.fecha && !f.pendiente) &&
@@ -408,6 +413,7 @@ function agregarRecurrencia(texto, ref, fechas) {
     if (!/^\s*,?\s*(?:[ye]\s+)?(?:(?:cada|los?|el)\s*)?$/.test(enlace)) break;
     diasRegla.push(f);
   }
+  if (!mes.marca && marca) mes = limitesDeMes(texto, ref.hoy, diasRegla.at(-1).posicion[1]);
   const listaSemanas = /\besta semana\b/.test(texto) && /\bla siguiente\b/.test(texto) && !/\blas siguientes\b/.test(texto)
     ? (/\bla subsiguiente\b/.test(texto) ? 3 : 2) : null;
   const semanaAnclada = /\b(?:siguiente|proxima) semana\b|\bsemana (?:siguiente|proxima|que viene)\b/.test(texto) ||
