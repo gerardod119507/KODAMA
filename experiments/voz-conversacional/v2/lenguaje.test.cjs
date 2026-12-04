@@ -165,3 +165,28 @@ test('corregir no toma el período de una clase vecina ni de un horario no resue
   assert.ok(ajuste.pendientes.some(p => p.campo === 'ampm' && p.claseId === r.clases[1].idLocal));
   assert.equal(ajuste.listoParaValidar, false);
 });
+
+
+test('una duración de más de cuatro horas requiere respuesta propia antes de validar', async () => {
+  const lenguaje = crear();
+  const r = await publicarTurno(lenguaje, 'Agenda con Iván Doria mañana de 08:00 a 14:00');
+  assert.equal(r.pendientes[0].campo, 'fin');
+  assert.match(r.pendientes[0].motivo, /más de cuatro horas.*08:00 a 14:00.*Confirmas/);
+  assert.equal(r.clases[0].fin, null);
+  assert.equal(r.clases[0].duracionMin, null);
+  const general = await publicarTurno(lenguaje, 'Confirma la simulación', r);
+  assert.equal(general.intencion, 'confirmar');
+  assert.equal(general.listoParaValidar, false);
+  const aceptada = await publicarTurno(lenguaje, 'Sí, confirmo', general);
+  assert.equal(aceptada.listoParaValidar, true);
+  assert.equal(aceptada.clases[0].fin, '14:00');
+  assert.equal(aceptada.clases[0].duracionMin, 360);
+  assert.deepEqual(aceptada.estado.ids, r.estado.ids);
+  const ajustada = await publicarTurno(lenguaje, 'Mueve la primera a las nueve', aceptada);
+  assert.equal(ajustada.clases[0].inicio, '09:00');
+  assert.match(ajustada.pendientes[0].motivo, /09:00 a 15:00/);
+  assert.equal(ajustada.listoParaValidar, false);
+  const descartada = await publicarTurno(lenguaje, 'No', ajustada);
+  assert.match(descartada.pendientes[0].motivo, /cuánto dura/);
+  assert.equal(descartada.clases[0].fin, null);
+});

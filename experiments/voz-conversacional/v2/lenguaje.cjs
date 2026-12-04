@@ -9,6 +9,7 @@ const {expandirRecurrencia} = require('./recurrencia.cjs');
 const ZONA = 'America/La_Paz';
 const MAX_CLASES = 100;
 const MAX_TEXTO = 12000;
+const UMBRAL_DURACION = 4 * 60;
 const preguntas = {
   alumnoId: '¿Para qué alumno es la clase?',
   fecha: '¿En qué fecha será la clase?',
@@ -51,6 +52,39 @@ function completarFin(c) {
   }
 }
 
+function limpiarConfirmacionDuracion(c) {
+  delete c.confirmaDuracion;
+  delete c.finPropuesto;
+  delete c.duracionPropuesta;
+  delete c.problemaHorario;
+}
+
+function reservarDuracionLarga(c) {
+  if (!c.inicio || !c.fin) return;
+  const minutos = temporal.min(c.fin) - temporal.min(c.inicio);
+  if (minutos <= UMBRAL_DURACION || (c.duracionMin && c.duracionMin !== minutos)) return;
+  c.confirmaDuracion = true;
+  c.finPropuesto = c.fin;
+  c.duracionPropuesta = minutos;
+  c.fin = null;
+  c.duracionMin = null;
+}
+
+function motivoFin(c) {
+  if (c.confirmaDuracion && c.inicio && c.finPropuesto) {
+    return 'La clase duraría más de cuatro horas, de ' + c.inicio + ' a ' + c.finPropuesto +
+      '. ¿Confirmas esa duración?';
+  }
+  return c.problemaHorario || preguntas.fin;
+}
+
+function respuestaDuracion(texto) {
+  const frase = normal(texto).replace(/[¡!¿?.]/g, '').trim();
+  if (/^(?:si(?:,? (?:por favor|confirmo))?|confirmo (?:esa|la) duracion)$/.test(frase)) return 'si';
+  if (/^no(?:,? gracias| confirmo)?$/.test(frase)) return 'no';
+  return null;
+}
+
 function filaPublica(c, pendientes) {
   const datos = {
     idLocal: c.idLocal,
@@ -90,16 +124,16 @@ function revisar(borrador, referencia) {
   for (const c of filas) {
     const id = c.idLocal;
     if (!c.alumnoId) pendientes.push(pregunta('alumnoId', id,
-      c.candidatos?.length ? '¿Cuál de los alumnos sugeridos quieres?' : preguntas.alumnoId));
+      c.motivoAlumno || (c.candidatos?.length ? '¿Cuál de los alumnos sugeridos quieres?' : preguntas.alumnoId)));
     if (!c.fecha || c.fecha < referencia.hoy) {
       pendientes.push(pregunta(c.fechaOpcion ? 'hoy_o_proxima' : 'fecha', id));
     }
-    if (c.relojInicio || c.relojFin) pendientes.push(pregunta('ampm', id));
+    if (c.relojInicio || c.relojFin) pendientes.push(pregunta('ampm', id, c.problemaHorario || preguntas.ampm));
     if (!c.inicio && !c.relojInicio) pendientes.push(pregunta('inicio', id));
     if (c.fecha === referencia.hoy && c.inicio && c.inicio <= referencia.hora) {
       pendientes.push(pregunta('inicio', id, 'Ese horario ya pasó hoy. ¿A qué hora futura quieres agendar?'));
     }
-    if (!c.fin && !c.relojFin) pendientes.push(pregunta('fin', id));
+    if (!c.fin && !c.relojFin) pendientes.push(pregunta('fin', id, motivoFin(c)));
     if (c.inicio && c.fin && (c.inicio >= c.fin ||
         (c.duracionMin && temporal.min(c.fin) - temporal.min(c.inicio) !== c.duracionMin))) {
       pendientes.push(pregunta('fin', id, '¿A qué hora termina? El fin debe ser posterior al inicio y coincidir con la duración.'));
@@ -125,23 +159,29 @@ function salida(intencion, borrador, referencia, respuesta, extra = [], bloquea 
   };
 }
 
-function prepararTiempos(tiempos, contexto, reglaPrevia = null) {
-  const rec = tiempos.find(t => t.tipo === 'recurrencia');
-  if (rec && reglaPrevia) {
-    rec.regla = reglaPrevia;
-    delete rec.pendiente;
-    delete rec.problema;
-  }
-  if (rec?.regla && !rec.pendiente) {
-    const horario = tiempos.find(t => t.tipo === 'hora' || t.tipo === 'rango');
-    try {
-      rec.expansion = expandirRecurrencia(rec.regla, {...contexto, inicio: horario?.inicio});
-    } catch (error) {
-      rec.problema = error.message;
-      rec.expansion = [];
+function prepararTiempos(tiempos, contexto, ajustes) {
+  const horarios = tiempos.filter(t => t.tipo === 'hora' || t.tipo === 'rango');
+  return tiempos.map(tiempo => {
+    if (tiempo.tipo !== 'recurrencia') return tiempo;
+    const rec = {...tiempo};
+    const nuevaRegla = ajustes[rec.posicion[0]];
+    if (nuevaRegla) {
+      rec.regla = nuevaRegla;
+      delete rec.pendiente;
+      delete rec.problema;
     }
-  }
-  return tiempos;
+    if (rec.regla && !rec.pendiente && !rec.problema) {
+      const horario = rec.clausula
+        ? horarios.find(h => h.posicion[0] >= rec.clausula[0] && h.posicion[0] < rec.clausula[1])
+        : horarios[0];
+      try {
+        rec.expansion = expandirRecurrencia(rec.regla, {...contexto, inicio: horario?.inicio});
+      } catch (error) {
+        rec.problema = error.message;
+      }
+    }
+    return rec;
+  });
 }
 
 function integrar(nuevas, pendientes, secuencia) {
@@ -149,7 +189,9 @@ function integrar(nuevas, pendientes, secuencia) {
   const filas = nuevas.map(c => {
     const idLocal = 'clase-' + (++secuencia);
     ids.set(c.idLocal, idLocal);
-    return {...c, idLocal};
+    const fila = {...c, idLocal};
+    reservarDuracionLarga(fila);
+    return fila;
   });
   return {
     filas, secuencia,
@@ -165,8 +207,8 @@ function extraer(texto, catalogo, contexto) {
   };
 }
 
-function preparar(texto, catalogo, contexto, previo, reglaPrevia = null, evidencia = extraer(texto, catalogo, contexto)) {
-  const tiempos = prepararTiempos(evidencia.tiempos, contexto, reglaPrevia);
+function preparar(texto, catalogo, contexto, previo, ajustes = {}, evidencia = extraer(texto, catalogo, contexto)) {
+  const tiempos = prepararTiempos(evidencia.tiempos, contexto, ajustes);
   const {menciones} = evidencia;
   const cantidades = cantidadesMencionadas(texto);
   const cantidad = detectarCantidad(texto);
@@ -174,7 +216,9 @@ function preparar(texto, catalogo, contexto, previo, reglaPrevia = null, evidenc
   const b = integrar(clases, pendientes, previo?.secuencia || 0);
   b.texto = texto;
   b.cantidad = cantidad;
-  b.regla = tiempos.find(t => t.tipo === 'recurrencia')?.regla || null;
+  b.ajustesRegla = ajustes;
+  b.reglasPendientes = tiempos.filter(t => t.tipo === 'recurrencia' && t.regla && !t.expansion?.length)
+    .map(t => ({posicion: t.posicion[0], regla: t.regla}));
   if (cantidades.length > 1 && !b.estructura.some(p => p.campo === 'cantidad')) {
     b.estructura.unshift(pregunta('cantidad'));
   }
@@ -218,7 +262,7 @@ function corregirHorario(c, horario, duracion, periodo, conservarPeriodo) {
     c.duracionMin = null;
     cambio = true;
   }
-  if (periodo && (c.relojInicio || c.relojFin)) {
+  if (periodo && !horario && (c.relojInicio || c.relojFin)) {
     if (c.relojInicio) {
       c.inicio = temporal.resolverReloj(c.relojInicio, periodo);
       if (c.inicio) c.relojInicio = null;
@@ -237,16 +281,42 @@ function corregirHorario(c, horario, duracion, periodo, conservarPeriodo) {
     }
     cambio = true;
   }
-  completarFin(c);
+  if (cambio) {
+    if (c.inicio && !c.fin && !c.relojFin && !c.duracionMin) {
+      c.duracionMin = c.duracionPropuesta || null;
+    }
+    limpiarConfirmacionDuracion(c);
+    if (horario?.confirmaDuracion && c.relojFin) {
+      c.confirmaDuracion = true;
+      c.finPropuesto = horario.finPropuesto;
+      c.problemaHorario = horario.problema;
+    }
+    completarFin(c);
+    reservarDuracionLarga(c);
+  }
   return cambio;
 }
 
 function modificar(texto, b, catalogo, contexto, intencion, referencia, evidencia) {
   const frase = normal(texto);
   const pendiente = revisar(b, referencia)[0];
-  if (pendiente?.campo === 'recurrencia' && b.regla && intencion === 'aclarar') {
-    const regla = temporal.completarRegla(b.regla, texto, contexto);
-    if (regla) return reconciliar(preparar(b.texto, catalogo, contexto, b, regla), b);
+  if (pendiente?.campo === 'recurrencia' && b.reglasPendientes?.length && intencion === 'aclarar') {
+    const primera = b.reglasPendientes[0];
+    const regla = temporal.completarRegla(primera.regla, texto, contexto);
+    const ajustes = {...b.ajustesRegla, [primera.posicion]: regla};
+    if (regla) return reconciliar(preparar(b.texto, catalogo, contexto, b, ajustes), b);
+  }
+  const decision = pendiente?.campo === 'fin' && intencion === 'aclarar' ? respuestaDuracion(texto) : null;
+  if (decision) {
+    const c = b.filas.find(fila => fila.idLocal === pendiente.claseId);
+    if (c?.confirmaDuracion && c.inicio && c.finPropuesto && !c.relojFin) {
+      if (decision === 'si') {
+        c.fin = c.finPropuesto;
+        c.duracionMin = temporal.min(c.fin) - temporal.min(c.inicio);
+      }
+      limpiarConfirmacionDuracion(c);
+      return b;
+    }
   }
   const indice = indiceDicho(texto, b.filas.length);
   if (intencion === 'retirar') {
@@ -315,7 +385,7 @@ function preguntaDeLista(texto, b, catalogo, contexto) {
     const [i, j] = item.posicion;
     original = original.slice(0, i) + ' '.repeat(j - i) + original.slice(j);
   }
-  return reconciliar(preparar(original + ' ' + texto.slice(lista[0].length), catalogo, contexto, b), b);
+  return reconciliar(preparar(original + ' ' + texto.slice(lista[0].length), catalogo, contexto, b, b.ajustesRegla), b);
 }
 
 function leerBorrador(estado) {
@@ -356,7 +426,10 @@ function crearLenguaje({catalogo} = {}) {
         tiempos.some(t => t.tipo === 'hora' || t.tipo === 'rango'),
     });
     const frase = normal(texto);
-    const intencion = pred.intencion;
+    const pendiente = previo && revisar(previo, referencia)[0];
+    const filaPendiente = pendiente?.campo === 'fin' && previo.filas.find(c => c.idLocal === pendiente.claseId);
+    const decideDuracion = filaPendiente?.confirmaDuracion && filaPendiente.finPropuesto && respuestaDuracion(texto);
+    const intencion = decideDuracion ? 'aclarar' : pred.intencion;
     if (intencion === 'cancelar') return responder(intencion, null, 'Se descartó el borrador.');
     if (intencion === 'fuera_de_alcance') {
       return responder(intencion, previo, 'El laboratorio prepara simulaciones de clases.', [], true);
@@ -369,9 +442,9 @@ function crearLenguaje({catalogo} = {}) {
       const motivo = '¿Cuál de esas opciones quieres usar?';
       return responder('alternativa', previo, motivo, [pregunta('asociacion', null, motivo)], true);
     }
-    if (intencion === 'agendar') return responder(intencion, preparar(texto, activos, contexto, previo, null, evidencia));
+    if (intencion === 'agendar') return responder(intencion, preparar(texto, activos, contexto, previo, {}, evidencia));
     if (intencion === 'agregar' && previo) {
-      const nuevas = preparar(texto, activos, contexto, {...previo, clase: previo.filas.at(-1)}, null, evidencia);
+      const nuevas = preparar(texto, activos, contexto, {...previo, clase: previo.filas.at(-1)}, {}, evidencia);
       const b = {...previo, filas: [...previo.filas, ...nuevas.filas], secuencia: nuevas.secuencia};
       b.estructura = [...previo.estructura, ...nuevas.estructura]
         .filter(p => p.campo !== 'cantidad' || b.cantidad !== b.filas.length);
