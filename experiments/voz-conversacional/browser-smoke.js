@@ -30,6 +30,21 @@
     assert(id('respuesta').textContent.includes('No se escribió'),'confirmación insegura');
     id('reinicio').click();
     assert(!id('clases').children.length,'reinicio');
+    etapa='horarios mensuales por día';
+    const hoy=new Date();
+    const mes=new Date(Date.UTC(hoy.getUTCFullYear(),hoy.getUTCMonth()+1,1));
+    const nombreMes=new Intl.DateTimeFormat('es-BO',{month:'long',timeZone:'UTC'}).format(mes);
+    const esperadas={2:0,4:0};
+    for(const dia=new Date(mes);dia.getUTCMonth()===mes.getUTCMonth();dia.setUTCDate(dia.getUTCDate()+1)){
+      const semana=dia.getUTCDay();
+      if(semana===2||semana===4)esperadas[semana]++;
+    }
+    await send('Programa para Mateo Campos los martes de 3 a 4 de la tarde y los jueves de 4 a 5 de la tarde todo el mes de '+nombreMes+' de '+mes.getUTCFullYear(),'Revisión');
+    const horarios=[...id('clases').children].map(fila=>fila.textContent);
+    assert(horarios.length===esperadas[2]+esperadas[4],'faltan ocurrencias del mes');
+    assert(horarios.filter(fila=>fila.includes('15:00 a 16:00')).length===esperadas[2],'horario incorrecto de los martes');
+    assert(horarios.filter(fila=>fila.includes('16:00 a 17:00')).length===esperadas[4],'horario incorrecto de los jueves');
+    id('reinicio').click();
     etapa='corrección de una clase';
     await send('Agenda dos clases con Mateo Campos mañana de 14:00 a 15:00 y de 16:00 a 17:30','Revisión');
     await send('cambia la segunda a las cinco','Revisión');

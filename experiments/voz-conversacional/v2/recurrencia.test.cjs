@@ -8,6 +8,70 @@ const {expandirRecurrencia} = require('./recurrencia.cjs');
 const ctx = {ahora: new Date('2027-02-08T14:00:00Z'), zona: ZONA};
 const extraer = texto => extraerTiempos(texto, ctx).find(x => x.tipo === 'recurrencia');
 const fechas = (regla, opciones = {}) => expandirRecurrencia(regla, {...ctx, ...opciones}).map(f => f.fecha);
+const diciembre = {...ctx, ahora: new Date('2026-12-04T12:00:00Z')};
+
+function series(texto, contexto = diciembre) {
+  const tiempos = extraerTiempos(texto, contexto);
+  return tiempos.filter(t => t.tipo === 'recurrencia').map(rec => {
+    const horario = tiempos.find(t => rec.posicionHorario && t.posicion.every((p, i) => p === rec.posicionHorario[i]));
+    return {rec, horario, fechas: rec.pendiente ? [] : fechas(rec.regla, {...contexto, inicio: horario?.inicio})};
+  });
+}
+
+test('el alcance mensual se comparte entre horarios diferentes según el día', () => {
+  for (const texto of [
+    'los martes de 2 a 3 de la tarde y los jueves de 5 a 6 de la tarde por el mes de diciembre',
+    'durante el mes de diciembre los martes de 2 a 3 de la tarde y los jueves de 5 a 6 de la tarde',
+  ]) {
+    const grupos = series(texto);
+    assert.deepEqual(grupos.map(g => [g.horario.inicio, g.horario.fin, g.fechas]), [
+      ['14:00', '15:00', ['2026-12-08', '2026-12-15', '2026-12-22', '2026-12-29']],
+      ['17:00', '18:00', ['2026-12-10', '2026-12-17', '2026-12-24', '2026-12-31']],
+    ]);
+    assert.equal(grupos[0].rec.cobertura[0].literal, 'diciembre');
+    assert.equal(grupos[1].rec.cobertura[0].mes, '2026-12');
+  }
+});
+
+test('rango explícito incluye sus límites y avisa si se omite su parte pasada', () => {
+  const texto = 'desde el 2 de diciembre hasta el 28 de diciembre los lunes de 4 a 5 de la tarde y los viernes de 10 a 11 de la mañana';
+  const grupos = series(texto);
+  assert.deepEqual(grupos.map(g => g.fechas), [
+    ['2026-12-07', '2026-12-14', '2026-12-21', '2026-12-28'],
+    ['2026-12-04', '2026-12-11', '2026-12-18', '2026-12-25'],
+  ]);
+  assert.match(grupos[0].rec.aviso, /hoy/);
+  assert.equal(grupos[0].rec.cobertura[0].desde, '2026-12-02');
+  assert.equal(grupos[0].rec.cobertura[0].hasta, '2026-12-28');
+  const [compacto] = series('los viernes de 10 a 11 de la mañana del 5 al 26 de diciembre');
+  assert.deepEqual(compacto.fechas, ['2026-12-11', '2026-12-18', '2026-12-25']);
+});
+
+test('varios meses cruzan el año y excluyen los meses intermedios no pedidos', () => {
+  const [seguidos] = series('los martes del mes de diciembre y enero de 3 a 4 de la tarde');
+  assert.deepEqual(seguidos.fechas, ['2026-12-08', '2026-12-15', '2026-12-22', '2026-12-29',
+    '2027-01-05', '2027-01-12', '2027-01-19', '2027-01-26']);
+  const [salto] = series('los martes durante diciembre y febrero de 3 a 4 de la tarde');
+  assert.deepEqual(salto.rec.cobertura.map(c => c.mes), ['2026-12', '2027-02']);
+  assert.deepEqual(salto.fechas.map(f => f.slice(0, 7)), [
+    '2026-12', '2026-12', '2026-12', '2026-12', '2027-02', '2027-02', '2027-02', '2027-02',
+  ]);
+  const [enumerados] = series('los martes en los meses de diciembre enero y febrero de 3 a 4 de la tarde');
+  assert.deepEqual(enumerados.rec.cobertura.map(c => c.mes), ['2026-12', '2027-01', '2027-02']);
+  assert.equal(enumerados.fechas.length, 12);
+});
+
+test('alcances sin día determinado se conservan como preguntas', () => {
+  const [mes] = extraerTiempos('para el mes de enero a las 16:00', diciembre);
+  assert.equal(mes.tipo, 'fecha');
+  assert.equal(mes.fecha, undefined);
+  assert.equal(mes.cobertura[0].mes, '2027-01');
+  assert.match(mes.problema, /día/);
+  const [alternativas] = series('los martes para diciembre o enero de 15:00 a 16:00');
+  assert.equal(alternativas.rec.pendiente, 'fin_recurrencia');
+  assert.equal(alternativas.rec.cobertura.length, 2);
+  assert.deepEqual(alternativas.fechas, []);
+});
 
 test('dos días durante cuatro semanas expanden a ocho ocurrencias ordenadas', () => {
   const recurrencia = extraer('todos los lunes y miércoles durante cuatro semanas de 16:00 a 17:00');

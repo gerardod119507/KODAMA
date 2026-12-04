@@ -4,6 +4,7 @@ const palabras = /[\p{L}\p{M}]+/gu;
 const normalizar = texto => texto.toLowerCase().normalize('NFD').replace(/n\u0303/g, 'ñ').replace(/\p{M}/gu, '');
 const particulas = new Set('de del la las los el y da das do dos van von'.split(' '));
 const colectivos = /\b(?:ambos|ambas|l[oa]s dos|todos|todas)\b/giu;
+const faltaNombre = /^(?:[\s,:]+)(?:que\s+)?(?:aun\s+|todavia\s+)?no\s+(?:(?:(?:me|nos|le)\s+)?(?:dijo|dijeron|dio|dieron|paso|pasaron|mando|mandaron|indico|indicaron)|se|sabe|sabemos|conozco|conocemos)\s+(?:(?:aun|todavia)\s+)?(?:(?:el|su)\s+)?nombre(?:\s+completo)?\b/;
 const limites = new Set((
   'agenda agendar agendame agendemos programa programar programame reserva reservar ayuda dame dar pon ' +
   'ponle ponme quiero quisieramos quisiera necesito prepara preparar anota anotar suma agrega agregale agenda ' +
@@ -21,8 +22,12 @@ const limites = new Set((
   'segunda tercero cuarta cuarto quinta quinto a al en o e u su y nuevas nueva nuevo nuevos ser sera son se ' +
   'nada mas nomas eso esto vez terminamos acaba acabara acabar termina terminara terminar finalizar ' +
   'durar va van nos toca toque pongamos quedamos queda ultimo final puede haber asi seguidas seguidos ' +
-  'total cantidad suma suman deben deberian debe deberia puede pueden contamos corresponden'
+  'total cantidad suma suman deben deberian debe deberia puede pueden contamos corresponden ' +
+  'no me mi nos dijo dijeron dio dieron paso pasaron mando mandaron indico indicaron conozco conocemos ' +
+  'sabemos todavia aun año años navidad nochebuena festivo feriado ultimamente dicen'
 ).split(/\s+/));
+const verboAgenda = /^(?:agend|program|prepar|reserv|anot|organiz|coordin|planific|apart)(?:a|an|amos|anme|e|en|emos|es|aria|ariamos|ar|are|aremos|ara|aran)$/;
+const esLimite = palabra => limites.has(palabra) || verboAgenda.test(palabra);
 
 function tokenizar(texto) {
   return [...texto.matchAll(palabras)].map(m => ({
@@ -126,9 +131,10 @@ function coincidenciaEn(tokens, indice, texto, catalogo) {
   }).sort((a, b) => b.palabras.length - a.palabras.length)[0];
 }
 
-function buscarAlumnos(texto, catalogo) {
+function buscarAlumnos(texto, catalogo, tiempos = []) {
   if (typeof texto !== 'string' || !Array.isArray(catalogo)) return [];
   const alumnos = preparar(catalogo), tokens = tokenizar(texto);
+  const finalesHorarios = tiempos.filter(t => t.tipo === 'hora' || t.tipo === 'rango').map(t => t.posicion[1]);
   const primeros = new Map();
   for (const alumno of alumnos) {
     const clave = alumno.palabras[0];
@@ -150,10 +156,13 @@ function buscarAlumnos(texto, catalogo) {
     if (/^tod[ao]s$/i.test(c[0]) && /^\s+l[oa]s\s+/.test(despues)) continue;
     colectivosEnTexto.set(c.index,c[0]);
   }
-  const agregar = (desde, hasta) => {
+  const agregar = (desde, hasta, exigirCandidato = false) => {
     const segmento = tokens.slice(desde, hasta);
     const inicio = segmento[0].inicio, fin = segmento.at(-1).fin;
-    menciones.push({texto: texto.slice(inicio, fin), posicion: [inicio,fin], ...candidatosDe(segmento, alumnos)});
+    const datos = candidatosDe(segmento, alumnos);
+    if (!exigirCandidato || datos.candidatos[0]?.puntaje >= 0.3) {
+      menciones.push({texto: texto.slice(inicio, fin), posicion: [inicio,fin], ...datos});
+    }
   };
 
   for (let i = 0; i < tokens.length;) {
@@ -165,7 +174,9 @@ function buscarAlumnos(texto, catalogo) {
         texto:nuevo.texto, posicion:[t.inicio,fin], exacto:false, candidatos:[],
         alumnoNuevo:nuevo.rol, genero:nuevo.genero,
       });
-      while (i < tokens.length && tokens[i].inicio < fin) i++;
+      const muletilla = faltaNombre.exec(normalizar(texto.slice(fin)));
+      const finMencion = fin + (muletilla?.[0].length || 0);
+      while (i < tokens.length && tokens[i].inicio < finMencion) i++;
       continue;
     }
     const colectivo = colectivosEnTexto.get(t.inicio);
@@ -177,16 +188,16 @@ function buscarAlumnos(texto, catalogo) {
       continue;
     }
     const exacto = exactoEn(i);
-    if (!exacto && (limites.has(t.valor) || particulas.has(t.valor))) {
+    if (!exacto && (esLimite(t.valor) || particulas.has(t.valor))) {
       i++;
       continue;
     }
     let fin = exacto ? i + exacto.palabras.length : i + 1;
     while (fin < tokens.length && fin < i + 8 && !separa(texto, tokens[fin - 1], tokens[fin])) {
       const siguiente = tokens[fin].valor;
-      if (siguiente === 'y' || limites.has(siguiente) && !particulas.has(siguiente) ||
+      if (siguiente === 'y' || esLimite(siguiente) && !particulas.has(siguiente) ||
           exactoEn(fin)) break;
-      if (particulas.has(siguiente) && (fin + 1 === tokens.length || limites.has(tokens[fin + 1].valor))) break;
+      if (particulas.has(siguiente) && (fin + 1 === tokens.length || esLimite(tokens[fin + 1].valor))) break;
       fin++;
     }
     const minimo = exacto ? i + exacto.palabras.length : i + 1;
@@ -203,6 +214,8 @@ function buscarAlumnos(texto, catalogo) {
       agregar(i, fin);
     } else if (marcado || soloNombre) {
       agregar(i, fin);
+    } else if (finalesHorarios.some(f => f <= desde && /^[\s,]*$/.test(texto.slice(f,desde)))) {
+      agregar(i, fin, true);
     }
     i = fin;
   }

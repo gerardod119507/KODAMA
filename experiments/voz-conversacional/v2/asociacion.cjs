@@ -1,5 +1,7 @@
 'use strict';
 
+const {resolverReloj} = require('./temporal.cjs');
+
 const MAX_CLASES = 100;
 const normalizar = texto => texto.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 const posiciones = (a,b) => a.posicion[0] - b.posicion[0];
@@ -29,7 +31,16 @@ const cantidadRe = new RegExp(`\\b(${numeroCantidad})\\s+${sustantivoCantidad}\\
 
 const mismaHora = /\b(?:tambien|igual(?:es)?|(?:a )?la misma hora)\b/;
 const herenciaExpresa = /\b(?:igual(?:es)?|(?:a )?la misma hora)\b/;
-const separador = /\b(?:luego|despu[eé]s|a continuaci[oó]n|por [uú]ltimo|finalmente|adem[aá]s|tambi[eé]n|y\s+otr[oa]s?)\b/gi;
+const separador = /\b(?:luego|despu[eé]s|a continuaci[oó]n|por [uú]ltimo|finalmente|adem[aá]s|tambi[eé]n|y\s+(?:l[ao]s?\s+)?otr[oa]s?)\b/gi;
+const unoPorDia = /\b(?:un[oa] (?:por|cada) (?:dia|fecha)|respectivamente)\b/;
+const cadaUnoTodos = new RegExp(
+  `\\bcada (?:un[oa]|alumn[oa]) (?:en )?(?:todos los|los) (?:${numeroCantidad} )?dias\\b`,
+);
+const claveHorario = horario => horario.posicion.join(':');
+
+function identidadTiempo(t) {
+  return t.idEvidencia ?? t.tipo + ':' + t.posicion.join(':') + (t.fecha ? ':' + t.fecha : '');
+}
 
 function leerCantidades(texto) {
   const t = normalizar(texto).replace(/\s+/g,' ');
@@ -90,7 +101,7 @@ function dividir(texto, menciones, tiempos) {
   const eventos = [...menciones.filter(m => !m.colectivo), ...tiempos].sort(posiciones);
   let desde = 0;
   const tomar = (hasta) => ({
-    texto: texto.slice(desde, hasta),
+    texto: texto.slice(desde, hasta), desde,
     menciones: menciones.filter(m => m.posicion[0] >= desde && m.posicion[0] < hasta),
     tiempos: tiempos.filter(t => t.posicion[0] >= desde && t.posicion[0] < hasta),
   });
@@ -111,13 +122,16 @@ function dividir(texto, menciones, tiempos) {
   }
   marcas.sort((a,b) => a.index-b.index);
   for (const marca of marcas) {
-    const corte = marca.index;
+    if (eventos.some(e => e.posicion[0] < marca.index && marca.index < e.posicion[1])) continue;
+    const ultimoReloj = relojes.findLast(t => t.posicion[0] >= desde && t.posicion[1] <= marca.index);
+    const pospuesta = /^tambi[eé]n$/i.test(marca[0]) && ultimoReloj ?
+      anclas.find(t => t.posicion[0] >= ultimoReloj.posicion[1] && t.posicion[1] <= marca.index) : null;
+    const corte = pospuesta?.posicion[0] ?? marca.index;
     const anterior = eventos.some(e => e.posicion[0] >= desde && e.posicion[1] <= corte);
-    const posterior = eventos.some(e => e.posicion[0] >= corte + marca[0].length) ||
+    const posterior = eventos.some(e => e.posicion[0] >= marca.index + marca[0].length) ||
       herenciaExpresa.test(normalizar(texto.slice(corte)));
-    const enlazaNombres = /^(?:tambien|ademas|[ye]\s)/.test(normalizar(marca[0])) &&
-      !relojes.some(t => t.posicion[0] >= desde && t.posicion[1] <= corte);
-    if (anterior && posterior && !enlazaNombres) {
+    const enlazaNombres = /^(?:tambien|ademas|[ye]\s)/.test(normalizar(marca[0])) && !ultimoReloj;
+    if (anterior && posterior && !enlazaNombres && corte > desde) {
       partes.push(tomar(corte));
       desde = corte;
     }
@@ -146,11 +160,51 @@ function distribuirFechas(fechas, horarios) {
   return parejas.every(p => p.fecha) && fechas.every(f => parejas.some(p => p.fecha === f)) ? parejas : null;
 }
 
-function asociarMenciones(parejas, menciones) {
+function asociarMenciones(parejas, menciones, distribucion) {
   if (menciones.length <= 1) return parejas.map(p => ({...p, mencion: menciones[0]}));
+  if (distribucion === 'cada_uno') return parejas.flatMap(p => menciones.map(mencion => ({...p,mencion})));
   if (parejas.length === menciones.length) return parejas.map((p,i) => ({...p, mencion: menciones[i]}));
   if (parejas.length === 1) return menciones.map(mencion => ({...parejas[0], mencion}));
   return null;
+}
+
+function asociarRecurrencias(recurrencias, horarios, poner) {
+  const usados = new Set();
+  const parejas = [];
+  for (const regla of recurrencias) {
+    const posicionHorario = regla.posicionHorario?.join(':');
+    const horario = posicionHorario ? horarios.find(h => claveHorario(h) === posicionHorario) :
+      horarios.length === 1 ? horarios[0] :
+      horarios.find(h => regla.clausula && h.posicion[0] >= regla.clausula[0] && h.posicion[1] <= regla.clausula[1]);
+    if (horario) usados.add(horario);
+    const fechas = regla.expansion?.length && !regla.problema ? regla.expansion : [{}];
+    if (!fechas[0].fecha) poner('recurrencia', regla.problema || preguntas.recurrencia);
+    parejas.push(...fechas.map(({fecha}) => ({
+      fecha: {fecha, posicion:regla.posicion, fuentesTiempo:[identidadTiempo(regla), ...(regla.fuentesTiempo || [])]},
+      horario, regla,
+    })));
+  }
+  parejas.sort((a,b) => (a.fecha.fecha || '').localeCompare(b.fecha.fecha || '') ||
+    (a.horario?.inicio || '').localeCompare(b.horario?.inicio || '') || posiciones(a.fecha,b.fecha));
+  return {parejas, libres:horarios.filter(h => !usados.has(h))};
+}
+
+function fechasSinReparto(fechas, horarios, nombres, total, texto, siguiente) {
+  if (fechas.length < 2 || horarios.length !== 1 || nombres.length < 2) return false;
+  const igualdad = fechas.length === nombres.length;
+  const contraste = siguiente?.menciones.some(m => m.colectivo) &&
+    siguiente.menciones.every(m => m.colectivo);
+  if (igualdad && (total === fechas.length || contraste) || unoPorDia.test(texto)) return false;
+  // En una lista intercalada, cada fecha queda unida a una mención del mismo tramo.
+  const intercaladas = fechas.slice(0,-1).every((f,i) => nombres.some(n =>
+    n.posicion[0] > f.posicion[0] && n.posicion[0] < fechas[i+1].posicion[0]));
+  return !intercaladas;
+}
+
+function preguntaReparto(numFechas, numAlumnos) {
+  if (numFechas !== numAlumnos) return '¿Cada uno todos los días o a quién corresponde cada día?';
+  const dias = numFechas === 2 ? 'los dos días' : numFechas === 3 ? 'los tres días' : 'todos los días';
+  return `¿Cada uno ${dias} o uno por día?`;
 }
 
 function asociarDuraciones(parejas, horarios, duraciones, texto) {
@@ -198,17 +252,36 @@ function identidad(mencion, anterior) {
   };
 }
 
+function heredarPeriodo(horario, anterior) {
+  if (!horario || !anterior || horario.problema || anterior.confirmaDuracion ||
+      (!horario.relojInicio && !horario.relojFin)) return horario;
+  const periodos = [anterior.inicio, anterior.fin].filter(Boolean).map(h => min(h) < 12*60 ? 'am' : 'pm');
+  if (!periodos.length || new Set(periodos).size !== 1) return horario;
+  const [periodo] = periodos;
+  const inicio = horario.inicio || resolverReloj(horario.relojInicio,periodo);
+  const fin = horario.fin || resolverReloj(horario.relojFin,periodo);
+  if (inicio && fin && inicio >= fin) return horario;
+  return {
+    ...horario, inicio, fin,
+    relojInicio: inicio ? undefined : horario.relojInicio,
+    relojFin: fin ? undefined : horario.relojFin,
+  };
+}
+
 function proponer({fecha, horario, duracion, mencion}, anterior, heredarHora) {
   const alumno = identidad(mencion, anterior);
   const fechaOpcion = fecha ? (fecha.pendiente === 'hoy_o_proxima' ? fecha.fecha : undefined) : anterior?.fechaOpcion;
   const dia = fecha ? (fecha.pendiente || fecha.problema ? null : fecha.fecha ?? null) : anterior?.fecha ?? null;
+  const fuentesTiempo = fecha ?
+    fecha.fuentesTiempo || [identidadTiempo(fecha), ...(fecha.fuentesTiempoAdicionales || [])] :
+    anterior?.fuentesTiempo || [];
   const hayHoraNueva = Boolean(horario?.inicio || horario?.relojInicio || horario?.problema);
   const esHeredada = !hayHoraNueva && heredarHora;
   const inicio = horario?.inicio ?? (esHeredada ? anterior?.inicio ?? null : null);
   const relojInicio = horario?.relojInicio ?? (esHeredada ? anterior?.relojInicio : undefined);
   const relojFin = horario?.relojFin ?? (esHeredada && !duracion ? anterior?.relojFin : undefined);
   let fin = horario?.fin ?? (esHeredada && !relojFin && !duracion ? anterior?.fin ?? null : null);
-  let duracionMin = duracion?.minutos ?? (heredarHora && !fin && !relojFin ? anterior?.duracionMin ?? null : null);
+  let duracionMin = duracion?.minutos ?? (esHeredada && !fin && !relojFin ? anterior?.duracionMin ?? null : null);
   const confirmacionPrevia = esHeredada && !horario && !duracion && anterior?.confirmaDuracion ? anterior : null;
   let problema = horario?.problema || duracion?.problema || confirmacionPrevia?.problemaHorario || null;
   if (inicio && fin) {
@@ -233,7 +306,10 @@ function proponer({fecha, horario, duracion, mencion}, anterior, heredarHora) {
     problema ||= 'La clase dura más de cuatro horas. ¿Confirmas esta duración?';
   }
   return {
-    ...alumno, fecha: dia, inicio, fin, duracionMin,
+    ...alumno, fecha: dia, inicio, fin, duracionMin, fuentesTiempo,
+    ...(fecha?.conflictoFecha ? {
+      conflictoFecha:true, problemaFecha:fecha.problema, fechaOpciones:fecha.fechaOpciones,
+    } : {}),
     ...(relojInicio ? {relojInicio} : {}), ...(relojFin ? {relojFin} : {}),
     ...(fechaOpcion ? {fechaOpcion} : {}),
     ...(confirmaDuracion ? {confirmaDuracion, finPropuesto, duracionPropuesta} : {}),
@@ -254,7 +330,7 @@ function verificarCampos(clase, pendientes) {
     (clase.candidatos.length ? preguntas.candidato : preguntas.alumnoId));
   if (!clase.fecha) {
     if (clase.motivoFecha === 'hoy_o_proxima') poner('hoy_o_proxima');
-    else poner('fecha', clase.motivoFecha === 'pasada' ? preguntas.pasada : preguntas.fecha);
+    else poner('fecha', clase.problemaFecha || (clase.motivoFecha === 'pasada' ? preguntas.pasada : preguntas.fecha));
   }
   if (clase.relojInicio || clase.relojFin) poner('ampm', clase.problemaHorario || preguntas.ampm);
   else if (!clase.inicio) poner('inicio', clase.detalle.problema || preguntas.inicio);
@@ -268,6 +344,7 @@ function preguntarCantidad(numeros) {
 
 function asociar({menciones = [], tiempos = [], cantidad = null, previo = null} = {}) {
   const texto = typeof previo?.texto === 'string' ? previo.texto : '';
+  const marcasTambien = [...texto.matchAll(/\btambi[eé]n\b/gi)].map(m => m.index);
   const partes = dividir(texto, menciones, tiempos);
   const {totales, locales} = resumirCantidades(partes.map(p => p.texto));
   const total = totales.length === 1 ? totales[0] : totales.length ? null : cantidad;
@@ -276,7 +353,7 @@ function asociar({menciones = [], tiempos = [], cantidad = null, previo = null} 
     if (!pendientes.some(p => p.campo === campo)) pendientes.push({campo,motivo});
   };
   const clases = [];
-  const claves = new Set();
+  const claves = new Map();
   const mencionados = new Map();
   let anterior = previo?.clase ?? null;
   for (const [indice, parte] of partes.entries()) {
@@ -289,41 +366,56 @@ function asociar({menciones = [], tiempos = [], cantidad = null, previo = null} 
       else nombres = [...mencionados.values()];
     }
     for (const mencionado of nombres) {
-      const clave = mencionado.exacto ? mencionado.candidatos[0].id : normalizar(mencionado.texto);
+      const clave = mencionado.exacto ? mencionado.candidatos[0].id :
+        mencionado.alumnoNuevo ? 'nuevo:' + mencionado.posicion.join(':') : normalizar(mencionado.texto);
       mencionados.set(clave, mencionado);
     }
     const tiempos = parte.tiempos.slice().sort(posiciones);
     const recurrencias = tiempos.filter(t => t.tipo === 'recurrencia');
-    let fechas = tiempos.filter(t => t.tipo === 'fecha');
+    const fechas = tiempos.filter(t => t.tipo === 'fecha');
     const horarios = tiempos.filter(t => t.tipo === 'hora' || t.tipo === 'rango');
     const duraciones = tiempos.filter(t => t.tipo === 'duracion');
-    let anteriorParaParte = anterior;
-
-    if (recurrencias.length) {
-      anteriorParaParte = anterior ? {...anterior, fecha: null} : null;
-      const regla = recurrencias[0];
-      if (recurrencias.length !== 1 || regla.problema || !regla.expansion?.length) {
-        poner('recurrencia', regla.problema || preguntas.recurrencia);
-      } else {
-        fechas = regla.expansion.map(({fecha}) => ({fecha,posicion:regla.posicion}));
-      }
+    const textoParte = normalizar(parte.texto);
+    const distribucion = previo?.distribucion ||
+      (unoPorDia.test(textoParte) ? 'uno_por_dia' : cadaUnoTodos.test(textoParte) ? 'cada_uno' : null);
+    if (!recurrencias.length && !distribucion && fechasSinReparto(fechas,horarios,nombres,total,textoParte,partes[indice+1])) {
+      poner('asociacion', preguntaReparto(fechas.length,nombres.length));
+      continue;
     }
-    const parejas = distribuirFechas(fechas, horarios);
-    const asignadas = parejas && asociarMenciones(parejas, nombres);
-    const conDuracion = asignadas && asociarDuraciones(asignadas, horarios, duraciones, parte.texto);
+    const repetidas = asociarRecurrencias(recurrencias, horarios, poner);
+    const horariosSueltos = repetidas.libres.length ? repetidas.libres : horarios.length === 1 ? horarios : [];
+    const sueltas = !recurrencias.length || fechas.length || repetidas.libres.length ?
+      distribuirFechas(fechas,horariosSueltos) : [];
+    const parejas = sueltas && [...repetidas.parejas,...sueltas];
+    if (parejas && (parejas.length > MAX_CLASES ||
+        distribucion === 'cada_uno' && parejas.length * nombres.length > MAX_CLASES)) {
+      poner('cantidad', 'El borrador admite hasta 100 clases. ¿Qué horarios quieres conservar?');
+      continue;
+    }
+    const asignadas = parejas && asociarMenciones(parejas,nombres,distribucion);
+    const conDuracion = asignadas && asociarDuraciones(asignadas,horarios,duraciones,parte.texto);
     if (!conDuracion) {
       poner('asociacion');
       continue;
     }
 
-    const heredarHora = mismaHora.test(normalizar(parte.texto));
-    for (const plan of conDuracion) {
-      const clase = proponer(plan, anteriorParaParte, heredarHora);
+    const anteriorParte = anterior;
+    const heredarHora = mismaHora.test(textoParte);
+    for (const [i, plan] of conDuracion.entries()) {
+      const limiteInferior = conDuracion[i-1]?.horario?.posicion[1] ?? parte.desde ?? 0;
+      const limiteSuperior = conDuracion[i+1]?.horario?.posicion[0] ?? (parte.desde ?? 0) + parte.texto.length;
+      const diceTambien = marcasTambien.some(p => p >= limiteInferior && p < limiteSuperior);
+      const horario = diceTambien ? heredarPeriodo(plan.horario,anterior) : plan.horario;
+      const clase = proponer({...plan,horario}, anteriorParte, heredarHora);
       const {motivoFecha, ...fila} = clase;
       if (fila.alumnoId && fila.fecha && fila.inicio && fila.fin) {
         const clave = JSON.stringify([fila.alumnoId,fila.fecha,fila.inicio,fila.fin]);
-        if (claves.has(clave)) continue;
-        claves.add(clave);
+        const duplicada = claves.get(clave);
+        if (duplicada) {
+          duplicada.fuentesTiempo = [...new Set([...duplicada.fuentesTiempo,...fila.fuentesTiempo])];
+          continue;
+        }
+        claves.set(clave,clase);
       }
       clase.idLocal = fila.idLocal = `pre-${clases.length+1}`;
       clases.push(clase);
@@ -359,4 +451,4 @@ function asociar({menciones = [], tiempos = [], cantidad = null, previo = null} 
   return {clases: clases.map(({motivoFecha,...clase}) => clase), pendientes};
 }
 
-module.exports = {asociar, detectarCantidad, cantidadesMencionadas};
+module.exports = {asociar, detectarCantidad, cantidadesMencionadas, identidadTiempo};
