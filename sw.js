@@ -13,7 +13,7 @@
  * - VERSION solo hay que cambiarla si cambia la LISTA de archivos (una
  *   pantalla o script nuevo); tests/pwa.test.js avisa si falta alguno.
  */
-const VERSION = 'kodama-v15';
+const VERSION = 'kodama-v16';
 const ARCHIVOS = [
   './',
   './index.html',
@@ -91,8 +91,14 @@ const ARCHIVOS = [
   './icons/apple-touch-icon.png'
 ];
 
+// Estos módulos se agregan al sitio web después del paquete de la APK.
+const LABORATORIO = ['xstate.umd.min.js', 'lenguaje-v2.js', 'decisiones.js', 'motor.js'];
+
 self.addEventListener('install', function (evento) {
-  evento.waitUntil(caches.open(VERSION).then(function (cache) { return cache.addAll(ARCHIVOS); }));
+  evento.waitUntil(caches.open(VERSION).then(async function (cache) {
+    await cache.addAll(ARCHIVOS);
+    await cache.addAll(LABORATORIO.map(nombre => './voz-lab/' + nombre)).catch(() => {});
+  }));
   self.skipWaiting();
 });
 

@@ -74,10 +74,8 @@
 
     <hr class="separador" />
     <section id="lab-voz-seccion" hidden>
-      <hr class="separador" />
       <h2>Laboratorio conversacional (experimental)</h2>
-      <p class="nota">Un segundo intérprete, independiente de la prueba anterior. Puedes preparar clases,
-        responder preguntas y corregir propuestas. Todo es simulación: no guarda clases ni pagos.
+      <p class="nota">Prepara y corrige propuestas de clases. Confirmar solo simula la operación.
         El modo ficticio no consulta Supabase; el modo de agenda real solo lee datos con tu sesión.
         Usa texto para nombres privados: el navegador puede enviar audio a su servicio de dictado.</p>
       <button id="lab-voz-abrir" type="button">Abrir laboratorio</button>
@@ -99,14 +97,12 @@
           <button id="lab-voz-enviar" type="button">Enviar instrucción</button>
         </div>
         <p id="lab-voz-dictado" role="status" class="nota"></p>
-        <label><input id="lab-voz-comparar" type="checkbox" /> Comparar también con el intérprete actual (solo análisis local)</label>
         <p class="nota">Estado: <strong id="lab-voz-estado">En espera</strong></p>
         <p id="lab-voz-respuesta" role="status" style="white-space: pre-wrap; overflow-wrap: anywhere"></p>
         <p id="lab-voz-pregunta" style="white-space: pre-wrap; overflow-wrap: anywhere"></p>
         <ul id="lab-voz-clases" aria-label="Clases propuestas"></ul>
         <ul id="lab-voz-candidatos" aria-label="Candidatos de alumno"></ul>
         <p id="lab-voz-decision" class="nota" style="white-space: pre-wrap; overflow-wrap: anywhere"></p>
-        <p id="lab-voz-comparacion" class="nota" hidden style="white-space: pre-wrap; overflow-wrap: anywhere"></p>
         <div class="fila-con-boton">
           <button id="lab-voz-confirmar" type="button" disabled>Confirmar simulación</button>
           <button id="lab-voz-leer" type="button" class="secundario">Leer respuesta</button>
@@ -119,7 +115,7 @@
     <section aria-labelledby="hist-voz-titulo">
       <hr class="separador" />
       <h2 id="hist-voz-titulo">Historial de pruebas de voz</h2>
-      <p class="nota">Registra el texto reconocido, instrucciones, respuestas y errores de ambos intérpretes. No graba audio ni envía el historial a GitHub, Supabase o ChatGPT. Queda en este navegador o APK, separado por cuenta; puede contener datos privados y no está cifrado. Actívalo antes de probar y exporta el resultado cuando termines.</p>
+      <p class="nota">Registra el texto reconocido, instrucciones, respuestas y errores de las pruebas de voz. No graba audio ni envía el historial a GitHub, Supabase o ChatGPT. Queda en este navegador o APK, separado por cuenta; puede contener datos privados y no está cifrado. Actívalo antes de probar y exporta el resultado cuando termines.</p>
       <label><input id="hist-voz-activo" type="checkbox" /> Registrar mis pruebas de voz en este dispositivo</label>
       <p id="hist-voz-estado" class="nota" role="status"></p>
       <label for="hist-voz-lista">Elegir un intento para anotar un error</label>

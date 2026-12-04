@@ -16,15 +16,28 @@
     const h=$('hist-voz-activo');assert(h&&!h.checked,'registro debe iniciar desactivado');h.click();assert(KodamaVozHistorial.estado().activo,'no se activó registro');
     etapa='propuesta ficticia';id('abrir').click();
     await until(()=>!id('panel').hidden&&id('estado').textContent==='En espera','carga de módulos');
-    id('comparar').click();
-    await send('agenda una clase con Mateo Campos mañana de 15:00 a 16:00','Revisión');
-    assert(id('clases').textContent.includes('Mateo Campos'),'clase no reconocida');
-    assert(!id('comparacion').hidden&&id('comparacion').textContent.includes('Intérprete actual'),'comparación');
+    const vozAnterior=window.KodamaVoz;
+    let llamadasLegadas=0;
+    window.KodamaVoz=new Proxy(vozAnterior,{get(objeto,clave){
+      if(clave==='crearInterprete'){llamadasLegadas++;throw Error('El laboratorio invocó el intérprete anterior');}
+      return Reflect.get(objeto,clave);
+    }});
+    await send('Mateo Campos tiene clase mañana de 5 a 7 de la noche','Revisión');
+    assert(id('clases').textContent.includes('Mateo Campos'),'clase sin verbo inicial no reconocida');
+    assert(id('clases').textContent.includes('17:00 a 19:00'),'período omitido en el rango');
     id('confirmar').click();
     await until(()=>id('estado').textContent==='Simulación confirmada','confirmación');
     assert(id('respuesta').textContent.includes('No se escribió'),'confirmación insegura');
     id('reinicio').click();
     assert(!id('clases').children.length,'reinicio');
+    etapa='aclaraciones de horario';
+    await send('Tenemos clase con Elena Rojas mañana a las tres','Faltan datos o hay conflictos');
+    assert(/mañana|tarde/.test(id('pregunta').textContent),'falta pregunta de período');
+    await send('de la tarde','Faltan datos o hay conflictos');
+    assert(/dura|termina/.test(id('pregunta').textContent),'falta pregunta de duración');
+    await send('durará una hora','Revisión');
+    assert(id('clases').textContent.includes('15:00 a 16:00'),'aclaración no aplicada');
+    id('reinicio').click();
     await send('agenda una clase con Mateo Campos y Elena Rojas mañana de 15:00 a 16:00','Faltan datos o hay conflictos');
     assert(id('confirmar').disabled,'solapamiento confirmado');
     id('reinicio').click();
@@ -71,6 +84,7 @@
     cuenta='';window.dispatchEvent(new StorageEvent('storage',{key:'kodama.sesion'}));
     assert(id('modo').value==='demo'&&!id('clases').children.length,'aislamiento sesión');
     id('cerrar').click();assert(id('panel').hidden&&!$('voz-probar').hidden,'cierre');
+    assert(llamadasLegadas===0,'se usó interpretación legada');
     document.documentElement.dataset.labTest='ok';
   }catch(err){document.documentElement.dataset.labTest='fail';document.documentElement.dataset.labError=String(err.message);}
 })();
