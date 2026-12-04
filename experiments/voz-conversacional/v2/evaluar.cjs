@@ -95,14 +95,23 @@ async function medir(interprete, corpus) {
   const casos = [], muestras = [];
   for (const caso of corpus.casos) {
     let resultado, previo;
-    for (const texto of caso.turnos) {
+    const previos = [];
+    for (const [i, texto] of caso.turnos.entries()) {
       previo = resultado;
       const entrada = {texto, origen: 'texto', ahora: new Date(corpus.ahora), zonaHoraria: corpus.zona};
       const inicio = performance.now();
       resultado = await interprete.interpretar(entrada, previo?.estado || null);
       muestras.push(performance.now() - inicio);
+      const esperado = caso.esperadosPrevios?.[i];
+      if (esperado) previos.push(evaluarCaso({esperado}, resultado, previo));
     }
-    casos.push({id: caso.id, patron: caso.patron, turnos: caso.turnos, ...evaluarCaso(caso, resultado, previo)});
+    const medida = evaluarCaso(caso, resultado, previo);
+    for (const propiedad of ['completoFalso', 'inventado', 'duplicado', 'falsoRechazo']) {
+      medida[propiedad] ||= previos.some(turno => turno[propiedad]);
+    }
+    if (medida.exacto === true && previos.some(turno => turno.exacto === false)) medida.exacto = false;
+    if (previos.some(turno => turno.fallos.length)) medida.fallos.push('fallo en un turno previo');
+    casos.push({id: caso.id, patron: caso.patron, turnos: caso.turnos, ...medida});
   }
   const primerTurnoMs = Number(muestras[0].toFixed(2));
   muestras.sort((a, b) => a - b);
