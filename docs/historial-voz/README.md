@@ -4,6 +4,7 @@ Este directorio conserva las decisiones, investigaciones, resultados de pruebas 
 
 | Fecha (Bolivia, UTC−04:00) | Registro |
 |---|---|
+| 2026-12-04 | [Laboratorio de voz v2 con Codex, evaluación y PR](2026-12-04-codex-voz-v2.md) |
 | 2026-12-02 a 2026-12-03 | [Historial de conversación y desarrollo](2026-12-03-historial-conversacion.md) |
 | 2026-12-03 | [Investigación de repositorios y estrategia técnica](2026-12-03-investigacion-repositorios.md) |
 | 2026-12-03 | [Mejora de listas y nombres](2026-12-03-listas-y-nombres.md) |
@@ -27,7 +28,7 @@ Este directorio conserva las decisiones, investigaciones, resultados de pruebas 
 
 ## Reglas para continuar
 
-**Decisión posterior:** la reconstrucción del laboratorio debe independizar su comprensión de `js/voz.js` e incorporar realmente las bibliotecas acordadas. El documento de reconstrucción tiene prioridad sobre las decisiones anteriores de reutilización del intérprete.
+La comprensión del laboratorio v2 es independiente de `js/voz.js`. La reconstrucción conservó las reglas locales y el actor XState después de comparar las bibliotecas candidatas. [Informe de evaluación](2026-12-04-codex-voz-v2.md)
 
 - Leer primero el historial, después la investigación y después el código vigente de `js/voz.js` y sus pruebas.
 - Conservar lo que funciona; no reescribir ni incorporar dependencias sin demostrar una mejora con pruebas.
