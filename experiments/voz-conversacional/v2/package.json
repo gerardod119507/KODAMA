@@ -5,7 +5,8 @@
   "scripts": {
     "test": "node --test *.test.cjs",
     "build": "node build.cjs",
-    "evaluar": "node evaluar.cjs"
+    "evaluar": "node evaluar.cjs",
+    "entrenar": "node entrenar.cjs"
   },
   "devDependencies": {
     "esbuild": "0.25.12"
