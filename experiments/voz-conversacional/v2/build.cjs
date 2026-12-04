@@ -14,6 +14,7 @@ async function compilar() {
     absWorkingDir: __dirname,
     entryPoints: ['lenguaje.cjs'],
     outfile: destino,
+    bundle: true,
     platform: 'browser',
     format: 'iife',
     globalName: 'KodamaLenguajeV2',
