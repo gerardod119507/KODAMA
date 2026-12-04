@@ -109,8 +109,9 @@ function revisar(borrador, referencia) {
 }
 
 function salida(intencion, borrador, referencia, respuesta, extra = [], bloquea = false) {
-  const pendientes = [...extra, ...(borrador ? revisar(borrador, referencia) : [])];
-  const clases = (borrador?.filas || []).map(c => filaPublica(c, pendientes));
+  const pendientesBorrador = borrador ? revisar(borrador, referencia) : [];
+  const pendientes = bloquea ? extra : [...extra, ...pendientesBorrador];
+  const clases = (borrador?.filas || []).map(c => filaPublica(c, pendientesBorrador));
   const completo = Boolean(clases.length && !pendientes.length);
   const mensaje = respuesta || (clases.length === 1 ? '1 clase propuesta.' :
     clases.length > 1 ? clases.length + ' clases propuestas.' : 'Todavía no hay clases propuestas.');
@@ -347,7 +348,8 @@ function crearLenguaje({catalogo, opciones = {}} = {}) {
     }
     if (informativas.has(intencion)) return responder(intencion, previo, '', [], true);
     if (/\b(?:a las?|hasta las?|el|fecha|horario)\s+[^;]{1,60}\s+o\s+(?:a las?|a la|el|las|la)\b/.test(frase)) {
-      return responder('alternativa', previo, '¿Cuál de esas opciones quieres usar?', [], true);
+      const motivo = '¿Cuál de esas opciones quieres usar?';
+      return responder('alternativa', previo, motivo, [pregunta('asociacion', null, motivo)], true);
     }
     if (intencion === 'agendar') return responder(intencion, preparar(texto, activos, contexto, previo));
     if (intencion === 'agregar' && previo) {
@@ -362,7 +364,8 @@ function crearLenguaje({catalogo, opciones = {}} = {}) {
     }
     const nombraAlumno = intencion === 'desconocida' && pred.confianza < 1 &&
       menciones.some(m => m.exacto && !textoModelo.replace(/[\s,.¡!¿?]/g, '').replace('alumno', ''));
-    if (previo && (nombraAlumno || ['corregir', 'retirar', 'aclarar'].includes(intencion))) {
+    const eligeSemana = intencion === 'desconocida' && /^el de la (?:pr[oó]xima|siguiente) semana[.!?]*$/.test(frase);
+    if (previo && (nombraAlumno || eligeSemana || ['corregir', 'retirar', 'aclarar'].includes(intencion))) {
       const accion = intencion === 'desconocida' ? 'aclarar' : intencion;
       const cambio = modificar(texto, copia(previo), activos, contexto, accion, referencia);
       if (cambio) return responder(accion, cambio.filas.length || cambio.estructura.length ? cambio : null);
@@ -371,7 +374,8 @@ function crearLenguaje({catalogo, opciones = {}} = {}) {
       }
       if (intencion === 'aclarar' && revisar(previo, referencia).length) return responder(intencion);
     }
-    return responder('desconocida', previo, '¿Quieres agendar clases?', [], true);
+    const motivo = '¿Quieres agendar clases?';
+    return responder('desconocida', previo, motivo, [pregunta('entrada', null, motivo)], true);
   }
 
   return Object.freeze({interpretar});
