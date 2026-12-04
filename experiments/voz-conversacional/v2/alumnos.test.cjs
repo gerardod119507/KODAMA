@@ -62,3 +62,20 @@ test('reconoce una mención al inicio y mantiene la diferencia entre n y ñ', ()
   assert.equal(mencion.candidatos[0].id,'t5');
   assert.deepEqual(buscarAlumnos('Necesito una clase mañana a las tres',catalogo),[]);
 });
+
+test('reserva ambos para personas y conserva el rol explícito de alumno nuevo', () => {
+  const texto = 'para ambos a las dos para una estudiante nueva';
+  const [ambos, nueva] = buscarAlumnos(texto,catalogo);
+  assert.equal(ambos.colectivo,true);
+  assert.equal(nueva.alumnoNuevo,'estudiante');
+  assert.equal(nueva.genero,'a');
+  assert.equal(nueva.texto,'estudiante nueva');
+  assert.deepEqual(nueva.candidatos,[]);
+});
+
+test('una mención parcial al principio conserva las opciones al aparecer un día', () => {
+  const [mencion] = buscarAlumnos('Nerea el día jueves a las ocho de la mañana',catalogo);
+  assert.equal(mencion.texto,'Nerea');
+  assert.equal(mencion.exacto,false);
+  assert.deepEqual(new Set(mencion.candidatos.map(a => a.id)),new Set(['t1','t2']));
+});

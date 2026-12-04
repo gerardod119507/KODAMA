@@ -18,7 +18,10 @@ const limites = new Set((
   'diecisiete dieciocho diecinueve veinte veintiuno veintidos veintitres veinticuatro veinticinco treinta cuarenta ' +
   'cincuenta sesenta media cuarto cada ambos ambas todos todas otros otras otra otro respectivamente solo ' +
   'hola gracias confirma confirmar retira quita borra corregir corrige cambia primera segundo segundo tercera ' +
-  'segunda tercero cuarta cuarto quinta quinto a al en o e u su y nuevas nueva nuevo nuevos ser sera son se'
+  'segunda tercero cuarta cuarto quinta quinto a al en o e u su y nuevas nueva nuevo nuevos ser sera son se ' +
+  'nada mas nomas eso esto vez terminamos acaba acabara acabar termina terminara terminar finalizar ' +
+  'durar va van nos toca toque pongamos quedamos queda ultimo final puede haber asi seguidas seguidos ' +
+  'total cantidad suma suman deben deberian debe deberia puede pueden contamos corresponden'
 ).split(/\s+/));
 
 function tokenizar(texto) {
@@ -112,7 +115,7 @@ function contextoNombre(texto, desde, hasta) {
   const prefijo = normalizar(texto.slice(0, desde));
   const sufijo = normalizar(texto.slice(hasta));
   return /(?:\b(?:con|para|alumno|alumna|estudiante|ponle\s+a|para\s+el\s+alumno|para\s+la\s+alumna|otra\s+con)\s+)$/u.test(prefijo) ||
-    /^\s+(?:tiene[n]?|tendra[n]?|tendr[aá]|va[n]?\s+a\s+tener|clases?\b)/u.test(sufijo);
+    /^\s+(?:tienen?\b|tendran?\b|van?\s+a\s+tener\b|clases?\b|el (?:dia )?(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b)/u.test(sufijo);
 }
 
 function coincidenciaEn(tokens, indice, texto, catalogo) {
@@ -134,7 +137,19 @@ function buscarAlumnos(texto, catalogo) {
   }
   const exactoEn = i => coincidenciaEn(tokens, i, texto, primeros.get(tokens[i].valor) || []);
   const menciones = [];
-  const colectivosEnTexto = new Map([...texto.matchAll(colectivos)].map(c => [c.index,c[0]]));
+  const nuevos = new Map();
+  for (const m of texto.matchAll(/\b(alumn[oa]|estudiante)\s+(nuev[oa])\b|\b(nuev[oa])\s+(alumn[oa]|estudiante)\b/giu)) {
+    nuevos.set(m.index,{texto:m[0], rol:normalizar(m[1] || m[4]), genero:normalizar(m[2] || m[3]).at(-1)});
+  }
+  const colectivosEnTexto = new Map();
+  for (const c of texto.matchAll(colectivos)) {
+    const antes = texto.slice(Math.max(0,c.index-8),c.index);
+    const despues = normalizar(texto.slice(c.index+c[0].length));
+    if (/^l[ao]s dos$/i.test(c[0]) && (/\b(?:a|hasta|desde|de)\s*$/i.test(antes) ||
+        /^\s+(?:semanas?|horas?|dias?|meses?|clases?|sesiones?)\b/.test(despues))) continue;
+    if (/^tod[ao]s$/i.test(c[0]) && /^\s+l[oa]s\s+/.test(despues)) continue;
+    colectivosEnTexto.set(c.index,c[0]);
+  }
   const agregar = (desde, hasta) => {
     const segmento = tokens.slice(desde, hasta);
     const inicio = segmento[0].inicio, fin = segmento.at(-1).fin;
@@ -143,6 +158,16 @@ function buscarAlumnos(texto, catalogo) {
 
   for (let i = 0; i < tokens.length;) {
     const t = tokens[i];
+    const nuevo = nuevos.get(t.inicio);
+    if (nuevo) {
+      const fin = t.inicio + nuevo.texto.length;
+      menciones.push({
+        texto:nuevo.texto, posicion:[t.inicio,fin], exacto:false, candidatos:[],
+        alumnoNuevo:nuevo.rol, genero:nuevo.genero,
+      });
+      while (i < tokens.length && tokens[i].inicio < fin) i++;
+      continue;
+    }
     const colectivo = colectivosEnTexto.get(t.inicio);
     if (colectivo) {
       const fin = t.inicio + colectivo.length;
