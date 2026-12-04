@@ -4,6 +4,8 @@ Este directorio conserva las decisiones, investigaciones, resultados de pruebas 
 
 | Fecha (Bolivia, UTC−04:00) | Registro |
 |---|---|
+| 2026-12-04 | [Revisión con Claude, rondas de Codex y decisión de la ronda 3](2026-12-04-revision-claude-y-ronda3.md) |
+| 2026-12-04 | [Prompt de la ronda 3 para Claude](2026-12-04-prompt-ronda3.md) |
 | 2026-12-04 | [Laboratorio de voz v2 con Codex, evaluación y PR](2026-12-04-codex-voz-v2.md) |
 | 2026-12-02 a 2026-12-03 | [Historial de conversación y desarrollo](2026-12-03-historial-conversacion.md) |
 | 2026-12-03 | [Investigación de repositorios y estrategia técnica](2026-12-03-investigacion-repositorios.md) |
