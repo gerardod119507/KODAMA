@@ -96,6 +96,61 @@ test('los minutos con un período explícito pertenecen al mismo reloj', () => {
   }
 });
 
+test('el verbo de finalización une ambos relojes aunque no haya puntuación', () => {
+  for (const verbo of ['va a terminar a las', 'va a acabar a las', 'durará hasta las', 'va a durar hasta las', 'finaliza a las']) {
+    const texto = 'a las dos de la tarde ' + verbo + ' cuatro de la tarde y ya está';
+    assert.deepEqual(valores(extraer(texto), 'tipo', 'inicio', 'fin'), [['rango', '14:00', '16:00']], verbo);
+  }
+});
+
+test('el fin desnudo puede continuar el período verbal del inicio', () => {
+  assert.deepEqual(valores(extraer('a las seis de la mañana va a durar hasta las ocho'), 'tipo', 'inicio', 'fin'),
+    [['rango', '06:00', '08:00']]);
+  const [rango] = extraer('a las nueve de la mañana hasta las ocho');
+  assert.equal(rango.inicio, '09:00');
+  assert.equal(rango.fin, undefined);
+  assert.equal(rango.pendiente, 'ampm');
+});
+
+test('una autocorrección conserva solo el último fin de una clase', () => {
+  for (const ajuste of ['ocho de la mañana', 'digo a las ocho de la mañana', 'perdón, a las ocho de la mañana']) {
+    const texto = 'a las seis de la mañana va a acabar a las ocho de la noche ' + ajuste + ' y nada más';
+    assert.deepEqual(valores(extraer(texto), 'tipo', 'inicio', 'fin'), [['rango', '06:00', '08:00']], ajuste);
+  }
+  const [rango, ...extras] = extraer('a las siete de la mañana termina a las ocho de la tarde ocho de la noche');
+  assert.deepEqual(extras, []);
+  assert.equal(rango.inicio, '07:00');
+  assert.equal(rango.fin, undefined);
+  assert.equal(rango.finPropuesto, '20:00');
+  assert.equal(rango.confirmaDuracion, true);
+  assert.match(rango.problema, /más de cuatro horas/);
+});
+
+test('un rango explícito superior a cuatro horas requiere confirmación', () => {
+  const [rango] = extraer('de ocho de la mañana hasta las diez de la noche');
+  assert.equal(rango.inicio, '08:00');
+  assert.equal(rango.fin, undefined);
+  assert.equal(rango.finPropuesto, '22:00');
+  assert.equal(rango.pendiente, 'ampm');
+  assert.match(rango.problema, /diez|10/);
+  assert.match(rango.problema, /mañana.*noche/);
+  assert.deepEqual(valores(extraer('de 08:00 a 12:00'), 'tipo', 'inicio', 'fin'), [['rango', '08:00', '12:00']]);
+});
+
+test('rango de días consecutivos es inclusivo y conserva el horario común', () => {
+  const texto = 'de martes a viernes de cinco a seis de la tarde';
+  assert.deepEqual(valores(extraer(texto), 'tipo', 'fecha', 'inicio', 'fin'), [
+    ['fecha', '2027-02-09', null, null], ['fecha', '2027-02-10', null, null],
+    ['fecha', '2027-02-11', null, null], ['fecha', '2027-02-12', null, null], ['rango', null, '17:00', '18:00'],
+  ]);
+  assert.deepEqual(deTipo('el viernes de la semana que viene', 'fecha').map(t => t.fecha), ['2027-02-19']);
+});
+
+test('un alumno nuevo tras una duración no se confunde con otra hora', () => {
+  const texto = 'mañana a las tres de la tarde por una hora de un alumno nuevo';
+  assert.deepEqual(extraer(texto).map(t => t.tipo), ['fecha', 'hora', 'duracion']);
+});
+
 test('duración en colocaciones naturales conserva orden y minutos', () => {
   assert.deepEqual(valores(deTipo('durará una hora y media, luego otra por 90 minutos, y la última media hora', 'duracion'), 'minutos'), [[90], [90], [30]]);
   assert.deepEqual(valores(deTipo('por una hora y quince minutos', 'duracion'), 'minutos'), [[75]]);
