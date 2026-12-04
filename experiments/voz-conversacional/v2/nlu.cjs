@@ -33,13 +33,14 @@ const aclaraciones = [
   /^(?:si(?: esa| ese| por favor)?|no(?: esa| ese)?)$/,
   /^(?:la|el|opcion|numero) (?:primera|segunda|tercera|primero|segundo|tercero|[1-9][0-9]*)$/,
   /^(?:todos|todas|cada uno|cada una)(?:\s+.*)?$/,
+  /^(?:un[oa] (?:por|cada) (?:dia|fecha)|reparte(?:l[oa]s)? (?:por|entre) (?:dias|fechas))$/,
   /^(?:(?:en|de|por) la\s+)?(?:manana|tarde|noche)$|^[ap]\s?m$/,
   /^(?:(?:del?|el)\s+)?(?:hoy|ayer|manana|pasado manana|lunes|martes|miercoles|jueves|viernes|sabados?|domingos?|(?:proxima|siguiente) semana)\b/,
   /^(?:a las?|hasta|termina|dura(?:ra)?|durante|para|con|la (?:proxima|siguiente) semana)\b/,
   /^(?:de |por )?(?:media|una|un|dos|tres|cuatro|cinco|\d+)\s+(?:horas?|minutos?|semanas?)\b|^\d{1,2}:\d{2}$/,
 ];
 
-function porReglas(texto, {hayBorrador, tieneAlumno, tieneHorario}) {
+function porReglas(texto, {hayBorrador, tieneAlumno, tieneHorario, tieneOrdenMultiple}) {
   if (!texto) return null;
   if ([pagos, deuda, consultaAbono, datosPrivados, mutarCatalogo, operacionAjena, contactoAjeno, guardar].some(patron => patron.test(texto))) {
     return 'fuera_de_alcance';
@@ -60,6 +61,7 @@ function porReglas(texto, {hayBorrador, tieneAlumno, tieneHorario}) {
     (pistaAlumno.test(limpio) && pistaTiempo.test(limpio)))) {
     return 'agendar';
   }
+  if (aclara && tieneOrdenMultiple && tieneAlumno && tieneHorario) return 'agendar';
   if (aclara) return 'aclarar';
   if (imperativoAgenda.test(limpio) &&
     (tieneAlumno || tieneHorario || pistaTiempo.test(limpio) || pistaAlumno.test(limpio) || /^agend(?:a|ame|ar|emos)$/.test(limpio))) {

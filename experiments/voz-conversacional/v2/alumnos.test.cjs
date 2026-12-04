@@ -79,3 +79,21 @@ test('una mención parcial al principio conserva las opciones al aparecer un dí
   assert.equal(mencion.exacto,false);
   assert.deepEqual(new Set(mencion.candidatos.map(a => a.id)),new Set(['t1','t2']));
 });
+
+test('una muletilla por el nombre de un alumno nuevo queda dentro de la misma mención', () => {
+  const texto = 'para un estudiante nuevo que todavía no me dijo su nombre el jueves por la tarde';
+  const menciones = buscarAlumnos(texto,catalogo);
+  assert.equal(menciones.length,1);
+  assert.equal(menciones[0].alumnoNuevo,'estudiante');
+});
+
+test('reconoce nombres parciales junto al final de horarios, incluso sin preposición', () => {
+  const texto = 'lunes de 3 a 4 de la tarde Nerea miércoles de 5 a 8 Gael';
+  const tiempos = ['de 3 a 4 de la tarde','de 5 a 8'].map(rango => {
+    const i = texto.indexOf(rango);
+    return {tipo:'rango',posicion:[i,i+rango.length]};
+  });
+  const menciones = buscarAlumnos(texto,catalogo,tiempos);
+  assert.deepEqual(menciones.map(m => m.texto),['Nerea','Gael']);
+  assert.ok(menciones.every(m => m.candidatos.length && !m.exacto));
+});

@@ -120,3 +120,10 @@ test('las consultas de deuda quedan fuera de alcance con o sin palabras contable
     'Prepara una clase en el lugar al que se debe ir el viernes',
   ]) assert.equal((await clasificar(texto)).intencion, 'agendar', texto);
 });
+
+test('una secuencia de horarios con nombres puede iniciar otra orden y uno por día puede aclarar un borrador', async () => {
+  const cadena = 'lunes de tres a cuatro Julia miércoles de cinco a ocho David';
+  const evidencia = {hayBorrador:true,tieneAlumno:true,tieneHorario:true,tieneOrdenMultiple:true};
+  assert.equal((await clasificar(cadena,evidencia)).intencion,'agendar');
+  assert.equal((await clasificar('uno por día',{hayBorrador:true})).intencion,'aclarar');
+});
