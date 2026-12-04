@@ -102,6 +102,8 @@ test('las consultas de deuda quedan fuera de alcance con o sin palabras contable
     'Averigua cuánto nos debe Gina del Valle hasta el viernes',
     'Dime qué me sigue debiendo Iván Piedralarga',
     '¿Cuánto le debemos a Nadia Zarza?',
+    'Dime a quién le debo a fin de mes',
+    'Averigua cuánto se le debe a Tadeo esta semana',
     '¿Cuánto queda por cobrarle a Milo Arboleda?',
     'Pon una clase de nueve a diez y dime cuánto debe Rosa Rocío',
   ]) {
@@ -111,5 +113,6 @@ test('las consultas de deuda quedan fuera de alcance con o sin palabras contable
     'Programa una clase que debe durar una hora',
     'Organiza estas clases en total deben ser dos',
     'Anota una clase de 15 a 16 que me debe servir para repasar',
+    'Prepara una clase en el lugar al que se debe ir el viernes',
   ]) assert.equal((await clasificar(texto)).intencion, 'agendar', texto);
 });

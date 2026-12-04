@@ -5,7 +5,7 @@ const normalizar = texto => texto.normalize('NFD').replace(/\p{M}/gu, '')
 
 const pagos = /\b(?:pagos?|pagar|cobros?|cobra|cobrar(?:le|les|lo|la|los|las)?|cobrale|cobrales|facturas?|facturar|transferencias?|transfiere|transfierele|deudas?|adeud(?:a|an|amos|ar|aba|aban|ado)|abonos?|recibos?|tarifas?|precios?|saldo)\b/;
 // «Deber» expresa también obligación. Un infinitivo como «durar» o «ser» no expresa deuda.
-const deuda = /\b(?:cuant[oa]s?|que|quien(?:es)?|me|nos|te|le|les)\s+(?:(?:me|nos|te|le|les|todavia|aun|sigue|siguen|esta|estan)\s+){0,4}(?:debe[sn]?|debemos|debiendo|debia[sn]?|deberi(?:a|an|amos))\b(?!\s+(?:de\s+)?[a-z]+(?:ar|er|ir)\b)/;
+const deuda = /\b(?:cuant[oa]s?|que|quien(?:es)?|me|nos|te|le|les|se)\s+(?:(?:me|nos|te|le|les|se|todavia|aun|sigue|siguen|esta|estan)\s+){0,4}(?:debo|debe[sn]?|debemos|debiendo|debia[sn]?|deberi(?:a|an|amos))\b(?!\s+(?:de\s+)?[a-z]*(?:ar|er|ir)\b)/;
 const contactoAjeno = /\b(?:contacta(?:me|le|les)?|llama(?:me|le|les)?|telefonea(?:me|le|les)?)\s+(?:a|al|por)\b/;
 const datosPrivados = /\b(?:credenciales?|contrasenas?|comando|sql|base de datos|supabase|datos privados|correo electronico)\b/;
 const mutarCatalogo = /\b(?:agrega|anade|crea(?:r)?|registra|borra|borrar|elimina|archiva|edita|actualiza|modifica|desactiva|bloquea|saca)\s+(?:(?:a|de|al|el|la|los|las|un|una|todos|todas|mis|sus|estos|esos|otro|otra)\s+){0,4}(?:alumnos?|estudiantes?|tutores?|cuentas?|usuarios?|registros?|contactos?)\b/;
