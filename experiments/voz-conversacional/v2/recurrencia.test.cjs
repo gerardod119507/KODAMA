@@ -20,6 +20,41 @@ test('hasta fecha inclusiva conserva solo los días pedidos', () => {
   assert.deepEqual(fechas(recurrencia.regla), ['2027-02-09', '2027-02-16', '2027-02-23']);
 });
 
+test('repetición coloquial llega hasta el inicio del mes indicado', () => {
+  const {regla} = extraer('los días sábados de 15:00 a 16:00 esta semana la siguiente hasta que comience marzo');
+  assert.deepEqual(fechas(regla), ['2027-02-13', '2027-02-20', '2027-02-27']);
+});
+
+test('repetición por el resto del mes conserva todos los días dichos', () => {
+  const texto = 'los martes jueves y domingos por lo que resta de febrero';
+  const {regla} = extraer(texto);
+  assert.deepEqual(fechas(regla), [
+    '2027-02-09', '2027-02-11', '2027-02-14', '2027-02-16', '2027-02-18', '2027-02-21',
+    '2027-02-23', '2027-02-25', '2027-02-28',
+  ]);
+});
+
+test('dos días de la semana siguiente se repiten durante dos semanas completas', () => {
+  const {regla} = extraer('el siguiente martes y el siguiente viernes a las cuatro de la tarde y así por dos semanas seguidas');
+  assert.deepEqual(fechas(regla), ['2027-02-16', '2027-02-19', '2027-02-23', '2027-02-26']);
+});
+
+test('repetición explícita sin fecha final o sin día es pendiente', () => {
+  assert.equal(extraer('los sábados de 14:00 a 15:00').pendiente, 'fin_recurrencia');
+  assert.equal(extraer('a las 15:00 por una hora y así por dos semanas').pendiente, 'fin_recurrencia');
+  assert.deepEqual(fechas(extraer('pasado mañana a las 15:00 y así por dos semanas').regla),
+    ['2027-02-10', '2027-02-17']);
+});
+
+test('dos series encadenadas conservan cláusulas temporales propias', () => {
+  const texto = 'cada martes a las seis de la tarde por dos semanas y por último cada viernes de cinco a seis de la tarde por dos semanas';
+  const series = extraerTiempos(texto, ctx).filter(t => t.tipo === 'recurrencia');
+  assert.equal(series.length, 2);
+  assert.deepEqual(series.map(s => fechas(s.regla)), [['2027-02-09', '2027-02-16'], ['2027-02-12', '2027-02-19']]);
+  assert.match(texto.slice(...series[0].clausula), /^cada martes/);
+  assert.match(texto.slice(...series[1].clausula), /^por último cada viernes/);
+});
+
 test('puede completar la recurrencia después de pedir el fin', () => {
   const recurrencia = extraer('cada jueves');
   assert.equal(recurrencia.pendiente, 'fin_recurrencia');
