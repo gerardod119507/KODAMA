@@ -26,6 +26,8 @@ const limites = new Set((
   'no me mi nos dijo dijeron dio dieron paso pasaron mando mandaron indico indicaron conozco conocemos ' +
   'sabemos todavia aun año años navidad nochebuena festivo feriado ultimamente dicen'
 ).split(/\s+/));
+const verboAgenda = /^(?:agend|program|prepar|reserv|anot|organiz|coordin|planific|apart)(?:a|an|amos|anme|e|en|emos|es|aria|ariamos|ar|are|aremos|ara|aran)$/;
+const esLimite = palabra => limites.has(palabra) || verboAgenda.test(palabra);
 
 function tokenizar(texto) {
   return [...texto.matchAll(palabras)].map(m => ({
@@ -186,16 +188,16 @@ function buscarAlumnos(texto, catalogo, tiempos = []) {
       continue;
     }
     const exacto = exactoEn(i);
-    if (!exacto && (limites.has(t.valor) || particulas.has(t.valor))) {
+    if (!exacto && (esLimite(t.valor) || particulas.has(t.valor))) {
       i++;
       continue;
     }
     let fin = exacto ? i + exacto.palabras.length : i + 1;
     while (fin < tokens.length && fin < i + 8 && !separa(texto, tokens[fin - 1], tokens[fin])) {
       const siguiente = tokens[fin].valor;
-      if (siguiente === 'y' || limites.has(siguiente) && !particulas.has(siguiente) ||
+      if (siguiente === 'y' || esLimite(siguiente) && !particulas.has(siguiente) ||
           exactoEn(fin)) break;
-      if (particulas.has(siguiente) && (fin + 1 === tokens.length || limites.has(tokens[fin + 1].valor))) break;
+      if (particulas.has(siguiente) && (fin + 1 === tokens.length || esLimite(tokens[fin + 1].valor))) break;
       fin++;
     }
     const minimo = exacto ? i + exacto.palabras.length : i + 1;

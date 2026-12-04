@@ -97,3 +97,8 @@ test('reconoce nombres parciales junto al final de horarios, incluso sin preposi
   assert.deepEqual(menciones.map(m => m.texto),['Nerea','Gael']);
   assert.ok(menciones.every(m => m.candidatos.length && !m.exacto));
 });
+
+test('un verbo de agenda conjugado antes de clases no parece un alumno adicional', () => {
+  const menciones = buscarAlumnos('programemos clases para el día jueves de tres a cuatro para Nerea Montiel',catalogo);
+  assert.deepEqual(menciones.map(m => m.texto),['Nerea Montiel']);
+});
