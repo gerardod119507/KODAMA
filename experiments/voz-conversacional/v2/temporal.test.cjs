@@ -85,6 +85,17 @@ test('rango con guion no duplica su último extremo', () => {
   ]);
 });
 
+test('los minutos con un período explícito pertenecen al mismo reloj', () => {
+  for (const [texto, esperado] of [
+    ['de 5 pm a 6:30 pm', [['rango', '17:00', '18:30', null]]],
+    ['a las 12:00 pm por media hora', [['hora', '12:00', null, null], ['duracion', null, null, 30]]],
+    ['de 10:00 am a 11:00 am', [['rango', '10:00', '11:00', null]]],
+    ['a las 3:00 pm y a las 5:30 pm', [['hora', '15:00', null, null], ['hora', '17:30', null, null]]],
+  ]) {
+    assert.deepEqual(valores(extraer(texto), 'tipo', 'inicio', 'fin', 'minutos'), esperado, texto);
+  }
+});
+
 test('duración en colocaciones naturales conserva orden y minutos', () => {
   assert.deepEqual(valores(deTipo('durará una hora y media, luego otra por 90 minutos, y la última media hora', 'duracion'), 'minutos'), [[90], [90], [30]]);
   assert.deepEqual(valores(deTipo('por una hora y quince minutos', 'duracion'), 'minutos'), [[75]]);
