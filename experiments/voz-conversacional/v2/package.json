@@ -1,0 +1,22 @@
+{
+  "name": "kodama-laboratorio-nlu",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test *.test.cjs",
+    "build": "node build.cjs",
+    "evaluar": "node evaluar.cjs"
+  },
+  "dependencies": {
+    "@microsoft/recognizers-text-date-time": "1.3.2",
+    "@microsoft/recognizers-text-number": "1.3.1",
+    "@nlpjs/core": "4.26.1",
+    "@nlpjs/lang-es": "4.26.1",
+    "@nlpjs/nlp": "4.27.0",
+    "chrono-node": "2.10.3",
+    "rrule": "2.8.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}
