@@ -1,9 +1,5 @@
 'use strict';
 
-const {dependencies} = require('./package.json');
-
-const UMBRAL = 0.68;
-const MARGEN = 0.12;
 const normalizar = texto => texto.normalize('NFD').replace(/\p{M}/gu, '')
   .toLowerCase().replace(/[^a-z0-9\s:/]/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -68,77 +64,12 @@ function porReglas(texto, hayBorrador) {
   return null;
 }
 
-let modelo;
-function preparar() {
-  if (!modelo) {
-    modelo = entrenar().catch(error => {
-      modelo = undefined;
-      throw error;
-    });
-  }
-  return modelo;
-}
+const salida = (intencion, confianza) => ({intencion, confianza, alternativas: []});
 
-async function entrenar() {
-  const {containerBootstrap} = require('@nlpjs/core');
-  const {Nlp} = require('@nlpjs/nlp');
-  const {LangEs} = require('@nlpjs/lang-es');
-  const corpus = require('./corpus/entrenamiento.json');
-  const contenedor = containerBootstrap({settings: {
-    nlp: {autoSave: false, autoLoad: false},
-    'nlu-es': {log: false},
-  }});
-  // Las reglas del pipeline replican la tokenización sin la caché de dictados de NLP.js.
-  contenedor.registerPipeline('nlu-es-prepare', [
-    'normalize.run', 'tokenize.run', 'removeStopwords.run', 'stem.run', 'arrToObj.run', 'output.tokens',
-  ]);
-  contenedor.use(Nlp);
-  contenedor.use(LangEs);
-  const nlp = contenedor.get('nlp');
-  nlp.addLanguage('es');
-  for (const [intencion, frases] of Object.entries(corpus)) {
-    for (const frase of frases) nlp.addDocument('es', normalizar(frase), intencion);
-  }
-  await nlp.train();
-  return nlp;
-}
-
-const indiciosModelo = {
-  agendar: texto => pistaTiempo.test(texto) || /\b(?:alumno|repasar|tutoria|estudiar|leccion)\b/.test(texto),
-  agregar: (texto, borrador) => borrador && /\b(?:agrega|anade|mas|otra|otro|adicional)\b/.test(texto),
-  corregir: (texto, borrador) => borrador && /\b(?:cambio|cambiar|corrige|horario|mismo|mejor|correcto)\b/.test(texto),
-  retirar: (texto, borrador) => borrador && /\b(?:quita|elimina|retira|borra|saca|suprime)\b/.test(texto),
-  aclarar: (texto, borrador) => borrador,
-  confirmar: texto => /\b(?:confirmad[oa]s?|confirma|acepto|valido)\b/.test(texto),
-  cancelar: texto => /\b(?:abandona(?:r|mos|remos)?|abandonemos|descarta(?:r|mos)?|anula|cancela)\b/.test(texto),
-};
-
-const puntaje = score => Number.isFinite(score) ? Math.min(1, Math.max(0, score)) : 0;
-const salida = (intencion, confianza = 1, alternativas = []) => ({intencion, confianza, alternativas});
-
-async function clasificar(texto, opciones = {}) {
-  const limpio = typeof texto === 'string' ? normalizar(texto) : '';
-  if (!limpio || texto.length > 12000) return salida('desconocida', 0);
-  const regla = porReglas(limpio, opciones.hayBorrador);
-  if (regla) return salida(regla);
-  if ((typeof KODAMA_CON_NLP === 'undefined' || KODAMA_CON_NLP) &&
-    dependencies?.['@nlpjs/nlp'] && opciones.nlp !== false) {
-    const nlp = await preparar();
-    const paraModelo = typeof opciones.textoModelo === 'string' ? normalizar(opciones.textoModelo) : limpio;
-    const resultado = await nlp.classify('es', paraModelo);
-    const predicciones = (resultado.classifications || [])
-      .filter(prediccion => prediccion.intent !== 'None' && prediccion.score > 0)
-      .map(({intent, score}) => ({intencion: intent, confianza: puntaje(score)}));
-    const [principal, segunda] = predicciones;
-    const indicio = indiciosModelo[principal?.intencion];
-    if (resultado.intent !== 'None' && principal && principal.confianza >= UMBRAL &&
-      (!indicio || indicio(limpio, opciones.hayBorrador)) &&
-      principal.confianza - (segunda?.confianza || 0) >= MARGEN) {
-      return salida(principal.intencion, principal.confianza, predicciones.slice(1, 4));
-    }
-    return salida('desconocida', principal?.confianza || 0, predicciones.slice(0, 3));
-  }
-  return salida('desconocida', 0);
+async function clasificar(texto, {hayBorrador} = {}) {
+  if (typeof texto !== 'string' || texto.length > 12000) return salida('desconocida', 0);
+  const regla = porReglas(normalizar(texto), hayBorrador);
+  return regla ? salida(regla, 1) : salida('desconocida', 0);
 }
 
 module.exports = {clasificar};
