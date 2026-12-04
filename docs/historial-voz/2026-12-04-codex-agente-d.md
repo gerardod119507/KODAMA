@@ -19,6 +19,14 @@ posible acceso al intérprete legado y comprueba el diálogo, el dictado
 simulado, la revisión y la confirmación con datos ficticios y un adaptador
 que admite únicamente las dos lecturas previstas.
 
-La suite del actor y de decisiones ejecutó 18 pruebas con 18 éxitos. La suite
-de la aplicación, los casos de composición y Chromium se verifican con los
-módulos integrados.
+| Verificación local | Resultado |
+|---|---:|
+| Suite de la aplicación | 435/435 |
+| Suite del actor y decisiones | 18/18 |
+| Pruebas de composición con los cuatro módulos integrados | 6/6 |
+| Smoke en Chromium 156, incluido el caché de los cuatro módulos | `labTest: ok` |
+| Carga inicial con todas las bibliotecas candidatas activas | 153 593 bytes gzip |
+
+La cifra de tamaño incluye 128 677 bytes gzip del lenguaje. La selección de
+dependencias mediante el corpus congelado corresponde a la evaluación del
+coordinador.

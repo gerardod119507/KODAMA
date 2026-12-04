@@ -108,5 +108,18 @@ test('una orden fuera de alcance o negada no altera el borrador', async () => {
     assert.equal(r.intencion, intencion);
     assert.deepEqual(r.estado, inicial.estado);
     assert.equal(r.listoParaValidar, false);
+    assert.ok(r.pendientes.length <= 1);
   }
+});
+
+
+test('el día de hoy se distingue de su próxima ocurrencia por una respuesta explícita', async () => {
+  const lenguaje = crear();
+  const inicial = await publicarTurno(lenguaje, 'Celia Galván tiene clase el jueves de 16:00 a 17:00');
+  assert.equal(inicial.pendientes[0].campo, 'hoy_o_proxima');
+  assert.equal(inicial.clases[0].fecha, null);
+  const r = await publicarTurno(lenguaje, 'el de la próxima semana', inicial);
+  assert.equal(r.intencion, 'aclarar');
+  assert.equal(r.clases[0].fecha, '2026-12-17');
+  assert.equal(r.clases[0].idLocal, inicial.clases[0].idLocal);
 });

@@ -85,6 +85,11 @@
     assert(id('modo').value==='demo'&&!id('clases').children.length,'aislamiento sesión');
     id('cerrar').click();assert(id('panel').hidden&&!$('voz-probar').hidden,'cierre');
     assert(llamadasLegadas===0,'se usó interpretación legada');
+    etapa='caché de módulos';
+    await navigator.serviceWorker.ready;
+    const modulos=['xstate.umd.min.js','lenguaje-v2.js','decisiones.js','motor.js'];
+    const recursos=await Promise.all(modulos.map(nombre=>caches.match('voz-lab/'+nombre)));
+    assert(recursos.every(r=>r?.ok),'faltan módulos v2 en caché');
     document.documentElement.dataset.labTest='ok';
   }catch(err){document.documentElement.dataset.labTest='fail';document.documentElement.dataset.labError=String(err.message);}
 })();
