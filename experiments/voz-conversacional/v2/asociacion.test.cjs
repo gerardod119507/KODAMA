@@ -232,3 +232,93 @@ test('si un horario abarca más de cuatro horas conserva un final por confirmar'
   assert.equal(explicito.clases[0].finPropuesto,'14:00');
   assert.equal(explicito.clases[0].duracionPropuesta,300);
 });
+
+test('conserva la posición de dos alumnos nuevos separados por una introducción de segunda clase', () => {
+  const r = interpretar('programa dos clases una el jueves de 13:00 a 14:00 para un alumno nuevo y la otra el viernes de 09:00 a 10:00 para una alumna nueva',[
+    fecha('jueves','2026-12-10'),rango('de 13:00 a 14:00','13:00','14:00'),
+    fecha('viernes','2026-12-11'),rango('de 09:00 a 10:00','09:00','10:00'),
+  ]);
+  assert.deepEqual(resumir(r),[[null,'2026-12-10','13:00','14:00'],[null,'2026-12-11','09:00','10:00']]);
+  assert.equal(r.pendientes[0].motivo,'¿Cómo se llama el alumno nuevo?');
+  assert.equal(r.pendientes[1].motivo,'¿Cómo se llama la alumna nueva?');
+});
+
+test('también puede heredar el período del rango anterior con horas distintas', () => {
+  const t = 'Julia del Río el lunes de 16:30 a 18:30 y el martes de tres a cinco también';
+  const evidencia = [
+    fecha('lunes','2026-12-07'),rango('de 16:30 a 18:30','16:30','18:30'),
+    fecha('martes','2026-12-08'),rango('de tres a cinco',undefined,undefined,{
+      relojInicio:{hora:3,minuto:0},relojFin:{hora:5,minuto:0},pendiente:'ampm',
+    }),
+  ];
+  const r = interpretar(t,evidencia);
+  assert.deepEqual(resumir(r),[['t3','2026-12-07','16:30','18:30'],['t3','2026-12-08','15:00','17:00']]);
+  assert.deepEqual(r.pendientes,[]);
+  const s = interpretar(t.replace(' también',''),evidencia);
+  assert.equal(s.clases[1].inicio,null);
+  assert.equal(s.clases[1].fin,null);
+  assert.equal(s.pendientes[0].campo,'ampm');
+});
+
+test('un rango que cruza el mediodía no fija el período del siguiente', () => {
+  const r = interpretar('Julia del Río el lunes de 11:00 a 13:00 y el martes de dos a tres también',[
+    fecha('lunes','2026-12-07'),rango('de 11:00 a 13:00','11:00','13:00'),
+    fecha('martes','2026-12-08'),rango('de dos a tres',undefined,undefined,{
+      relojInicio:{hora:2,minuto:0},relojFin:{hora:3,minuto:0},pendiente:'ampm',
+    }),
+  ]);
+  assert.deepEqual(resumir(r),[['t3','2026-12-07','11:00','13:00'],['t3','2026-12-08',null,null]]);
+  assert.equal(r.pendientes[0].campo,'ampm');
+});
+
+test('un horario compartido entre fechas y alumnos pide el reparto en ausencia de una instrucción explícita', () => {
+  const texto = 'el lunes miércoles y viernes para Nerea Montiel, para Gael Prado y para Julia del Río de 15:00 a 16:00';
+  const evidencia = [
+    fecha('lunes','2026-12-07'),fecha('miércoles','2026-12-09'),fecha('viernes','2026-12-11'),
+    rango('de 15:00 a 16:00','15:00','16:00'),
+  ];
+  const r = interpretar(texto,evidencia);
+  assert.deepEqual(r.clases,[]);
+  assert.equal(r.pendientes[0].motivo,'¿Cada uno los tres días o uno por día?');
+  const uno = interpretar(texto + ' uno por día',evidencia);
+  assert.deepEqual(resumir(uno),[
+    ['t1','2026-12-07','15:00','16:00'],['t2','2026-12-09','15:00','16:00'],['t3','2026-12-11','15:00','16:00'],
+  ]);
+  const todos = interpretar(texto + ' cada uno los tres días',evidencia);
+  assert.equal(todos.clases.length,9);
+  assert.equal(todos.pendientes[0].campo,'grupo');
+});
+
+test('los horarios locales de varias reglas se asocian con sus fechas y fuentes consumidas', () => {
+  const {identidadTiempo} = require('./asociacion.cjs');
+  const texto = 'Julia del Río los martes de 15:00 a 16:00 y los jueves de 17:00 a 18:00';
+  const pMartes = [texto.indexOf('de 15:00'),texto.indexOf('16:00') + 5];
+  const pJueves = [texto.indexOf('de 17:00'),texto.indexOf('18:00') + 5];
+  const r = interpretar(texto,[
+    {tipo:'recurrencia',texto:'los martes',posicionHorario:pMartes,
+      idEvidencia:'matutina',expansion:[{fecha:'2026-12-08'},{fecha:'2026-12-15'}]},
+    rango('de 15:00 a 16:00','15:00','16:00'),
+    {tipo:'recurrencia',texto:'los jueves',posicionHorario:pJueves,
+      expansion:[{fecha:'2026-12-10'},{fecha:'2026-12-17'}]},
+    rango('de 17:00 a 18:00','17:00','18:00'),
+  ]);
+  assert.deepEqual(resumir(r),[
+    ['t3','2026-12-08','15:00','16:00'],['t3','2026-12-10','17:00','18:00'],
+    ['t3','2026-12-15','15:00','16:00'],['t3','2026-12-17','17:00','18:00'],
+  ]);
+  assert.deepEqual(r.clases[0].fuentesTiempo,['matutina']);
+  const inicio = texto.indexOf('los jueves');
+  assert.deepEqual(r.clases[1].fuentesTiempo,[identidadTiempo({tipo:'recurrencia',posicion:[inicio,inicio+'los jueves'.length]})]);
+});
+
+test('conserva como evidencia la fecha conflictiva sin sustituirla por una fecha posterior', () => {
+  const r = interpretar('viernes un día después del feriado para Julia del Río y el lunes a las 14:00 por una hora',[
+    fecha('viernes un día después del feriado',undefined,{
+      conflictoFecha:true,problema:'¿Quieres el día después del feriado o el viernes?',fechaOpciones:['2026-12-10','2026-12-11'],
+    }),
+    fecha('lunes','2026-12-14'),reloj('a las 14:00','14:00'),duracion('una hora',60),
+  ]);
+  assert.deepEqual(resumir(r),[['t3',null,'14:00','15:00'],['t3','2026-12-14','14:00','15:00']]);
+  assert.equal(r.clases[0].problemaFecha,'¿Quieres el día después del feriado o el viernes?');
+  assert.equal(r.pendientes[0].campo,'fecha');
+});
