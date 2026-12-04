@@ -6,6 +6,7 @@ const {buscarAlumnos} = require('./alumnos.cjs');
 const {asociar, detectarCantidad, cantidadesMencionadas, identidadTiempo} = require('./asociacion.cjs');
 const {expandirRecurrencia} = require('./recurrencia.cjs');
 const {normalizarDictado} = require('./normalizar.cjs');
+const {ensamblar} = require('./ensamblador.cjs');
 
 const ZONA = 'America/La_Paz';
 const MAX_CLASES = 100;
@@ -333,6 +334,30 @@ function preparar(texto, catalogo, contexto, previo, ajustes = {}, evidencia = e
   return b;
 }
 
+// Ronda 3: si las reglas viejas no llegan a una propuesta completa, prueba el
+// ensamblador nuevo (etiquetador + reglas generales). Solo lo usa si propone
+// algo completo que además pasa la misma revisión; si duda, queda lo viejo
+// con su pregunta.
+function conEnsamblador(b, texto, catalogo, contexto) {
+  const referencia = temporal.referencia(contexto.ahora);
+  if (!revisar(b, referencia).length) return b;
+  const nuevo = ensamblar(texto, {catalogo, ahora: contexto.ahora, referencia});
+  if (!nuevo.ok || !nuevo.clases.length) return b;
+  const candidato = integrar(nuevo.clases.map((c, i) => ({...c, idLocal: 'n' + i, candidatos: [], fuentesTiempo: []})),
+    [], b.secuencia - b.filas.length);
+  Object.assign(candidato, {coberturaPendiente: [], avisos: nuevo.avisos, texto, cantidad: b.cantidad,
+    ajustesRegla: {}, reglasPendientes: [], ensamblador: true});
+  fusionarDuplicadas(candidato);
+  const nuevas = revisar(candidato, referencia);
+  if (!nuevas.length) return candidato;
+  // Propuesta parcial (solo falta el fin): se usa si pregunta menos que la vieja
+  // y nada que la vieja no preguntara.
+  const viejas = revisar(b, referencia);
+  const camposViejos = new Set(viejas.map(p => p.campo));
+  const usar = nuevo.parcial && nuevas.every(p => camposViejos.has(p.campo)) && nuevas.length <= viejas.length;
+  return usar ? candidato : b;
+}
+
 function corregirFecha(c, fecha, texto) {
   const frase = normal(texto);
   if (c.fechaOpcion && /^(?:(?:el de )?la (?:proxima|siguiente) semana|el proximo)\b/.test(frase)) {
@@ -572,7 +597,10 @@ function crearLenguaje({catalogo} = {}) {
       const motivo = '¿Cuál de esas opciones quieres usar?';
       return responder('alternativa', previo, motivo, [pregunta('asociacion', null, motivo)], true);
     }
-    if (intencion === 'agendar') return responder(intencion, preparar(texto, activos, contexto, previo, {}, evidencia));
+    if (intencion === 'agendar') {
+      const b = preparar(texto, activos, contexto, previo, {}, evidencia);
+      return responder(intencion, previo ? b : conEnsamblador(b, texto, activos, contexto));
+    }
     if (intencion === 'agregar' && previo) {
       const nuevas = preparar(texto, activos, contexto, {...previo, clase: previo.filas.at(-1)}, {}, evidencia);
       const b = {...previo, filas: [...previo.filas, ...nuevas.filas], secuencia: nuevas.secuencia};
