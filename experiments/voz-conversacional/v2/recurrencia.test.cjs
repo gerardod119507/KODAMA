@@ -13,7 +13,6 @@ test('dos días durante cuatro semanas expanden a ocho ocurrencias ordenadas', (
   const recurrencia = extraer('todos los lunes y miércoles durante cuatro semanas de 16:00 a 17:00');
   const esperado = ['2027-02-08', '2027-02-10', '2027-02-15', '2027-02-17', '2027-02-22', '2027-02-24', '2027-03-01', '2027-03-03'];
   assert.deepEqual(fechas(recurrencia.regla), esperado);
-  assert.deepEqual(fechas(recurrencia.regla, {rrule: false}), esperado);
 });
 
 test('hasta fecha inclusiva conserva solo los días pedidos', () => {

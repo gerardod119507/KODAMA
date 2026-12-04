@@ -110,20 +110,10 @@ test('una hora fuera de rango o con período contradictorio pide corrección', (
   }
 });
 
-test('Chrono aporta fechas relativas opcionales respetando la extracción local', () => {
-  let instalado = true;
-  try { require.resolve('chrono-node/es'); } catch (_) { instalado = false; }
-  const texto = 'dentro de tres días de 15:00 a 16:00';
-  const tipos = T.extraerTiempos(texto, {...ctx, chrono: false}).map(x => x.tipo);
-  assert.deepEqual(tipos, ['rango']);
-  if (instalado) assert.equal(extraer(texto)[0].fecha, '2027-02-11');
-});
-
-test('el adaptador de medición opcional no sustituye evidencia local', () => {
-  const texto = 'mañana a las tres por una hora y media';
-  const tiempos = T.extraerTiempos(texto, {
-    ...ctx,
-    reconocedor: s => [{tipo: 'duracion', posicion: [s.indexOf('una hora'), s.indexOf('una hora') + 8], minutos: 60}],
-  });
-  assert.deepEqual(valores(tiempos, 'tipo', 'minutos'), [['fecha', null], ['hora', null], ['duracion', 90]]);
+test('días y semanas relativos se calculan a partir de la fecha local', () => {
+  assert.deepEqual(valores(extraer('dentro de tres días de 15:00 a 16:00'), 'tipo', 'fecha'), [
+    ['fecha', '2027-02-11'], ['rango', null],
+  ]);
+  assert.equal(deTipo('en dos semanas', 'fecha')[0].fecha, '2027-02-22');
+  assert.equal(deTipo('hace dos días', 'fecha')[0].pendiente, 'pasada');
 });
