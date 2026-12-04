@@ -6286,7 +6286,7 @@
       "id": "r2-r-11",
       "patron": "R",
       "turnos": [
-        "programemos dos clases una para el día miércoles a las cuatro de cuatro a seis de la tarde para un alumno nuevo y otra para el día sábado de diez a once de la mañana para una alumna nueva eso nomás"
+        "programemos dos clases una para el día miércoles a las cuatro de cuatro a seis de la tarde para un alumno nuevo y otra para el día sábado de la siguiente semana de diez a once de la mañana para una alumna nueva eso nomás"
       ],
       "esperado": {
         "preguntasCampos": {
@@ -6318,7 +6318,7 @@
       "id": "r2-r-12",
       "patron": "R",
       "turnos": [
-        "pon dos clases el miércoles a las cinco de cinco a siete de la tarde para una estudiante nueva y otra el sábado de diez a once de la mañana con un estudiante nuevo eso nomás"
+        "pon dos clases el miércoles a las cinco de cinco a siete de la tarde para una estudiante nueva y otra el sábado de la siguiente semana de diez a once de la mañana con un estudiante nuevo eso nomás"
       ],
       "esperado": {
         "preguntasCampos": {
@@ -6350,7 +6350,7 @@
       "id": "r2-r-13",
       "patron": "R",
       "turnos": [
-        "programemos dos clases una para el día miércoles a las seis de seis a ocho de la tarde para una alumna nueva y otra para el día sábado de diez a once de la mañana para un estudiante nuevo eso nomás"
+        "programemos dos clases una para el día miércoles a las seis de seis a ocho de la tarde para una alumna nueva y otra para el día sábado de la siguiente semana de diez a once de la mañana para un estudiante nuevo eso nomás"
       ],
       "esperado": {
         "preguntasCampos": {
@@ -6382,7 +6382,7 @@
       "id": "r2-r-14",
       "patron": "R",
       "turnos": [
-        "pon dos clases el miércoles a las dos de dos a cuatro de la tarde para un estudiante nuevo y otra el sábado de diez a once de la mañana con una alumna nueva eso nomás"
+        "pon dos clases el miércoles a las dos de dos a cuatro de la tarde para un estudiante nuevo y otra el sábado de la siguiente semana de diez a once de la mañana con una alumna nueva eso nomás"
       ],
       "esperado": {
         "preguntasCampos": {
@@ -6414,7 +6414,7 @@
       "id": "r2-r-15",
       "patron": "R",
       "turnos": [
-        "programemos dos clases una para el día miércoles a las tres de tres a cinco de la tarde para una alumna nueva y otra para el día sábado de diez a once de la mañana para un alumno nuevo eso nomás"
+        "programemos dos clases una para el día miércoles a las tres de tres a cinco de la tarde para una alumna nueva y otra para el día sábado de la siguiente semana de diez a once de la mañana para un alumno nuevo eso nomás"
       ],
       "esperado": {
         "preguntasCampos": {
@@ -6446,7 +6446,7 @@
       "id": "r2-r-16",
       "patron": "R",
       "turnos": [
-        "programemos dos clases una para el día lunes a las cinco de cinco a siete de la tarde para un alumno nuevo y otra para el día domingo de diez a once de la mañana para una alumna nueva y con eso terminamos"
+        "programemos dos clases una para el día lunes a las cinco de cinco a siete de la tarde para un alumno nuevo y otra para el día domingo de la siguiente semana de diez a once de la mañana para una alumna nueva y con eso terminamos"
       ],
       "esperado": {
         "preguntasCampos": {
@@ -6478,7 +6478,7 @@
       "id": "r2-r-17",
       "patron": "R",
       "turnos": [
-        "pon dos clases el lunes a las seis de seis a ocho de la tarde para una estudiante nueva y otra el domingo de diez a once de la mañana con un estudiante nuevo y con eso terminamos"
+        "pon dos clases el lunes a las seis de seis a ocho de la tarde para una estudiante nueva y otra el domingo de la siguiente semana de diez a once de la mañana con un estudiante nuevo y con eso terminamos"
       ],
       "esperado": {
         "preguntasCampos": {
@@ -6510,7 +6510,7 @@
       "id": "r2-r-18",
       "patron": "R",
       "turnos": [
-        "programemos dos clases una para el día lunes a las dos de dos a cuatro de la tarde para una alumna nueva y otra para el día domingo de diez a once de la mañana para un estudiante nuevo y con eso terminamos"
+        "programemos dos clases una para el día lunes a las dos de dos a cuatro de la tarde para una alumna nueva y otra para el día domingo de la siguiente semana de diez a once de la mañana para un estudiante nuevo y con eso terminamos"
       ],
       "esperado": {
         "preguntasCampos": {
@@ -6542,7 +6542,7 @@
       "id": "r2-r-19",
       "patron": "R",
       "turnos": [
-        "pon dos clases el lunes a las tres de tres a cinco de la tarde para un estudiante nuevo y otra el domingo de diez a once de la mañana con una alumna nueva y con eso terminamos"
+        "pon dos clases el lunes a las tres de tres a cinco de la tarde para un estudiante nuevo y otra el domingo de la siguiente semana de diez a once de la mañana con una alumna nueva y con eso terminamos"
       ],
       "esperado": {
         "preguntasCampos": {
@@ -6574,7 +6574,7 @@
       "id": "r2-r-20",
       "patron": "R",
       "turnos": [
-        "programemos dos clases una para el día lunes a las cuatro de cuatro a seis de la tarde para una alumna nueva y otra para el día domingo de diez a once de la mañana para un alumno nuevo y con eso terminamos"
+        "programemos dos clases una para el día lunes a las cuatro de cuatro a seis de la tarde para una alumna nueva y otra para el día domingo de la siguiente semana de diez a once de la mañana para un alumno nuevo y con eso terminamos"
       ],
       "esperado": {
         "preguntasCampos": {
@@ -6606,7 +6606,7 @@
       "id": "r2-r-21",
       "patron": "R",
       "turnos": [
-        "programemos dos clases una para el día jueves a las seis de seis a ocho de la tarde para un alumno nuevo y otra para el día sábado de diez a once de la mañana para una alumna nueva eso sería todo"
+        "programemos dos clases una para el día jueves a las seis de seis a ocho de la tarde para un alumno nuevo y otra para el día sábado de la siguiente semana de diez a once de la mañana para una alumna nueva eso sería todo"
       ],
       "esperado": {
         "preguntasCampos": {
@@ -6638,7 +6638,7 @@
       "id": "r2-r-22",
       "patron": "R",
       "turnos": [
-        "pon dos clases el jueves a las dos de dos a cuatro de la tarde para una estudiante nueva y otra el sábado de diez a once de la mañana con un estudiante nuevo eso sería todo"
+        "pon dos clases el jueves a las dos de dos a cuatro de la tarde para una estudiante nueva y otra el sábado de la siguiente semana de diez a once de la mañana con un estudiante nuevo eso sería todo"
       ],
       "esperado": {
         "preguntasCampos": {
@@ -6670,7 +6670,7 @@
       "id": "r2-r-23",
       "patron": "R",
       "turnos": [
-        "programemos dos clases una para el día jueves a las tres de tres a cinco de la tarde para una alumna nueva y otra para el día sábado de diez a once de la mañana para un estudiante nuevo eso sería todo"
+        "programemos dos clases una para el día jueves a las tres de tres a cinco de la tarde para una alumna nueva y otra para el día sábado de la siguiente semana de diez a once de la mañana para un estudiante nuevo eso sería todo"
       ],
       "esperado": {
         "preguntasCampos": {
@@ -6702,7 +6702,7 @@
       "id": "r2-r-24",
       "patron": "R",
       "turnos": [
-        "pon dos clases el jueves a las cuatro de cuatro a seis de la tarde para un estudiante nuevo y otra el sábado de diez a once de la mañana con una alumna nueva eso sería todo"
+        "pon dos clases el jueves a las cuatro de cuatro a seis de la tarde para un estudiante nuevo y otra el sábado de la siguiente semana de diez a once de la mañana con una alumna nueva eso sería todo"
       ],
       "esperado": {
         "preguntasCampos": {
@@ -6734,7 +6734,7 @@
       "id": "r2-r-25",
       "patron": "R",
       "turnos": [
-        "programemos dos clases una para el día jueves a las cinco de cinco a siete de la tarde para una alumna nueva y otra para el día sábado de diez a once de la mañana para un alumno nuevo eso sería todo"
+        "programemos dos clases una para el día jueves a las cinco de cinco a siete de la tarde para una alumna nueva y otra para el día sábado de la siguiente semana de diez a once de la mañana para un alumno nuevo eso sería todo"
       ],
       "esperado": {
         "preguntasCampos": {
@@ -8286,7 +8286,7 @@
       "id": "r2-v-01",
       "patron": "V",
       "turnos": [
-        "lunes de dos a tres de la tarde Ana Brezal miércoles de tres a cinco Eli Vardal y viernes de ocho a doce Lía Valnera y nada más"
+        "lunes de dos a tres de la tarde Ana Brezal miércoles de tres a cinco Eli Vardal y viernes de la siguiente semana de ocho a doce Lía Valnera y nada más"
       ],
       "esperado": {
         "filasParciales": [
@@ -8317,7 +8317,7 @@
       "id": "r2-v-02",
       "patron": "V",
       "turnos": [
-        "el lunes de tres a cuatro de la tarde Ivo Ladera miércoles de cuatro a seis Ada Olmedal y viernes de ocho a doce Ana Brezal y nada más"
+        "el lunes de tres a cuatro de la tarde Ivo Ladera miércoles de cuatro a seis Ada Olmedal y viernes de la siguiente semana de ocho a doce Ana Brezal y nada más"
       ],
       "esperado": {
         "filasParciales": [
@@ -8348,7 +8348,7 @@
       "id": "r2-v-03",
       "patron": "V",
       "turnos": [
-        "el lunes de cuatro a cinco de la tarde Mara Silvestre miércoles de cinco a siete Sara Retal y viernes de ocho a doce Ivo Ladera y nada más"
+        "el lunes de cuatro a cinco de la tarde Mara Silvestre miércoles de cinco a siete Sara Retal y viernes de la siguiente semana de ocho a doce Ivo Ladera y nada más"
       ],
       "esperado": {
         "filasParciales": [
@@ -8379,7 +8379,7 @@
       "id": "r2-v-04",
       "patron": "V",
       "turnos": [
-        "lunes de cinco a seis de la tarde Inés Verdela miércoles de seis a ocho Nora Silvar y viernes de ocho a doce Mara Silvestre y nada más"
+        "lunes de cinco a seis de la tarde Inés Verdela miércoles de seis a ocho Nora Silvar y viernes de la siguiente semana de ocho a doce Mara Silvestre y nada más"
       ],
       "esperado": {
         "filasParciales": [
@@ -8410,7 +8410,7 @@
       "id": "r2-v-05",
       "patron": "V",
       "turnos": [
-        "el lunes de seis a siete de la tarde Milo Fanal miércoles de dos a cuatro Teo Albor y viernes de ocho a doce Inés Verdela y nada más"
+        "el lunes de seis a siete de la tarde Milo Fanal miércoles de dos a cuatro Teo Albor y viernes de la siguiente semana de ocho a doce Inés Verdela y nada más"
       ],
       "esperado": {
         "filasParciales": [
@@ -8441,7 +8441,7 @@
       "id": "r2-v-06",
       "patron": "V",
       "turnos": [
-        "martes de tres a cuatro de la tarde Noé Astera jueves de cinco a siete Nora Silvar y sábado de ocho a doce Mara Silvestre nada más por ahora"
+        "martes de tres a cuatro de la tarde Noé Astera jueves de cinco a siete Nora Silvar y sábado de la siguiente semana de ocho a doce Mara Silvestre nada más por ahora"
       ],
       "esperado": {
         "filasParciales": [
@@ -8472,7 +8472,7 @@
       "id": "r2-v-07",
       "patron": "V",
       "turnos": [
-        "el martes de cuatro a cinco de la tarde Eva Brisal jueves de seis a ocho Teo Albor y sábado de ocho a doce Inés Verdela nada más por ahora"
+        "el martes de cuatro a cinco de la tarde Eva Brisal jueves de seis a ocho Teo Albor y sábado de la siguiente semana de ocho a doce Inés Verdela nada más por ahora"
       ],
       "esperado": {
         "filasParciales": [
@@ -8503,7 +8503,7 @@
       "id": "r2-v-08",
       "patron": "V",
       "turnos": [
-        "el martes de cinco a seis de la tarde Luz Serrano jueves de dos a cuatro Lía Valnera y sábado de ocho a doce Milo Fanal nada más por ahora"
+        "el martes de cinco a seis de la tarde Luz Serrano jueves de dos a cuatro Lía Valnera y sábado de la siguiente semana de ocho a doce Milo Fanal nada más por ahora"
       ],
       "esperado": {
         "filasParciales": [
@@ -8534,7 +8534,7 @@
       "id": "r2-v-09",
       "patron": "V",
       "turnos": [
-        "martes de seis a siete de la tarde Beto Linar jueves de tres a cinco Ana Brezal y sábado de ocho a doce Noé Astera nada más por ahora"
+        "martes de seis a siete de la tarde Beto Linar jueves de tres a cinco Ana Brezal y sábado de la siguiente semana de ocho a doce Noé Astera nada más por ahora"
       ],
       "esperado": {
         "filasParciales": [
@@ -8565,7 +8565,7 @@
       "id": "r2-v-10",
       "patron": "V",
       "turnos": [
-        "el martes de dos a tres de la tarde Eli Vardal jueves de cuatro a seis Ivo Ladera y sábado de ocho a doce Eva Brisal nada más por ahora"
+        "el martes de dos a tres de la tarde Eli Vardal jueves de cuatro a seis Ivo Ladera y sábado de la siguiente semana de ocho a doce Eva Brisal nada más por ahora"
       ],
       "esperado": {
         "filasParciales": [
@@ -8751,7 +8751,7 @@
       "id": "r2-v-16",
       "patron": "V",
       "turnos": [
-        "martes de cinco a seis de la tarde Ana Brezal miércoles de cuatro a seis Inés Verdela y domingo de ocho a doce Beto Linar y con eso terminamos"
+        "martes de cinco a seis de la tarde Ana Brezal miércoles de cuatro a seis Inés Verdela y domingo de la siguiente semana de ocho a doce Beto Linar y con eso terminamos"
       ],
       "esperado": {
         "filasParciales": [
@@ -8782,7 +8782,7 @@
       "id": "r2-v-17",
       "patron": "V",
       "turnos": [
-        "el martes de seis a siete de la tarde Ivo Ladera miércoles de cinco a siete Milo Fanal y domingo de ocho a doce Eli Vardal y con eso terminamos"
+        "el martes de seis a siete de la tarde Ivo Ladera miércoles de cinco a siete Milo Fanal y domingo de la siguiente semana de ocho a doce Eli Vardal y con eso terminamos"
       ],
       "esperado": {
         "filasParciales": [
@@ -8813,7 +8813,7 @@
       "id": "r2-v-18",
       "patron": "V",
       "turnos": [
-        "el martes de dos a tres de la tarde Mara Silvestre miércoles de seis a ocho Noé Astera y domingo de ocho a doce Ada Olmedal y con eso terminamos"
+        "el martes de dos a tres de la tarde Mara Silvestre miércoles de seis a ocho Noé Astera y domingo de la siguiente semana de ocho a doce Ada Olmedal y con eso terminamos"
       ],
       "esperado": {
         "filasParciales": [
@@ -8844,7 +8844,7 @@
       "id": "r2-v-19",
       "patron": "V",
       "turnos": [
-        "martes de tres a cuatro de la tarde Inés Verdela miércoles de dos a cuatro Eva Brisal y domingo de ocho a doce Sara Retal y con eso terminamos"
+        "martes de tres a cuatro de la tarde Inés Verdela miércoles de dos a cuatro Eva Brisal y domingo de la siguiente semana de ocho a doce Sara Retal y con eso terminamos"
       ],
       "esperado": {
         "filasParciales": [
@@ -8875,7 +8875,7 @@
       "id": "r2-v-20",
       "patron": "V",
       "turnos": [
-        "el martes de cuatro a cinco de la tarde Milo Fanal miércoles de tres a cinco Luz Serrano y domingo de ocho a doce Nora Silvar y con eso terminamos"
+        "el martes de cuatro a cinco de la tarde Milo Fanal miércoles de tres a cinco Luz Serrano y domingo de la siguiente semana de ocho a doce Nora Silvar y con eso terminamos"
       ],
       "esperado": {
         "filasParciales": [
@@ -8906,7 +8906,7 @@
       "id": "r2-v-21",
       "patron": "V",
       "turnos": [
-        "lunes de seis a siete de la tarde Noé Astera jueves de dos a cuatro Eva Brisal y viernes de ocho a doce Sara Retal eso sería todo"
+        "lunes de seis a siete de la tarde Noé Astera jueves de dos a cuatro Eva Brisal y viernes de la siguiente semana de ocho a doce Sara Retal eso sería todo"
       ],
       "esperado": {
         "filasParciales": [
@@ -8937,7 +8937,7 @@
       "id": "r2-v-22",
       "patron": "V",
       "turnos": [
-        "el lunes de dos a tres de la tarde Eva Brisal jueves de tres a cinco Luz Serrano y viernes de ocho a doce Nora Silvar eso sería todo"
+        "el lunes de dos a tres de la tarde Eva Brisal jueves de tres a cinco Luz Serrano y viernes de la siguiente semana de ocho a doce Nora Silvar eso sería todo"
       ],
       "esperado": {
         "filasParciales": [
@@ -8968,7 +8968,7 @@
       "id": "r2-v-23",
       "patron": "V",
       "turnos": [
-        "el lunes de tres a cuatro de la tarde Luz Serrano jueves de cuatro a seis Beto Linar y viernes de ocho a doce Teo Albor eso sería todo"
+        "el lunes de tres a cuatro de la tarde Luz Serrano jueves de cuatro a seis Beto Linar y viernes de la siguiente semana de ocho a doce Teo Albor eso sería todo"
       ],
       "esperado": {
         "filasParciales": [
@@ -8999,7 +8999,7 @@
       "id": "r2-v-24",
       "patron": "V",
       "turnos": [
-        "lunes de cuatro a cinco de la tarde Beto Linar jueves de cinco a siete Eli Vardal y viernes de ocho a doce Lía Valnera eso sería todo"
+        "lunes de cuatro a cinco de la tarde Beto Linar jueves de cinco a siete Eli Vardal y viernes de la siguiente semana de ocho a doce Lía Valnera eso sería todo"
       ],
       "esperado": {
         "filasParciales": [
@@ -9030,7 +9030,7 @@
       "id": "r2-v-25",
       "patron": "V",
       "turnos": [
-        "el lunes de cinco a seis de la tarde Eli Vardal jueves de seis a ocho Ada Olmedal y viernes de ocho a doce Ana Brezal eso sería todo"
+        "el lunes de cinco a seis de la tarde Eli Vardal jueves de seis a ocho Ada Olmedal y viernes de la siguiente semana de ocho a doce Ana Brezal eso sería todo"
       ],
       "esperado": {
         "filasParciales": [

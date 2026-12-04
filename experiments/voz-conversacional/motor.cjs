@@ -71,7 +71,8 @@
     let respuesta=r.respuestaOrientativa;
     if(r.intencion==='confirmar'&&!completo)respuesta='No puedo confirmar la simulación todavía.';
     if(confirmado)respuesta='Simulación confirmada. No se escribió ningún dato.';
-    if(d.conflictos.length||d.avisos.length)respuesta+='\n'+[...d.conflictos,...d.avisos].join('\n');
+    const avisos=[...new Set([...(r.avisos||[]),...d.conflictos,...d.avisos])];
+    if(avisos.length)respuesta+='\n'+avisos.join('\n');
     if(completo&&!confirmado)respuesta+='\nLa propuesta está verificada. Puedes confirmar la simulación.';
     const candidatoFila=r.clases.find(x=>!x.alumnoId&&x.candidatos.length);
     return {...c,catalogoHuella:firma,lenguaje:r.estado,clases:r.clases,pendientes:r.pendientes,

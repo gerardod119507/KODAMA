@@ -237,3 +237,47 @@ test('una orden elíptica con fecha y duración pregunta por la hora de inicio',
   assert.deepEqual(ver(s), [['prueba-1', '2026-12-14', '14:30', '15:00']]);
   assert.equal(s.listoParaValidar, true);
 });
+
+test('la composición fusiona el mismo inicio sin perder el ID al agregarlo otra vez', async () => {
+  const lenguaje = crear();
+  const inicial = await publicarTurno(lenguaje, 'Agenda a Iván Doria mañana de 15:00 a 16:00');
+  const repetida = await publicarTurno(lenguaje, 'Agrega otra mañana de 15:00 a 16:00', inicial);
+  assert.deepEqual(ver(repetida), ver(inicial));
+  assert.deepEqual(repetida.estado.ids, inicial.estado.ids);
+  assert.equal(repetida.listoParaValidar, true);
+  const conflicto = await publicarTurno(lenguaje, 'Agrega otra mañana de 15:00 a 17:00', repetida);
+  assert.equal(conflicto.clases.length, 1);
+  assert.equal(conflicto.clases[0].fin, null);
+  assert.match(conflicto.pendientes[0].motivo, /dos horas de fin/);
+  assert.equal(conflicto.listoParaValidar, false);
+});
+
+test('las filas sin alumno se fusionan solo cuando coinciden fecha e inicio conocidos', async () => {
+  const lenguaje = crear();
+  const r = await publicarTurno(lenguaje, 'Una clase para un alumno nuevo mañana de 15:00 a 16:00');
+  const s = await publicarTurno(lenguaje, 'Agrega otra mañana de 15:00 a 16:00 para un estudiante nuevo', r);
+  assert.deepEqual(ver(s), [[null, '2026-12-11', '15:00', '16:00']]);
+  assert.deepEqual(s.estado.ids, r.estado.ids);
+  assert.equal(s.pendientes[0].campo, 'alumnoId');
+});
+
+test('si la asociación omite una fecha reconocida queda una pregunta aun al confirmar', async () => {
+  const lenguaje = crear();
+  const r = await publicarTurno(lenguaje, 'Agenda dos clases para Iván Doria mañana el sábado y el lunes a las 15:00 por una hora');
+  assert.equal(r.listoParaValidar, false);
+  assert.ok(r.pendientes.some(p => p.campo === 'cobertura_temporal' && p.motivo.includes('2026-12-14')));
+  const s = await publicarTurno(lenguaje, 'Confirma la simulación', r);
+  assert.equal(s.listoParaValidar, false);
+  assert.deepEqual(s.pendientes, r.pendientes);
+});
+
+test('solo una confirmación grupal explícita exceptúa esa hora de la fusión', async () => {
+  const lenguaje = crear();
+  const r = await publicarTurno(lenguaje, 'Agenda a Iván Doria y Celia Galván mañana de 15:00 a 16:00');
+  assert.equal(r.pendientes[0].campo, 'grupo');
+  const s = await publicarTurno(lenguaje, 'Sí es una clase grupal', r);
+  assert.equal(s.intencion, 'aclarar');
+  const t = await publicarTurno(lenguaje, 'Agrega otra con Iván Doria mañana de 15:00 a 16:00', s);
+  assert.equal(t.clases.length, 3);
+  assert.equal(t.listoParaValidar, false);
+});
