@@ -125,8 +125,7 @@ function salida(intencion, borrador, referencia, respuesta, extra = [], bloquea 
   };
 }
 
-function prepararTiempos(texto, contexto, reglaPrevia = null) {
-  const tiempos = temporal.extraerTiempos(texto, contexto);
+function prepararTiempos(tiempos, contexto, reglaPrevia = null) {
   const rec = tiempos.find(t => t.tipo === 'recurrencia');
   if (rec && reglaPrevia) {
     rec.regla = reglaPrevia;
@@ -159,9 +158,16 @@ function integrar(nuevas, pendientes, secuencia) {
   };
 }
 
-function preparar(texto, catalogo, contexto, previo, reglaPrevia = null) {
-  const tiempos = prepararTiempos(texto, contexto, reglaPrevia);
-  const menciones = buscarAlumnos(texto, catalogo);
+function extraer(texto, catalogo, contexto) {
+  return {
+    tiempos: temporal.extraerTiempos(texto, contexto),
+    menciones: buscarAlumnos(texto, catalogo),
+  };
+}
+
+function preparar(texto, catalogo, contexto, previo, reglaPrevia = null, evidencia = extraer(texto, catalogo, contexto)) {
+  const tiempos = prepararTiempos(evidencia.tiempos, contexto, reglaPrevia);
+  const {menciones} = evidencia;
   const cantidades = cantidadesMencionadas(texto);
   const cantidad = detectarCantidad(texto);
   const {clases, pendientes} = asociar({menciones, tiempos, cantidad, previo: {texto, clase: previo?.clase || null}});
@@ -235,7 +241,7 @@ function corregirHorario(c, horario, duracion, periodo, conservarPeriodo) {
   return cambio;
 }
 
-function modificar(texto, b, catalogo, contexto, intencion, referencia) {
+function modificar(texto, b, catalogo, contexto, intencion, referencia, evidencia) {
   const frase = normal(texto);
   const pendiente = revisar(b, referencia)[0];
   if (pendiente?.campo === 'recurrencia' && b.regla && intencion === 'aclarar') {
@@ -255,8 +261,8 @@ function modificar(texto, b, catalogo, contexto, intencion, referencia) {
     const lista = preguntaDeLista(texto, b, catalogo, contexto);
     if (lista) return lista;
   }
-  const tiempos = temporal.extraerTiempos(texto, contexto);
-  const menciones = buscarAlumnos(texto, catalogo).filter(m => !m.colectivo);
+  const {tiempos} = evidencia;
+  const menciones = evidencia.menciones.filter(m => !m.colectivo);
   const fecha = tiempos.find(t => t.tipo === 'fecha');
   const horario = tiempos.find(t => t.tipo === 'hora' || t.tipo === 'rango');
   const duracion = tiempos.find(t => t.tipo === 'duracion');
@@ -341,7 +347,14 @@ function crearLenguaje({catalogo} = {}) {
       return responder('limite', previo, 'Divide la instrucción en partes de hasta 12.000 caracteres.', [], true);
     }
     const contexto = {ahora, zona: ZONA};
-    const pred = await clasificar(texto, {hayBorrador: Boolean(previo)});
+    const evidencia = extraer(texto, activos, contexto);
+    const {menciones, tiempos} = evidencia;
+    const pred = await clasificar(texto, {
+      hayBorrador: Boolean(previo),
+      tieneAlumno: menciones.some(m => !m.colectivo && (m.exacto || m.candidatos[0]?.puntaje >= 0.3)),
+      tieneHorario: tiempos.some(t => t.tipo === 'fecha' || t.tipo === 'recurrencia') &&
+        tiempos.some(t => t.tipo === 'hora' || t.tipo === 'rango'),
+    });
     const frase = normal(texto);
     const intencion = pred.intencion;
     if (intencion === 'cancelar') return responder(intencion, null, 'Se descartó el borrador.');
@@ -356,9 +369,9 @@ function crearLenguaje({catalogo} = {}) {
       const motivo = '¿Cuál de esas opciones quieres usar?';
       return responder('alternativa', previo, motivo, [pregunta('asociacion', null, motivo)], true);
     }
-    if (intencion === 'agendar') return responder(intencion, preparar(texto, activos, contexto, previo));
+    if (intencion === 'agendar') return responder(intencion, preparar(texto, activos, contexto, previo, null, evidencia));
     if (intencion === 'agregar' && previo) {
-      const nuevas = preparar(texto, activos, contexto, {...previo, clase: previo.filas.at(-1)});
+      const nuevas = preparar(texto, activos, contexto, {...previo, clase: previo.filas.at(-1)}, null, evidencia);
       const b = {...previo, filas: [...previo.filas, ...nuevas.filas], secuencia: nuevas.secuencia};
       b.estructura = [...previo.estructura, ...nuevas.estructura]
         .filter(p => p.campo !== 'cantidad' || b.cantidad !== b.filas.length);
@@ -368,11 +381,11 @@ function crearLenguaje({catalogo} = {}) {
       return responder(intencion, b);
     }
     const nombraAlumno = previo && intencion === 'desconocida' && pred.confianza < 1 &&
-      buscarAlumnos(texto, activos).some(m => m.exacto && /^[\s,.¡!¿?]*$/.test(texto.replace(m.texto, '')));
+      menciones.some(m => m.exacto && /^[\s,.¡!¿?]*$/.test(texto.replace(m.texto, '')));
     const eligeSemana = intencion === 'desconocida' && /^el de la (?:pr[oó]xima|siguiente) semana[.!?]*$/.test(frase);
     if (previo && (nombraAlumno || eligeSemana || ['corregir', 'retirar', 'aclarar'].includes(intencion))) {
       const accion = intencion === 'desconocida' ? 'aclarar' : intencion;
-      const cambio = modificar(texto, copia(previo), activos, contexto, accion, referencia);
+      const cambio = modificar(texto, copia(previo), activos, contexto, accion, referencia, evidencia);
       if (cambio) return responder(accion, cambio.filas.length || cambio.estructura.length ? cambio : null);
       if (intencion === 'retirar' || intencion === 'corregir') {
         return responder(accion, previo, undefined, [pregunta('asociacion', null, '¿Cuál de las clases quieres ' + (accion === 'retirar' ? 'retirar' : 'corregir') + '?')], true);
