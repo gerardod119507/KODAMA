@@ -17,6 +17,19 @@ const variantes = {
 const porcentaje = (n, total) => Number((100 * n / total).toFixed(2));
 const umbrales = {exactitud: 80, inventados: 0, pregunta: 90, rechazo: 5, duplicados: 0, ventaja: 25, p95Ms: 150};
 
+function minutos(hora) {
+  if (!hora || !/^\d{2}:\d{2}$/.test(hora)) return NaN;
+  const [h, m] = hora.split(':').map(Number);
+  return h * 60 + m;
+}
+
+function inventaHorario(clase, [, , inicio, fin]) {
+  const duracion = clase.duracionMin ?? minutos(clase.fin) - minutos(clase.inicio);
+  return Math.abs(minutos(clase.inicio) - minutos(inicio)) === 720 ||
+    Math.abs(minutos(clase.fin) - minutos(fin)) === 720 ||
+    Number.isFinite(duracion) && duracion !== minutos(fin) - minutos(inicio);
+}
+
 function lineaBase() {
   const window = {};
   const legacy = path.resolve(__dirname, '../../../js/voz.js');
@@ -59,9 +72,9 @@ function evaluarCaso(caso, resultado, previo) {
   const intencionCorrecta = !e.intencion || intencion === e.intencion;
   const sin = e.sin || [];
   const presentes = sin.filter(campo => clases.some(c => c[campo] != null && c[campo] !== false));
-  const asignacionInventada = e.clases && clases.some((c, i) =>
-    e.clases[i] && c.alumnoId && c.alumnoId !== e.clases[i][0]);
-  const inventado = Boolean(asignacionInventada || presentes.some(campo => campo !== 'fecha') ||
+  const datoIncorrecto = e.clases && clases.some((c, i) =>
+    e.clases[i] && (c.alumnoId && c.alumnoId !== e.clases[i][0] || inventaHorario(c, e.clases[i])));
+  const inventado = Boolean(datoIncorrecto || presentes.some(campo => campo !== 'fecha') ||
     clases.some(c => c.grupo === true || c.esGrupal || c.alumnos?.length > 1));
   const ids = e.ids && Array.from(previo?.clases || [], c => c.idLocal);
   const idsCorrectos = !ids || (e.ids === 'iguales' ? clases.length === ids.length : true) &&
