@@ -13,7 +13,7 @@ const catalogo = [
 ];
 const ahora = new Date('2026-12-10T14:00:00Z');
 const entrada = texto => ({texto, origen: 'texto', ahora, zonaHoraria: ZONA});
-const crear = () => crearLenguaje({catalogo, opciones: {nlp: false}});
+const crear = () => crearLenguaje({catalogo});
 const publicarTurno = async (lenguaje, texto, turno = null) => lenguaje.interpretar(entrada(texto), turno?.estado);
 const ver = r => r.clases.map(({alumnoId, fecha, inicio, fin}) => [alumnoId, fecha, inicio, fin]);
 
@@ -122,4 +122,17 @@ test('el día de hoy se distingue de su próxima ocurrencia por una respuesta ex
   assert.equal(r.intencion, 'aclarar');
   assert.equal(r.clases[0].fecha, '2026-12-17');
   assert.equal(r.clases[0].idLocal, inicial.clases[0].idLocal);
+});
+
+
+test('un borrador de la versión anterior o incompleto permite preparar otro turno', async () => {
+  const lenguaje = crear();
+  for (const estado of [
+    {version: 1, borrador: {clases: []}},
+    {version: 1, borrador: {filas: []}},
+  ]) {
+    const r = await lenguaje.interpretar(entrada('Iván Doria tiene clase mañana de 16:00 a 17:00'), estado);
+    assert.equal(r.listoParaValidar, true);
+    assert.deepEqual(r.estado.ids, ['clase-1']);
+  }
 });

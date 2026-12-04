@@ -9,7 +9,11 @@ limpiar() {
     if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; fi
   done
   wait 2>/dev/null || true
-  rm -rf "$salida"
+  # El proceso principal puede salir antes de que cierre su perfil un hijo.
+  for intento in {1..5}; do
+    if rm -rf "$salida" 2>/dev/null; then return; fi
+    sleep 0.1
+  done
 }
 trap limpiar EXIT
 # El registro de prueba solo existe en este documento temporal.
