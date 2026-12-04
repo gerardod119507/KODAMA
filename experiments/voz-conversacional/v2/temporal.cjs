@@ -160,22 +160,25 @@ function extraerFechas(texto, ref) {
     const propuesta = {...fechaEntidad(m.index, m.index + m[0].length, valor, ref.hoy), ...detalle};
     if (!fechas.some(f => solapa(f, propuesta))) fechas.push(propuesta);
   };
-  for (const m of texto.matchAll(/\b(\d{4})-(\d\d)-(\d\d)\b/g)) reservar(m, iso(m[1], m[2], m[3]), {calendario: true});
+  for (const m of texto.matchAll(/\b(\d{4})-(\d\d)-(\d\d)\b/g)) {
+    reservar(m, iso(m[1], m[2], m[3]), {calendario: true, anioDicho: true});
+  }
   for (const m of texto.matchAll(/\b(\d{1,2})([/.-])(\d{1,2})(?:\2(\d{4}|\d{2}))?\b/g)) {
     // Una fracción con punto o guion requiere año. Evita tratar horas o rangos
     // dictados con puntuación como fechas numéricas.
     if (m[2] !== '/' && !m[4]) continue;
     const anio = m[4]?.length === 2 ? 2000 + Number(m[4]) : m[4] || ref.hoy.slice(0, 4);
-    reservar(m, iso(anio, m[3], m[1]), {calendario: true});
+    reservar(m, iso(anio, m[3], m[1]), {calendario: true, anioDicho: Boolean(m[4])});
   }
   const fechaConAnioAntes = new RegExp('\\b(?:(?:el\\s+)?ano\\s+)?(\\d{4})\\s+(?:el\\s+)?(?:dia\\s+)?(' +
     DIA_DEL_MES + ')\\s+de\\s+(' + PATRON_MES + ')\\b', 'g');
   for (const m of texto.matchAll(fechaConAnioAntes)) {
-    reservar(m, iso(m[1], MESES.indexOf(m[3]) + 1, numeroDeDia(m[2])), {calendario: true});
+    reservar(m, iso(m[1], MESES.indexOf(m[3]) + 1, numeroDeDia(m[2])), {calendario: true, anioDicho: true});
   }
   const fechaEnPalabras = new RegExp('\\b(' + DIA_DEL_MES + ')\\s+de\\s+(' + PATRON_MES + ')' + ANIO_DESPUES + '\\b', 'g');
   for (const m of texto.matchAll(fechaEnPalabras)) {
-    reservar(m, iso(m[3] || ref.hoy.slice(0, 4), MESES.indexOf(m[2]) + 1, numeroDeDia(m[1])), {calendario: true});
+    reservar(m, iso(m[3] || ref.hoy.slice(0, 4), MESES.indexOf(m[2]) + 1, numeroDeDia(m[1])),
+      {calendario: true, anioDicho: Boolean(m[3])});
   }
   reservarFestivos(texto, ref, reservar);
   const relativos = {
@@ -463,6 +466,133 @@ function limitesDeMes(texto, hoy, finLista) {
   return {desde, hasta: inicio.toISOString().slice(0, 10), marca: duranteMes};
 }
 
+function aniosSueltos(texto, fechas) {
+  const mencion = /\b(?:(?:el\s+)?ano\s+|(?:en|para)\s+(?:el\s+)?)(\d{4})\b(?![-/:])/g;
+  return [...texto.matchAll(mencion)].filter(m =>
+    !fechas.some(f => solapa(f, {posicion: [m.index, m.index + m[0].length]})))
+    .map(m => ({tipo: 'anio', anio: Number(m[1]), posicion: [m.index, m.index + m[0].length]}));
+}
+
+function periodosDeMes(texto, ref, fechas, anios) {
+  const patron = new RegExp('\\b(' + PATRON_MES + ')' + ANIO_DESPUES + '\\b', 'g');
+  const cabecera = /\b(?:(?:por|durante|para|en|todo|de|del)\s+(?:(?:el|los)\s+)?(?:(?:mes|meses)\s+de\s+)?|(?:mes|meses)\s+de\s+)\s*$/;
+  const enlace = /^\s*(?:,|\by\b|\be\b|\bo\b)\s*(?:tambien\s+)?(?:(?:en|de|del)\s+)?$/;
+  const meses = [];
+  let conflicto = anios.length > 1;
+  for (const m of texto.matchAll(patron)) {
+    const posicion = [m.index, m.index + m[0].length];
+    if (fechas.some(t => solapa(t, {posicion}))) continue;
+    const anterior = meses.at(-1);
+    const conector = anterior ? texto.slice(anterior.posicion[1], m.index) : '';
+    const enLista = anterior && enlace.test(conector);
+    const antes = texto.slice(0, m.index);
+    if (!enLista && !cabecera.test(antes)) continue;
+    const mes = MESES.indexOf(m[1]) + 1;
+    const esResto = /\b(?:queda|resta|resto)\s+de\s*$/.test(antes);
+    const referenciaAnio = m[2] || (anios.length === 1 ? anios[0].anio : null) || (esResto ? ref.hoy.slice(0, 4) : null);
+    const fechaBase = enLista ? anterior.desde : ref.hoy;
+    const primerDia = inicioDeMes(m[1], referenciaAnio, fechaBase);
+    const desde = primerDia.toISOString().slice(0, 10);
+    primerDia.setUTCMonth(mes, 0);
+    const hasta = primerDia.toISOString().slice(0, 10);
+    if (anterior && !enLista || /\bo\b/.test(conector)) conflicto = true;
+    meses.push({tipo: 'mes', mes: desde.slice(0, 7), desde, hasta, posicion});
+  }
+  return {meses, conflicto};
+}
+
+function rangoCalendario(texto, fechas, hoy) {
+  const tipo = 'rango';
+  const crear = (posicion, desde, hasta, usadas) => ({tipo, desde, hasta, posicion, usadas});
+  const mismoMes = new RegExp('\\b(?:del|desde(?:\\s+el)?)\\s+(?:dia\\s+)?(' + DIA_DEL_MES + ')\\s+' +
+    '(?:al|a(?:\\s+el)?|hasta(?:\\s+el)?)\\s+(?:dia\\s+)?(' + DIA_DEL_MES + ')\\s+de\\s+(' + PATRON_MES + ')' +
+    ANIO_DESPUES + '\\b').exec(texto);
+  if (mismoMes) {
+    const posicion = [mismoMes.index, mismoMes.index + mismoMes[0].length];
+    const mes = MESES.indexOf(mismoMes[3]) + 1;
+    const anio = mismoMes[4] || hoy.slice(0, 4);
+    return crear(posicion, iso(anio, mes, numeroDeDia(mismoMes[1])), iso(anio, mes, numeroDeDia(mismoMes[2])),
+      fechas.filter(f => solapa(f, {posicion})));
+  }
+  const dias = fechas.filter(f => f.calendario || f.festivo || f.fecha && f.dia === undefined);
+  for (let i = 1; i < dias.length; i++) {
+    const [a, b] = dias.slice(i - 1, i + 1);
+    const entrada = /\b(?:del?|desde(?:\s+el)?)\s+(?:dia\s+)?$/.exec(texto.slice(0, a.posicion[0]));
+    if (!entrada || !/^\s+(?:al|a(?:\s+el)?|hasta(?:\s+el)?)\s+(?:dia\s+)?$/.test(texto.slice(a.posicion[1], b.posicion[0]))) continue;
+    let hasta = b.fecha;
+    if (a.fecha && hasta && hasta < a.fecha && !b.anioDicho && b.calendario && hasta.slice(5, 7) < a.fecha.slice(5, 7)) {
+      hasta = String(Number(a.fecha.slice(0, 4)) + 1) + hasta.slice(4);
+    }
+    return crear([entrada.index, b.posicion[1]], a.fecha, hasta, [a, b]);
+  }
+  return null;
+}
+
+function agruparDiasYHoras(dias, horarios) {
+  if (horarios.length <= 1) return [{dias, horario: horarios[0]}];
+  const grupos = [];
+  let acumulados = [];
+  for (const [i, dia] of dias.entries()) {
+    acumulados.push(dia);
+    const limite = dias[i + 1]?.posicion[0] ?? Infinity;
+    const horas = horarios.filter(h => h.posicion[0] > dia.posicion[0] && h.posicion[0] < limite);
+    if (!horas.length) continue;
+    if (horas.length > 1 && acumulados.length > 1) return null;
+    for (const horario of horas) grupos.push({dias: acumulados, horario});
+    acumulados = [];
+  }
+  return acumulados.length || grupos.length !== horarios.length ? null : grupos;
+}
+
+function recurrenciasDeCalendario(texto, ref, fechas, horarios) {
+  const anios = aniosSueltos(texto, fechas);
+  const rango = rangoCalendario(texto, fechas, ref.hoy);
+  const {meses, conflicto} = periodosDeMes(texto, ref, fechas, anios);
+  if (!rango && !meses.length) {
+    if (!anios.length) return null;
+    return {fechas: [...fechas, ...anios.map(a => entidad('fecha', ...a.posicion, {
+      cobertura: [a], problema: '¿En qué día y mes del ' + a.anio + ' será la clase?',
+    }))], recurrencias: []};
+  }
+  const dias = fechas.filter(f => f.dia !== undefined).sort((a, b) => a.posicion[0] - b.posicion[0]);
+  const {usadas, ...rangoCobertura} = rango || {};
+  const cobertura = rango ? [rangoCobertura, ...meses, ...anios] : [...meses, ...anios];
+  const [inicio, fin] = [Math.min(...cobertura.map(t => t.posicion[0])), Math.max(...cobertura.map(t => t.posicion[1]))];
+  const fechasRestantes = fechas.filter(f => !usadas?.includes(f) && !dias.includes(f));
+  if (!dias.length) {
+    if (rango) return {fechas: fechasRestantes, recurrencias: [entidad('recurrencia', inicio, fin, {
+      cobertura, pendiente: 'fin_recurrencia', problema: '¿Qué días se repiten las clases en ese rango?',
+    })]};
+    return {fechas: [...fechasRestantes, entidad('fecha', inicio, fin, {
+      cobertura, problema: '¿En qué día de ese mes será la clase?',
+    })], recurrencias: []};
+  }
+  const periodos = (rango ? [rango] : meses).map(p => ({desde: p.desde < ref.hoy ? ref.hoy : p.desde, hasta: p.hasta}))
+    .filter(p => validDate(p.desde) && validDate(p.hasta) && p.desde <= p.hasta)
+    .sort((a, b) => a.desde.localeCompare(b.desde));
+  const aviso = rango?.desde && rango.desde < ref.hoy
+    ? 'El rango comenzaba el ' + rango.desde + '. La propuesta empieza hoy, ' + ref.hoy + '.' : null;
+  const grupos = agruparDiasYHoras(dias, horarios);
+  const motivo = !grupos ? '¿Qué horario corresponde a cada día de la serie?' :
+    conflicto || rango && meses.length ? '¿Cuál es el período en el que quieres repetir las clases?' :
+    !periodos.length ? '¿En qué fechas futuras quieres repetir las clases?' : null;
+  const alternativas = grupos || [{dias}];
+  const recurrencias = alternativas.map((grupo, i) => {
+    const desde = grupo.dias[0].posicion[0];
+    const finDias = grupo.dias.at(-1).posicion[1];
+    const hasta = Math.max(finDias, grupo.horario?.posicion[1] ?? finDias);
+    const regla = periodos.length ? JSON.stringify({desde: periodos[0].desde,
+      dias: grupo.dias.map(t => t.dia), semanas: null, hasta: null, periodos}) : null;
+    return entidad('recurrencia', desde, hasta, {
+      regla, cobertura, ...(aviso ? {aviso} : {}),
+      clausula: [i === 0 ? 0 : desde, alternativas[i + 1]?.dias[0].posicion[0] ?? texto.length],
+      ...(grupo.horario ? {posicionHorario: grupo.horario.posicion} : {}),
+      ...(motivo ? {pendiente: 'fin_recurrencia', problema: motivo} : {}),
+    });
+  });
+  return {fechas: fechasRestantes, recurrencias};
+}
+
 function agregarRecurrencia(texto, ref, fechas) {
   const marca = new RegExp('\\b(?:cada(?:\\s+dia)?|(?:todos\\s+)?los(?:\\s+dias)?)\\s+(?=' + PATRON_DIA + '\\b)').exec(texto);
   const repeticion = /\b(?:y\s+(?:asi|lo mismo)|de la misma manera|esta semana(?:\s*,?\s*y)?\s+la[s]?\s+(?:siguiente[s]?|subsiguiente[s]?))\b/.exec(texto);
@@ -533,19 +663,31 @@ function rangosDeDias(texto, fechas) {
   return salida;
 }
 
-function recurrenciasYFechas(texto, ref, fechas) {
+function moverTiempo(t, convertir) {
+  const mover = campo => t[campo]?.map(convertir);
+  return {...t, posicion: mover('posicion'),
+    ...(t.clausula ? {clausula: mover('clausula')} : {}),
+    ...(t.posicionHorario ? {posicionHorario: mover('posicionHorario')} : {}),
+    ...(t.cobertura ? {cobertura: t.cobertura.map(e => ({...e, posicion: e.posicion.map(convertir)}))} : {}),
+  };
+}
+
+function recurrenciasYFechas(texto, ref, fechas, horas) {
   const cortes = [0, ...[...texto.matchAll(/\b(?:luego|despues|finalmente|a continuacion|por ultimo|y\s+otr[oa])\b/g)].map(m => m.index), texto.length];
   const resultado = [];
   for (let i = 1; i < cortes.length; i++) {
     const desde = cortes[i - 1];
     const hasta = cortes[i];
     const segmento = texto.slice(desde, hasta);
-    const mover = (t, offset) => ({...t, posicion: t.posicion.map(pos => pos + offset)});
-    const propias = fechas.filter(f => f.posicion[0] >= desde && f.posicion[0] < hasta).map(t => mover(t, -desde));
-    const repeticion = agregarRecurrencia(segmento, ref, propias);
+    const propias = lista => lista.filter(f => f.posicion[0] >= desde && f.posicion[0] < hasta)
+      .map(t => moverTiempo(t, p => p - desde));
+    const dias = propias(fechas);
+    const calendario = recurrenciasDeCalendario(segmento, ref, dias, propias(horas));
+    const repeticion = calendario || agregarRecurrencia(segmento, ref, dias);
     const entidades = rangosDeDias(segmento, repeticion.fechas);
-    if (repeticion.recurrencia) entidades.push({...repeticion.recurrencia, clausula: [desde, hasta]});
-    resultado.push(...entidades.map(t => mover(t, desde)));
+    if (repeticion.recurrencia) entidades.push({...repeticion.recurrencia, clausula: [0, segmento.length]});
+    if (repeticion.recurrencias) entidades.push(...repeticion.recurrencias);
+    resultado.push(...entidades.map(t => moverTiempo(t, p => p + desde)));
   }
   return resultado;
 }
@@ -569,15 +711,15 @@ function extraerTiempos(original, ctx) {
   const {texto, posiciones} = textoConPosiciones(original);
   const fechas = extraerFechas(texto, ref);
   const duraciones = extraerDuraciones(texto);
-  const fechasConRecurrencias = recurrenciasYFechas(texto, ref, fechas);
   const horas = extraerHoras(texto, [...fechas, ...duraciones]);
+  const fechasConRecurrencias = recurrenciasYFechas(texto, ref, fechas, horas);
   // Los desplazamientos usan el mismo texto sin marcas; los offsets se
   // traducen al original después de cruzar todas las entidades.
   const ocupadas = [...fechasConRecurrencias, ...duraciones, ...horas];
   return ocupadas.sort((a, b) => a.posicion[0] - b.posicion[0]).map(t => {
-    const posicion = t.posicion.map(i => posiciones[i]);
-    const clausula = t.clausula?.map(i => posiciones[i]);
-    return {...t, posicion, ...(clausula ? {clausula} : {}), texto: original.slice(...posicion)};
+    const salida = moverTiempo(t, i => posiciones[i]);
+    if (salida.cobertura) salida.cobertura = salida.cobertura.map(e => ({...e, literal: original.slice(...e.posicion)}));
+    return {...salida, texto: original.slice(...salida.posicion)};
   });
 }
 
