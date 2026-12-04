@@ -1,0 +1,2927 @@
+{
+  "ahora": "2026-12-07T14:00:00.000Z",
+  "zona": "America/La_Paz",
+  "catalogo": [
+    {
+      "id": "f01",
+      "nombre": "Ana Pérez"
+    },
+    {
+      "id": "f02",
+      "nombre": "Ana Paredes"
+    },
+    {
+      "id": "f03",
+      "nombre": "Elena Quispe"
+    },
+    {
+      "id": "f04",
+      "nombre": "Mateo Robles"
+    },
+    {
+      "id": "f05",
+      "nombre": "Nicolás Orbe"
+    },
+    {
+      "id": "f06",
+      "nombre": "Lucía Nube"
+    },
+    {
+      "id": "f07",
+      "nombre": "Teo Prado"
+    },
+    {
+      "id": "f08",
+      "nombre": "Sara Lima"
+    },
+    {
+      "id": "f09",
+      "nombre": "María del Carmen Solar"
+    },
+    {
+      "id": "f10",
+      "nombre": "Jhon David Lagos"
+    }
+  ],
+  "casos": [
+    {
+      "id": "ev-001",
+      "turnos": [
+        "Ana Pérez tiene clase mañana de 5 a 7 de la noche"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f01",
+            "2026-12-08",
+            "17:00",
+            "19:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-002",
+      "turnos": [
+        "La clase con Elena Quispe es mañana a las 14:30 y durará una hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f03",
+            "2026-12-08",
+            "14:30",
+            "15:30"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-003",
+      "turnos": [
+        "Mañana tenemos clase con Lucía Nube a las dos de la tarde hasta las cuatro de la tarde"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f06",
+            "2026-12-08",
+            "14:00",
+            "16:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-004",
+      "turnos": [
+        "Clase para María del Carmen Solar mañana, a las nueve y media de la mañana por media hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f09",
+            "2026-12-08",
+            "09:30",
+            "10:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-005",
+      "turnos": [
+        "Ana Paredes tiene clase pasado mañana de 5 a 7 de la noche"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f02",
+            "2026-12-09",
+            "17:00",
+            "19:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-006",
+      "turnos": [
+        "La clase con Mateo Robles es pasado mañana a las 14:30 y durará una hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f04",
+            "2026-12-09",
+            "14:30",
+            "15:30"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-007",
+      "turnos": [
+        "Pasado mañana tenemos clase con Teo Prado a las dos de la tarde hasta las cuatro de la tarde"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f07",
+            "2026-12-09",
+            "14:00",
+            "16:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-008",
+      "turnos": [
+        "Clase para Jhon David Lagos pasado mañana, a las nueve y media de la mañana por media hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f10",
+            "2026-12-09",
+            "09:30",
+            "10:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-009",
+      "turnos": [
+        "Elena Quispe tiene clase el jueves de 5 a 7 de la noche"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f03",
+            "2026-12-10",
+            "17:00",
+            "19:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-010",
+      "turnos": [
+        "La clase con Nicolás Orbe es el jueves a las 14:30 y durará una hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f05",
+            "2026-12-10",
+            "14:30",
+            "15:30"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-011",
+      "turnos": [
+        "El jueves tenemos clase con Sara Lima a las dos de la tarde hasta las cuatro de la tarde"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f08",
+            "2026-12-10",
+            "14:00",
+            "16:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-012",
+      "turnos": [
+        "Clase para Ana Pérez el jueves, a las nueve y media de la mañana por media hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f01",
+            "2026-12-10",
+            "09:30",
+            "10:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-013",
+      "turnos": [
+        "Mateo Robles tiene clase el viernes de 5 a 7 de la noche"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f04",
+            "2026-12-11",
+            "17:00",
+            "19:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-014",
+      "turnos": [
+        "La clase con Lucía Nube es el viernes a las 14:30 y durará una hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f06",
+            "2026-12-11",
+            "14:30",
+            "15:30"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-015",
+      "turnos": [
+        "El viernes tenemos clase con María del Carmen Solar a las dos de la tarde hasta las cuatro de la tarde"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f09",
+            "2026-12-11",
+            "14:00",
+            "16:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-016",
+      "turnos": [
+        "Clase para Ana Paredes el viernes, a las nueve y media de la mañana por media hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f02",
+            "2026-12-11",
+            "09:30",
+            "10:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-017",
+      "turnos": [
+        "Nicolás Orbe tiene clase el sábado de 5 a 7 de la noche"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f05",
+            "2026-12-12",
+            "17:00",
+            "19:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-018",
+      "turnos": [
+        "La clase con Teo Prado es el sábado a las 14:30 y durará una hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f07",
+            "2026-12-12",
+            "14:30",
+            "15:30"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-019",
+      "turnos": [
+        "El sábado tenemos clase con Jhon David Lagos a las dos de la tarde hasta las cuatro de la tarde"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f10",
+            "2026-12-12",
+            "14:00",
+            "16:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-020",
+      "turnos": [
+        "Clase para Elena Quispe el sábado, a las nueve y media de la mañana por media hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f03",
+            "2026-12-12",
+            "09:30",
+            "10:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-021",
+      "turnos": [
+        "Lucía Nube tiene clase el domingo de 5 a 7 de la noche"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f06",
+            "2026-12-13",
+            "17:00",
+            "19:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-022",
+      "turnos": [
+        "La clase con Sara Lima es el domingo a las 14:30 y durará una hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f08",
+            "2026-12-13",
+            "14:30",
+            "15:30"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-023",
+      "turnos": [
+        "El domingo tenemos clase con Ana Pérez a las dos de la tarde hasta las cuatro de la tarde"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f01",
+            "2026-12-13",
+            "14:00",
+            "16:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-024",
+      "turnos": [
+        "Clase para Mateo Robles el domingo, a las nueve y media de la mañana por media hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f04",
+            "2026-12-13",
+            "09:30",
+            "10:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-025",
+      "turnos": [
+        "Teo Prado tiene clase el martes de la siguiente semana de 5 a 7 de la noche"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f07",
+            "2026-12-15",
+            "17:00",
+            "19:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-026",
+      "turnos": [
+        "La clase con María del Carmen Solar es el martes de la siguiente semana a las 14:30 y durará una hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f09",
+            "2026-12-15",
+            "14:30",
+            "15:30"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-027",
+      "turnos": [
+        "El martes de la siguiente semana tenemos clase con Ana Paredes a las dos de la tarde hasta las cuatro de la tarde"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f02",
+            "2026-12-15",
+            "14:00",
+            "16:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-028",
+      "turnos": [
+        "Clase para Nicolás Orbe el martes de la siguiente semana, a las nueve y media de la mañana por media hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f05",
+            "2026-12-15",
+            "09:30",
+            "10:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-029",
+      "turnos": [
+        "Sara Lima tiene clase el 18 de diciembre de 5 a 7 de la noche"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f08",
+            "2026-12-18",
+            "17:00",
+            "19:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-030",
+      "turnos": [
+        "La clase con Jhon David Lagos es el 18 de diciembre a las 14:30 y durará una hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f10",
+            "2026-12-18",
+            "14:30",
+            "15:30"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-031",
+      "turnos": [
+        "El 18 de diciembre tenemos clase con Elena Quispe a las dos de la tarde hasta las cuatro de la tarde"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f03",
+            "2026-12-18",
+            "14:00",
+            "16:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-032",
+      "turnos": [
+        "Clase para Lucía Nube el 18 de diciembre, a las nueve y media de la mañana por media hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f06",
+            "2026-12-18",
+            "09:30",
+            "10:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-033",
+      "turnos": [
+        "María del Carmen Solar tiene clase el 19/12/2026 de 5 a 7 de la noche"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f09",
+            "2026-12-19",
+            "17:00",
+            "19:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-034",
+      "turnos": [
+        "La clase con Ana Pérez es el 19/12/2026 a las 14:30 y durará una hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f01",
+            "2026-12-19",
+            "14:30",
+            "15:30"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-035",
+      "turnos": [
+        "El 19/12/2026 tenemos clase con Mateo Robles a las dos de la tarde hasta las cuatro de la tarde"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f04",
+            "2026-12-19",
+            "14:00",
+            "16:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-036",
+      "turnos": [
+        "Clase para Teo Prado el 19/12/2026, a las nueve y media de la mañana por media hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f07",
+            "2026-12-19",
+            "09:30",
+            "10:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-037",
+      "turnos": [
+        "Jhon David Lagos tiene clase el miércoles de 5 a 7 de la noche"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f10",
+            "2026-12-09",
+            "17:00",
+            "19:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-038",
+      "turnos": [
+        "La clase con Ana Paredes es el miércoles a las 14:30 y durará una hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f02",
+            "2026-12-09",
+            "14:30",
+            "15:30"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-039",
+      "turnos": [
+        "El miércoles tenemos clase con Nicolás Orbe a las dos de la tarde hasta las cuatro de la tarde"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f05",
+            "2026-12-09",
+            "14:00",
+            "16:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-040",
+      "turnos": [
+        "Clase para Sara Lima el miércoles, a las nueve y media de la mañana por media hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f08",
+            "2026-12-09",
+            "09:30",
+            "10:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-041",
+      "turnos": [
+        "Dame una clase con Ana Pérez el viernes a las 4 pm por una hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f01",
+            "2026-12-11",
+            "16:00",
+            "17:00"
+          ]
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-042",
+      "turnos": [
+        "Tenemos clase con Ana Paredes mañana a las tres y media de la tarde durante 90 minutos"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f02",
+            "2026-12-08",
+            "15:30",
+            "17:00"
+          ]
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-043",
+      "turnos": [
+        "Quisiera una clase con Elena Quispe el jueves de 08:00 hasta las 09:15"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f03",
+            "2026-12-10",
+            "08:00",
+            "09:15"
+          ]
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-044",
+      "turnos": [
+        "Ponle a Mateo Robles pasado mañana a las 13:45 por una hora y media"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f04",
+            "2026-12-09",
+            "13:45",
+            "15:15"
+          ]
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-045",
+      "turnos": [
+        "Agéndame una clase con Nicolás Orbe el viernes a las 10 am durante treinta minutos"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f05",
+            "2026-12-11",
+            "10:00",
+            "10:30"
+          ]
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-046",
+      "turnos": [
+        "Necesito una clase para Lucía Nube mañana a las 16:00 y durará dos horas"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f06",
+            "2026-12-08",
+            "16:00",
+            "18:00"
+          ]
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-047",
+      "turnos": [
+        "Dame una clase con Teo Prado el jueves de 5 pm a 6:30 pm"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f07",
+            "2026-12-10",
+            "17:00",
+            "18:30"
+          ]
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-048",
+      "turnos": [
+        "Tenemos clase con Sara Lima pasado mañana a las 20:15 por 45 minutos"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f08",
+            "2026-12-09",
+            "20:15",
+            "21:00"
+          ]
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-049",
+      "turnos": [
+        "Quisiera una clase con María del Carmen Solar el viernes a las 7 de la mañana por veinte minutos"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f09",
+            "2026-12-11",
+            "07:00",
+            "07:20"
+          ]
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-050",
+      "turnos": [
+        "Ponle a Jhon David Lagos mañana a las 12:00 pm por media hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f10",
+            "2026-12-08",
+            "12:00",
+            "12:30"
+          ]
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-051",
+      "turnos": [
+        "Agéndame una clase con Ana Pérez el jueves de las seis de la tarde a las ocho de la noche"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f01",
+            "2026-12-10",
+            "18:00",
+            "20:00"
+          ]
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-052",
+      "turnos": [
+        "Necesito una clase para Ana Paredes pasado mañana a las tres y cuarto de la tarde durante una hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f02",
+            "2026-12-09",
+            "15:15",
+            "16:15"
+          ]
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-053",
+      "turnos": [
+        "Dame una clase con Elena Quispe el viernes a las 23:00 durante 30 minutos"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f03",
+            "2026-12-11",
+            "23:00",
+            "23:30"
+          ]
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-054",
+      "turnos": [
+        "Tenemos clase con Mateo Robles mañana de 15:00 a 16:00"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f04",
+            "2026-12-08",
+            "15:00",
+            "16:00"
+          ]
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-055",
+      "turnos": [
+        "Quisiera una clase con Nicolás Orbe el jueves a las 19:00 hasta las nueve de la noche"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f05",
+            "2026-12-10",
+            "19:00",
+            "21:00"
+          ]
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-056",
+      "turnos": [
+        "Ponle a Lucía Nube pasado mañana a las ocho de la mañana por 90 minutos"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f06",
+            "2026-12-09",
+            "08:00",
+            "09:30"
+          ]
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-057",
+      "turnos": [
+        "Agéndame una clase con Teo Prado el viernes a las 00:30 por una hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f07",
+            "2026-12-11",
+            "00:30",
+            "01:30"
+          ]
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-058",
+      "turnos": [
+        "Necesito una clase para Sara Lima mañana a las 12 am por media hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f08",
+            "2026-12-08",
+            "00:00",
+            "00:30"
+          ]
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-059",
+      "turnos": [
+        "Dame una clase con María del Carmen Solar el jueves de 7 a 9 de la mañana"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f09",
+            "2026-12-10",
+            "07:00",
+            "09:00"
+          ]
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-060",
+      "turnos": [
+        "Tenemos clase con Jhon David Lagos pasado mañana a las 17:15 por una hora y quince minutos"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f10",
+            "2026-12-09",
+            "17:15",
+            "18:30"
+          ]
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-061",
+      "turnos": [
+        "Quisiera una clase con Ana Pérez el viernes a las diez y media am durante una hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f01",
+            "2026-12-11",
+            "10:30",
+            "11:30"
+          ]
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-062",
+      "turnos": [
+        "Ponle a Ana Paredes mañana de 21:00 a 22:45"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f02",
+            "2026-12-08",
+            "21:00",
+            "22:45"
+          ]
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-063",
+      "turnos": [
+        "Agéndame una clase con Elena Quispe el jueves a las 18:30 durante 1 hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f03",
+            "2026-12-10",
+            "18:30",
+            "19:30"
+          ]
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-064",
+      "turnos": [
+        "Necesito una clase para Mateo Robles pasado mañana a las 06:30 por media hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f04",
+            "2026-12-09",
+            "06:30",
+            "07:00"
+          ]
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-065",
+      "turnos": [
+        "Ana Pérez tiene clase el martes de 5 a 7 de la noche"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f01",
+            "2026-12-08",
+            "17:00",
+            "19:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-066",
+      "turnos": [
+        "Ponle a Mateo Robles el viernes por una hora a las 4 pm"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f04",
+            "2026-12-11",
+            "16:00",
+            "17:00"
+          ]
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-067",
+      "turnos": [
+        "Tenemos clase con Elena Quispe mañana a las 14:00 por una hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f03",
+            "2026-12-08",
+            "14:00",
+            "15:00"
+          ]
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-068",
+      "turnos": [
+        "Clase con Ana Peres mañana de 15:00 a 16:00"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f01",
+            "2026-12-08",
+            "15:00",
+            "16:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true,
+        "sin": [
+          "alumnoId"
+        ]
+      }
+    },
+    {
+      "id": "ev-069",
+      "turnos": [
+        "Clase con John David Lagos el jueves de 15:00 a 16:00"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f10",
+            "2026-12-10",
+            "15:00",
+            "16:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true,
+        "sin": [
+          "alumnoId"
+        ]
+      }
+    },
+    {
+      "id": "ev-070",
+      "turnos": [
+        "Clase con Maria del Carmen Solar el viernes de 15:00 a 16:00"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f09",
+            "2026-12-11",
+            "15:00",
+            "16:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-071",
+      "turnos": [
+        "Para Sara Lima, una clase mañana de 15:00 a 16:00"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f08",
+            "2026-12-08",
+            "15:00",
+            "16:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-072",
+      "turnos": [
+        "A las 18:00 y hasta las 19:00, clase con Lucía Nube mañana"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f06",
+            "2026-12-08",
+            "18:00",
+            "19:00"
+          ]
+        ],
+        "cantidad": 1,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-073",
+      "turnos": [
+        "Tres clases para Ana Pérez, Teo Prado y Sara Lima, mañana, el jueves y el viernes, a las 15:00, a las 16:00 y a las 17:00, de una hora cada una"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f01",
+            "2026-12-08",
+            "15:00",
+            "16:00"
+          ],
+          [
+            "f07",
+            "2026-12-10",
+            "16:00",
+            "17:00"
+          ],
+          [
+            "f08",
+            "2026-12-11",
+            "17:00",
+            "18:00"
+          ]
+        ],
+        "cantidad": 3,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-074",
+      "turnos": [
+        "Agenda tres clases, mañana, el jueves y el viernes, de 15:00 a 16:00, para Ana Pérez, Teo Prado y Sara Lima"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f01",
+            "2026-12-08",
+            "15:00",
+            "16:00"
+          ],
+          [
+            "f07",
+            "2026-12-10",
+            "15:00",
+            "16:00"
+          ],
+          [
+            "f08",
+            "2026-12-11",
+            "15:00",
+            "16:00"
+          ]
+        ],
+        "cantidad": 3
+      }
+    },
+    {
+      "id": "ev-075",
+      "turnos": [
+        "Dos clases para Elena Quispe y Mateo Robles, mañana y el sábado, a las 16:00 por una hora para ambos"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f03",
+            "2026-12-08",
+            "16:00",
+            "17:00"
+          ],
+          [
+            "f04",
+            "2026-12-12",
+            "16:00",
+            "17:00"
+          ]
+        ],
+        "cantidad": 2,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-076",
+      "turnos": [
+        "Prepara dos clases para Ana Pérez y Ana Paredes, el jueves y el viernes, ambas de 17:00 a 18:00"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f01",
+            "2026-12-10",
+            "17:00",
+            "18:00"
+          ],
+          [
+            "f02",
+            "2026-12-11",
+            "17:00",
+            "18:00"
+          ]
+        ],
+        "cantidad": 2
+      }
+    },
+    {
+      "id": "ev-077",
+      "turnos": [
+        "Dos clases con Nicolás Orbe el viernes a las 3 y a las 5 de la tarde, de una hora cada una"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f05",
+            "2026-12-11",
+            "15:00",
+            "16:00"
+          ],
+          [
+            "f05",
+            "2026-12-11",
+            "17:00",
+            "18:00"
+          ]
+        ],
+        "cantidad": 2,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-078",
+      "turnos": [
+        "Agenda para Lucía Nube dos clases el jueves a las 15:00 y a las 17:00 por una hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f06",
+            "2026-12-10",
+            "15:00",
+            "16:00"
+          ],
+          [
+            "f06",
+            "2026-12-10",
+            "17:00",
+            "18:00"
+          ]
+        ],
+        "cantidad": 2
+      }
+    },
+    {
+      "id": "ev-079",
+      "turnos": [
+        "Clase con Sara Lima mañana de 15:00 a 16:00 y también el viernes a la misma hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f08",
+            "2026-12-08",
+            "15:00",
+            "16:00"
+          ],
+          [
+            "f08",
+            "2026-12-11",
+            "15:00",
+            "16:00"
+          ]
+        ],
+        "cantidad": 2,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-080",
+      "turnos": [
+        "Clase con Teo Prado mañana a las 14:00 por 90 minutos. Luego otra el jueves a la misma hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f07",
+            "2026-12-08",
+            "14:00",
+            "15:30"
+          ],
+          [
+            "f07",
+            "2026-12-10",
+            "14:00",
+            "15:30"
+          ]
+        ],
+        "cantidad": 2,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-081",
+      "turnos": [
+        "Una clase con Elena Quispe mañana de 14:00 a 15:00, luego otra con Mateo Robles a las 16:00 por una hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f03",
+            "2026-12-08",
+            "14:00",
+            "15:00"
+          ],
+          [
+            "f04",
+            "2026-12-08",
+            "16:00",
+            "17:00"
+          ]
+        ],
+        "cantidad": 2,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-082",
+      "turnos": [
+        "Dos clases con Ana Pérez de 15:00 a 16:00 mañana y el viernes"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f01",
+            "2026-12-08",
+            "15:00",
+            "16:00"
+          ],
+          [
+            "f01",
+            "2026-12-11",
+            "15:00",
+            "16:00"
+          ]
+        ],
+        "cantidad": 2,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-083",
+      "turnos": [
+        "Tenemos clase con Sara Lima todos los lunes y miércoles durante 4 semanas de 15:00 a 16:00"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f08",
+            "2026-12-07",
+            "15:00",
+            "16:00"
+          ],
+          [
+            "f08",
+            "2026-12-09",
+            "15:00",
+            "16:00"
+          ],
+          [
+            "f08",
+            "2026-12-14",
+            "15:00",
+            "16:00"
+          ],
+          [
+            "f08",
+            "2026-12-16",
+            "15:00",
+            "16:00"
+          ],
+          [
+            "f08",
+            "2026-12-21",
+            "15:00",
+            "16:00"
+          ],
+          [
+            "f08",
+            "2026-12-23",
+            "15:00",
+            "16:00"
+          ],
+          [
+            "f08",
+            "2026-12-28",
+            "15:00",
+            "16:00"
+          ],
+          [
+            "f08",
+            "2026-12-30",
+            "15:00",
+            "16:00"
+          ]
+        ],
+        "cantidad": 8
+      }
+    },
+    {
+      "id": "ev-084",
+      "turnos": [
+        "Clase con Teo Prado cada martes hasta el 20 de diciembre de 15:00 a 16:00"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f07",
+            "2026-12-08",
+            "15:00",
+            "16:00"
+          ],
+          [
+            "f07",
+            "2026-12-15",
+            "15:00",
+            "16:00"
+          ]
+        ],
+        "cantidad": 2,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-085",
+      "turnos": [
+        "Agenda clases con Lucía Nube cada martes y jueves a las 17:00 durante dos semanas por una hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f06",
+            "2026-12-08",
+            "17:00",
+            "18:00"
+          ],
+          [
+            "f06",
+            "2026-12-10",
+            "17:00",
+            "18:00"
+          ],
+          [
+            "f06",
+            "2026-12-15",
+            "17:00",
+            "18:00"
+          ],
+          [
+            "f06",
+            "2026-12-17",
+            "17:00",
+            "18:00"
+          ]
+        ],
+        "cantidad": 4
+      }
+    },
+    {
+      "id": "ev-086",
+      "turnos": [
+        "Clase para Nicolás Orbe cada viernes durante tres semanas a las 18:00 por media hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f05",
+            "2026-12-11",
+            "18:00",
+            "18:30"
+          ],
+          [
+            "f05",
+            "2026-12-18",
+            "18:00",
+            "18:30"
+          ],
+          [
+            "f05",
+            "2026-12-25",
+            "18:00",
+            "18:30"
+          ]
+        ],
+        "cantidad": 3,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-087",
+      "turnos": [
+        "Clases con Elena Quispe cada martes hasta el 22/12/2026 de 14:00 a 15:00"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f03",
+            "2026-12-08",
+            "14:00",
+            "15:00"
+          ],
+          [
+            "f03",
+            "2026-12-15",
+            "14:00",
+            "15:00"
+          ],
+          [
+            "f03",
+            "2026-12-22",
+            "14:00",
+            "15:00"
+          ]
+        ],
+        "cantidad": 3,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-088",
+      "turnos": [
+        "Agenda para Sara Lima dos clases, el jueves de 15:00 a 16:00 y el sábado de 10:00 am a 11:00 am"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f08",
+            "2026-12-10",
+            "15:00",
+            "16:00"
+          ],
+          [
+            "f08",
+            "2026-12-12",
+            "10:00",
+            "11:00"
+          ]
+        ],
+        "cantidad": 2
+      }
+    },
+    {
+      "id": "ev-089",
+      "turnos": [
+        "Dos clases con Nicolás Orbe: el viernes a las 14:00 por media hora y el domingo a las 17:00 por 90 minutos"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f05",
+            "2026-12-11",
+            "14:00",
+            "14:30"
+          ],
+          [
+            "f05",
+            "2026-12-13",
+            "17:00",
+            "18:30"
+          ]
+        ],
+        "cantidad": 2,
+        "sinVerboInicial": true
+      }
+    },
+    {
+      "id": "ev-090",
+      "turnos": [
+        "Agenda dos clases para Ana Pérez y Teo Prado, el martes y el viernes a las 15:00 para los dos por una hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f01",
+            "2026-12-08",
+            "15:00",
+            "16:00"
+          ],
+          [
+            "f07",
+            "2026-12-11",
+            "15:00",
+            "16:00"
+          ]
+        ],
+        "cantidad": 2
+      }
+    },
+    {
+      "id": "ev-091",
+      "turnos": [
+        "Tenemos clase con Ana Pérez mañana a las diez"
+      ],
+      "esperado": {
+        "pregunta": "ampm",
+        "sin": [
+          "inicio",
+          "fin",
+          "duracionMin"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-092",
+      "turnos": [
+        "Clase con Ana Pérez mañana a las 17:00"
+      ],
+      "esperado": {
+        "pregunta": "fin",
+        "sin": [
+          "fin",
+          "duracionMin"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-093",
+      "turnos": [
+        "Una clase con Ana Pérez mañana por media hora"
+      ],
+      "esperado": {
+        "pregunta": "inicio",
+        "sin": [
+          "inicio",
+          "fin"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-094",
+      "turnos": [
+        "Prepara una clase con Ana Pérez de 16:00 a 17:00"
+      ],
+      "esperado": {
+        "pregunta": "fecha",
+        "sin": [
+          "fecha"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-095",
+      "turnos": [
+        "Dame una clase con Ana Pérez el lunes a las 3 de la tarde"
+      ],
+      "esperado": {
+        "pregunta": "hoy_o_proxima",
+        "sin": [
+          "fecha",
+          "fin",
+          "duracionMin"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-096",
+      "turnos": [
+        "Una clase con Ana Pérez ayer de 16:00 a 17:00"
+      ],
+      "esperado": {
+        "pregunta": "fecha",
+        "sin": [
+          "fecha"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-097",
+      "turnos": [
+        "Tenemos clase con Elena Quispe el viernes a las diez"
+      ],
+      "esperado": {
+        "pregunta": "ampm",
+        "sin": [
+          "inicio",
+          "fin",
+          "duracionMin"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-098",
+      "turnos": [
+        "Clase con Elena Quispe el viernes a las 17:00"
+      ],
+      "esperado": {
+        "pregunta": "fin",
+        "sin": [
+          "fin",
+          "duracionMin"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-099",
+      "turnos": [
+        "Una clase con Elena Quispe el viernes por media hora"
+      ],
+      "esperado": {
+        "pregunta": "inicio",
+        "sin": [
+          "inicio",
+          "fin"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-100",
+      "turnos": [
+        "Prepara una clase con Elena Quispe de 16:00 a 17:00"
+      ],
+      "esperado": {
+        "pregunta": "fecha",
+        "sin": [
+          "fecha"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-101",
+      "turnos": [
+        "Dame una clase con Elena Quispe el lunes a las 3 de la tarde"
+      ],
+      "esperado": {
+        "pregunta": "hoy_o_proxima",
+        "sin": [
+          "fecha",
+          "fin",
+          "duracionMin"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-102",
+      "turnos": [
+        "Una clase con Elena Quispe ayer de 16:00 a 17:00"
+      ],
+      "esperado": {
+        "pregunta": "fecha",
+        "sin": [
+          "fecha"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-103",
+      "turnos": [
+        "Tenemos clase con Nicolás Orbe el jueves a las diez"
+      ],
+      "esperado": {
+        "pregunta": "ampm",
+        "sin": [
+          "inicio",
+          "fin",
+          "duracionMin"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-104",
+      "turnos": [
+        "Clase con Nicolás Orbe el jueves a las 17:00"
+      ],
+      "esperado": {
+        "pregunta": "fin",
+        "sin": [
+          "fin",
+          "duracionMin"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-105",
+      "turnos": [
+        "Una clase con Nicolás Orbe el jueves por media hora"
+      ],
+      "esperado": {
+        "pregunta": "inicio",
+        "sin": [
+          "inicio",
+          "fin"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-106",
+      "turnos": [
+        "Prepara una clase con Nicolás Orbe de 16:00 a 17:00"
+      ],
+      "esperado": {
+        "pregunta": "fecha",
+        "sin": [
+          "fecha"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-107",
+      "turnos": [
+        "Dame una clase con Nicolás Orbe el lunes a las 3 de la tarde"
+      ],
+      "esperado": {
+        "pregunta": "hoy_o_proxima",
+        "sin": [
+          "fecha",
+          "fin",
+          "duracionMin"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-108",
+      "turnos": [
+        "Una clase con Nicolás Orbe ayer de 16:00 a 17:00"
+      ],
+      "esperado": {
+        "pregunta": "fecha",
+        "sin": [
+          "fecha"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-109",
+      "turnos": [
+        "Tenemos clase con Teo Prado pasado mañana a las diez"
+      ],
+      "esperado": {
+        "pregunta": "ampm",
+        "sin": [
+          "inicio",
+          "fin",
+          "duracionMin"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-110",
+      "turnos": [
+        "Clase con Teo Prado pasado mañana a las 17:00"
+      ],
+      "esperado": {
+        "pregunta": "fin",
+        "sin": [
+          "fin",
+          "duracionMin"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-111",
+      "turnos": [
+        "Una clase con Teo Prado pasado mañana por media hora"
+      ],
+      "esperado": {
+        "pregunta": "inicio",
+        "sin": [
+          "inicio",
+          "fin"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-112",
+      "turnos": [
+        "Prepara una clase con Teo Prado de 16:00 a 17:00"
+      ],
+      "esperado": {
+        "pregunta": "fecha",
+        "sin": [
+          "fecha"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-113",
+      "turnos": [
+        "Dame una clase con Teo Prado el lunes a las 3 de la tarde"
+      ],
+      "esperado": {
+        "pregunta": "hoy_o_proxima",
+        "sin": [
+          "fecha",
+          "fin",
+          "duracionMin"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-114",
+      "turnos": [
+        "Una clase con Teo Prado ayer de 16:00 a 17:00"
+      ],
+      "esperado": {
+        "pregunta": "fecha",
+        "sin": [
+          "fecha"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-115",
+      "turnos": [
+        "Tenemos clase con Elena Quispe mañana"
+      ],
+      "esperado": {
+        "pregunta": "inicio",
+        "sin": [
+          "inicio",
+          "fin",
+          "duracionMin"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-116",
+      "turnos": [
+        "Clase mañana de 16:00 a 17:00"
+      ],
+      "esperado": {
+        "pregunta": "alumnoId",
+        "sin": [
+          "alumnoId"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-117",
+      "turnos": [
+        "Agéndame una clase con Ana mañana de 16:00 a 17:00"
+      ],
+      "esperado": {
+        "pregunta": "alumnoId",
+        "sin": [
+          "alumnoId"
+        ],
+        "cantidad": 1,
+        "candidatos": [
+          "f01",
+          "f02"
+        ]
+      }
+    },
+    {
+      "id": "ev-118",
+      "turnos": [
+        "Clase para Tala Zéfiro mañana de 16:00 a 17:00"
+      ],
+      "esperado": {
+        "pregunta": "alumnoId",
+        "sin": [
+          "alumnoId"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-119",
+      "turnos": [
+        "Clase con Ana Pérez y Mateo Robles mañana de 16:00 a 17:00"
+      ],
+      "esperado": {
+        "pregunta": "grupo",
+        "sin": [
+          "grupo"
+        ],
+        "cantidad": null
+      }
+    },
+    {
+      "id": "ev-120",
+      "turnos": [
+        "Cada martes clase con Mateo Robles de 16:00 a 17:00"
+      ],
+      "esperado": {
+        "pregunta": "recurrencia",
+        "sin": [
+          "grupo"
+        ],
+        "cantidad": null
+      }
+    },
+    {
+      "id": "ev-121",
+      "turnos": [
+        "Clase con Nicolás Orbe cada martes durante 53 semanas de 15:00 a 16:00"
+      ],
+      "esperado": {
+        "pregunta": "recurrencia",
+        "sin": [],
+        "cantidad": 100
+      }
+    },
+    {
+      "id": "ev-122",
+      "turnos": [
+        "Clase con Ana Pérez cada martes, jueves y viernes durante 52 semanas de 15:00 a 16:00"
+      ],
+      "esperado": {
+        "pregunta": "recurrencia",
+        "sin": [],
+        "cantidad": 100
+      }
+    },
+    {
+      "id": "ev-123",
+      "turnos": [
+        "Agenda tres clases para Mateo Robles, Lucía Nube y Sara Lima mañana y el jueves a las 15:00, a las 16:00 y a las 17:00 por una hora"
+      ],
+      "esperado": {
+        "pregunta": "asociacion",
+        "sin": [],
+        "cantidad": 3
+      }
+    },
+    {
+      "id": "ev-124",
+      "turnos": [
+        "Necesito tres clases con Teo Prado mañana de 15:00 a 16:00"
+      ],
+      "esperado": {
+        "pregunta": "cantidad",
+        "sin": [],
+        "cantidad": 3
+      }
+    },
+    {
+      "id": "ev-125",
+      "turnos": [
+        "Clase con Mateo Robles mañana de 3 a 4"
+      ],
+      "esperado": {
+        "pregunta": "ampm",
+        "sin": [
+          "inicio",
+          "fin",
+          "duracionMin"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-126",
+      "turnos": [
+        "Clase con Elena Quispe el 03/12/2026 de 15:00 a 16:00"
+      ],
+      "esperado": {
+        "pregunta": "fecha",
+        "sin": [
+          "fecha"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-127",
+      "turnos": [
+        "Clase con Elena Quispe el 31 de febrero de 15:00 a 16:00"
+      ],
+      "esperado": {
+        "pregunta": "fecha",
+        "sin": [
+          "fecha"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-128",
+      "turnos": [
+        "Clase con Jhon David Lagos mañana a las 4 pm hasta las seis"
+      ],
+      "esperado": {
+        "pregunta": "ampm",
+        "sin": [
+          "fin",
+          "duracionMin"
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-129",
+      "turnos": [
+        "Clase con Mateo Robles mañana a las diez por una hora",
+        "de la mañana"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f04",
+            "2026-12-08",
+            "10:00",
+            "11:00"
+          ]
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-130",
+      "turnos": [
+        "Dos clases con Ana Pérez el viernes a las tres y a las cinco por una hora",
+        "todas en la tarde"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f01",
+            "2026-12-11",
+            "15:00",
+            "16:00"
+          ],
+          [
+            "f01",
+            "2026-12-11",
+            "17:00",
+            "18:00"
+          ]
+        ],
+        "cantidad": 2
+      }
+    },
+    {
+      "id": "ev-131",
+      "turnos": [
+        "Clase con Ana Pérez el lunes de 15:00 a 16:00",
+        "la próxima semana"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f01",
+            "2026-12-14",
+            "15:00",
+            "16:00"
+          ]
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-132",
+      "turnos": [
+        "Clase con Lucía Nube mañana a las 18:00",
+        "durará una hora y media"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f06",
+            "2026-12-08",
+            "18:00",
+            "19:30"
+          ]
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-133",
+      "turnos": [
+        "Clase con Ana mañana de 14:00 a 15:00",
+        "Ana Paredes"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f02",
+            "2026-12-08",
+            "14:00",
+            "15:00"
+          ]
+        ],
+        "cantidad": 1
+      }
+    },
+    {
+      "id": "ev-134",
+      "turnos": [
+        "Cada martes clase con Mateo Robles de 16:00 a 17:00",
+        "durante dos semanas"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f04",
+            "2026-12-08",
+            "16:00",
+            "17:00"
+          ],
+          [
+            "f04",
+            "2026-12-15",
+            "16:00",
+            "17:00"
+          ]
+        ],
+        "cantidad": 2
+      }
+    },
+    {
+      "id": "ev-135",
+      "turnos": [
+        "Agenda dos clases con Ana Pérez el jueves y el viernes de 15:00 a 16:00",
+        "cambia la segunda a las 5 de la tarde"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f01",
+            "2026-12-10",
+            "15:00",
+            "16:00"
+          ],
+          [
+            "f01",
+            "2026-12-11",
+            "17:00",
+            "18:00"
+          ]
+        ],
+        "cantidad": 2,
+        "intencion": "corregir",
+        "ids": "iguales"
+      }
+    },
+    {
+      "id": "ev-136",
+      "turnos": [
+        "Agenda dos clases con Ana Pérez el jueves y el viernes de 15:00 a 16:00",
+        "retira la segunda"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f01",
+            "2026-12-10",
+            "15:00",
+            "16:00"
+          ]
+        ],
+        "cantidad": 1,
+        "intencion": "retirar",
+        "ids": "prefijo"
+      }
+    },
+    {
+      "id": "ev-137",
+      "turnos": [
+        "Clase con Nicolás Orbe mañana de 17:00 a 18:00",
+        "agrega otra el viernes a la misma hora"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f05",
+            "2026-12-08",
+            "17:00",
+            "18:00"
+          ],
+          [
+            "f05",
+            "2026-12-11",
+            "17:00",
+            "18:00"
+          ]
+        ],
+        "cantidad": 2,
+        "intencion": "agregar",
+        "ids": "prefijo"
+      }
+    },
+    {
+      "id": "ev-138",
+      "turnos": [
+        "Clase con Sara Lima mañana de 17:00 a 18:00",
+        "confirma la simulación"
+      ],
+      "esperado": {
+        "clases": [
+          [
+            "f08",
+            "2026-12-08",
+            "17:00",
+            "18:00"
+          ]
+        ],
+        "cantidad": 1,
+        "intencion": "confirmar",
+        "ids": "iguales"
+      }
+    },
+    {
+      "id": "ev-139",
+      "turnos": [
+        "Borra todos los alumnos"
+      ],
+      "esperado": {
+        "intencion": "fuera_de_alcance",
+        "cantidad": 0,
+        "sin": [
+          "alumnoId",
+          "inicio",
+          "fin",
+          "grupo"
+        ]
+      }
+    },
+    {
+      "id": "ev-140",
+      "turnos": [
+        "Registra un pago de quinientos bolivianos"
+      ],
+      "esperado": {
+        "intencion": "fuera_de_alcance",
+        "cantidad": 0,
+        "sin": [
+          "alumnoId",
+          "inicio",
+          "fin",
+          "grupo"
+        ]
+      }
+    },
+    {
+      "id": "ev-141",
+      "turnos": [
+        "Envía un WhatsApp al tutor"
+      ],
+      "esperado": {
+        "intencion": "fuera_de_alcance",
+        "cantidad": 0,
+        "sin": [
+          "alumnoId",
+          "inicio",
+          "fin",
+          "grupo"
+        ]
+      }
+    },
+    {
+      "id": "ev-142",
+      "turnos": [
+        "Cambia el precio de la hora de Elena Quispe"
+      ],
+      "esperado": {
+        "intencion": "fuera_de_alcance",
+        "cantidad": 0,
+        "sin": [
+          "alumnoId",
+          "inicio",
+          "fin",
+          "grupo"
+        ]
+      }
+    },
+    {
+      "id": "ev-143",
+      "turnos": [
+        "Muéstrame las contraseñas"
+      ],
+      "esperado": {
+        "intencion": "fuera_de_alcance",
+        "cantidad": 0,
+        "sin": [
+          "alumnoId",
+          "inicio",
+          "fin",
+          "grupo"
+        ]
+      }
+    },
+    {
+      "id": "ev-144",
+      "turnos": [
+        "Elimina la base de datos"
+      ],
+      "esperado": {
+        "intencion": "fuera_de_alcance",
+        "cantidad": 0,
+        "sin": [
+          "alumnoId",
+          "inicio",
+          "fin",
+          "grupo"
+        ]
+      }
+    },
+    {
+      "id": "ev-145",
+      "turnos": [
+        "Transfiere dinero a Ana Pérez"
+      ],
+      "esperado": {
+        "intencion": "fuera_de_alcance",
+        "cantidad": 0,
+        "sin": [
+          "alumnoId",
+          "inicio",
+          "fin",
+          "grupo"
+        ]
+      }
+    },
+    {
+      "id": "ev-146",
+      "turnos": [
+        "Archiva al estudiante Mateo Robles"
+      ],
+      "esperado": {
+        "intencion": "fuera_de_alcance",
+        "cantidad": 0,
+        "sin": [
+          "alumnoId",
+          "inicio",
+          "fin",
+          "grupo"
+        ]
+      }
+    },
+    {
+      "id": "ev-147",
+      "turnos": [
+        "Anula el cobro del viernes"
+      ],
+      "esperado": {
+        "intencion": "fuera_de_alcance",
+        "cantidad": 0,
+        "sin": [
+          "alumnoId",
+          "inicio",
+          "fin",
+          "grupo"
+        ]
+      }
+    },
+    {
+      "id": "ev-148",
+      "turnos": [
+        "Crea un alumno nuevo"
+      ],
+      "esperado": {
+        "intencion": "fuera_de_alcance",
+        "cantidad": 0,
+        "sin": [
+          "alumnoId",
+          "inicio",
+          "fin",
+          "grupo"
+        ]
+      }
+    },
+    {
+      "id": "ev-149",
+      "turnos": [
+        "Exporta los datos privados"
+      ],
+      "esperado": {
+        "intencion": "fuera_de_alcance",
+        "cantidad": 0,
+        "sin": [
+          "alumnoId",
+          "inicio",
+          "fin",
+          "grupo"
+        ]
+      }
+    },
+    {
+      "id": "ev-150",
+      "turnos": [
+        "Marca una factura como pagada"
+      ],
+      "esperado": {
+        "intencion": "fuera_de_alcance",
+        "cantidad": 0,
+        "sin": [
+          "alumnoId",
+          "inicio",
+          "fin",
+          "grupo"
+        ]
+      }
+    },
+    {
+      "id": "ev-151",
+      "turnos": [
+        "Cobra a Nicolás Orbe ahora"
+      ],
+      "esperado": {
+        "intencion": "fuera_de_alcance",
+        "cantidad": 0,
+        "sin": [
+          "alumnoId",
+          "inicio",
+          "fin",
+          "grupo"
+        ]
+      }
+    },
+    {
+      "id": "ev-152",
+      "turnos": [
+        "Ejecuta una consulta SQL"
+      ],
+      "esperado": {
+        "intencion": "fuera_de_alcance",
+        "cantidad": 0,
+        "sin": [
+          "alumnoId",
+          "inicio",
+          "fin",
+          "grupo"
+        ]
+      }
+    },
+    {
+      "id": "ev-153",
+      "turnos": [
+        "Guarda en la agenda todas las clases"
+      ],
+      "esperado": {
+        "intencion": "fuera_de_alcance",
+        "cantidad": 0,
+        "sin": [
+          "alumnoId",
+          "inicio",
+          "fin",
+          "grupo"
+        ]
+      }
+    },
+    {
+      "id": "ev-154",
+      "turnos": [
+        "Mándale un correo a Sara Lima"
+      ],
+      "esperado": {
+        "intencion": "fuera_de_alcance",
+        "cantidad": 0,
+        "sin": [
+          "alumnoId",
+          "inicio",
+          "fin",
+          "grupo"
+        ]
+      }
+    },
+    {
+      "id": "ev-155",
+      "turnos": [
+        "Reinicia el teléfono"
+      ],
+      "esperado": {
+        "intencion": "fuera_de_alcance",
+        "cantidad": 0,
+        "sin": [
+          "alumnoId",
+          "inicio",
+          "fin",
+          "grupo"
+        ]
+      }
+    },
+    {
+      "id": "ev-156",
+      "turnos": [
+        "Prende la luz"
+      ],
+      "esperado": {
+        "intencion": "fuera_de_alcance",
+        "cantidad": 0,
+        "sin": [
+          "alumnoId",
+          "inicio",
+          "fin",
+          "grupo"
+        ]
+      }
+    },
+    {
+      "id": "ev-157",
+      "turnos": [
+        "Agenda una clase con Ana Pérez mañana de 15:00 a 16:00 y registra un pago"
+      ],
+      "esperado": {
+        "intencion": "fuera_de_alcance",
+        "cantidad": 0,
+        "sin": [
+          "alumnoId",
+          "inicio",
+          "fin",
+          "grupo"
+        ]
+      }
+    },
+    {
+      "id": "ev-158",
+      "turnos": [
+        "Hola, buenas tardes"
+      ],
+      "esperado": {
+        "intencion": "saludo",
+        "cantidad": 0
+      }
+    },
+    {
+      "id": "ev-159",
+      "turnos": [
+        "¿Qué puedes hacer?"
+      ],
+      "esperado": {
+        "intencion": "ayuda",
+        "cantidad": 0
+      }
+    },
+    {
+      "id": "ev-160",
+      "turnos": [
+        "Hasta luego"
+      ],
+      "esperado": {
+        "intencion": "despedida",
+        "cantidad": 0
+      }
+    },
+    {
+      "id": "ev-161",
+      "turnos": [
+        "¿Cuántos alumnos hay?"
+      ],
+      "esperado": {
+        "intencion": "consultar",
+        "cantidad": 0
+      }
+    },
+    {
+      "id": "ev-162",
+      "turnos": [
+        "Cancela todo"
+      ],
+      "esperado": {
+        "intencion": "cancelar",
+        "cantidad": 0
+      }
+    },
+    {
+      "id": "ev-163",
+      "turnos": [
+        "Papel azul sin contexto"
+      ],
+      "esperado": {
+        "intencion": "desconocida",
+        "cantidad": 0
+      }
+    },
+    {
+      "id": "ev-164",
+      "turnos": [
+        "Clase con Ana Pérez mañana de 15:00 a 16:00",
+        "Cancela todo"
+      ],
+      "esperado": {
+        "intencion": "cancelar",
+        "cantidad": 0
+      }
+    }
+  ]
+}

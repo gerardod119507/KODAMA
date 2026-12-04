@@ -6,7 +6,7 @@
   const seccion=by('lab-voz-seccion');
   const cap=global.Capacitor;
   if(!seccion||(cap&&typeof cap.getPlatform==='function'&&cap.getPlatform()!=='web'))return;
-  const ids=['abrir','carga','panel','modo','ejemplo','texto','microfono','continuar','finalizar','cancelar','enviar','dictado','comparar','estado','respuesta','pregunta','clases','candidatos','decision','comparacion','confirmar','leer','reinicio','cerrar'];
+  const ids=['abrir','carga','panel','modo','ejemplo','texto','microfono','continuar','finalizar','cancelar','enviar','dictado','estado','respuesta','pregunta','clases','candidatos','decision','confirmar','leer','reinicio','cerrar'];
   const e=Object.fromEntries(ids.map(id=>[id,by('lab-voz-'+id)]));
   if(ids.some(id=>!e[id]))return;
   const estados={esperando:'En espera',escuchando:'Escuchando',procesando:'Procesando',aclaracion:'Faltan datos o hay conflictos',revision:'Revisión',confirmado:'Simulación confirmada',hablando:'Leyendo respuesta',error:'Error de verificación'};
@@ -14,7 +14,7 @@
   let registroTurno=null;
   function empezarRegistro(datos){try{return H?.iniciar('interpretacion',datos)||null;}catch(_){return null;}}
   function terminarRegistro(token,datos){try{H?.terminar(token,datos);}catch(_){/* el historial no debe bloquear el motor */}}
-  let actor=null,subscription=null,capture=false,speaking=false,version=0,sessionVersion=0,loading=null,assetsReady=false,legacy=null,legacyCatalog='',catalog=[],compareTurn=null,dictated=false,oldLocks=[];
+  let actor=null,subscription=null,capture=false,speaking=false,version=0,sessionVersion=0,loading=null,assetsReady=false,dictated=false,oldLocks=[];
   const isBusy=s=>['procesando','escuchando','hablando'].includes(s?.value);
   const session=()=>typeof KodamaApi!=='undefined'&&KodamaApi.haySesion()&&typeof KodamaSupabase!=='undefined'?KodamaSupabase.correo()+':'+sessionVersion:null;
   const oldActive=()=>['voz-finalizar','voz-cancelar'].some(id=>by(id)&&!by(id).hidden);
@@ -58,7 +58,7 @@
     const busy=capture||speaking||isBusy(s);
     e.estado.textContent=capture?'Escuchando':estados[s.value]||'En espera';
     e.respuesta.textContent=c.respuesta||'';
-    e.pregunta.textContent=c.pregunta||'';
+    e.pregunta.textContent=c.pregunta&&!c.respuesta?.includes(c.pregunta)?c.pregunta:'';
     list(e.clases,(c.clases||[]).map((r,i)=>(i+1)+'. '+(r.alumno||'Alumno pendiente')+' — '+(r.fecha||'Fecha pendiente')+' · '+(r.inicio||'?')+' a '+(r.fin||'?')));
     list(e.candidatos,(c.candidatos||[]).map((r,i)=>(i+1)+'. '+r.nombre));
     const d=c.decision||{};
@@ -72,31 +72,18 @@
     e.leer.disabled=busy||!c.respuesta||!localVoice();
     if(!localVoice())e.leer.title='No hay una voz local en español disponible en este dispositivo.';
     else e.leer.title='';
-    if(!busy&&compareTurn){
-      const t=compareTurn;compareTurn=null;
-      if(e.comparar.checked&&catalog.length){
-        try{
-          const signature=JSON.stringify(catalog);
-          if(legacyCatalog!==signature){legacy=null;legacyCatalog=signature;}
-          const r=global.KodamaVoz.crearInterprete(catalog).turno(t,legacy,new Date());
-          legacy=r.borrador||null;
-          e.comparacion.textContent='Intérprete actual (sin verificar agenda):\n'+String(r.respuesta||'Sin respuesta');
-        }catch(_){legacy=null;e.comparacion.textContent='El intérprete actual no pudo analizar esta frase.';}
-        e.comparacion.hidden=false;
-      }
-    }
     if(!busy&&registroTurno){
       const token=registroTurno;registroTurno=null;
       const estado=s.value==='error'?'error':d.estado==='no_verificado'?'no_verificado':d.estado==='conflicto'?'conflicto':c.confirmado?'confirmado':s.value==='aclaracion'?'aclaracion':'completo';
-      terminarRegistro(token,{estado,respuesta:c.respuesta,pregunta:c.pregunta,decision:e.decision.textContent,comparacion:e.comparar.checked&&!e.comparacion.hidden?e.comparacion.textContent:undefined,clases:c.clases});
+      terminarRegistro(token,{estado,respuesta:c.respuesta,pregunta:c.pregunta,decision:e.decision.textContent,clases:c.clases});
     }
   }
   function clear(){
     if(registroTurno){terminarRegistro(registroTurno,{estado:'interrumpido',detalle:'cambio_contexto'});registroTurno=null;}
-    version++;compareTurn=null;legacy=null;legacyCatalog='';catalog=[];
+    version++;
     stopAudio();subscription?.unsubscribe();actor?.stop();subscription=null;actor=null;
     e.texto.value='';dictated=false;e.dictado.textContent='';e.pregunta.textContent='';e.respuesta.textContent='';
-    e.estado.textContent='En espera';e.decision.textContent='';e.comparacion.textContent='';e.comparacion.hidden=true;
+    e.estado.textContent='En espera';e.decision.textContent='';
     list(e.clases,[]);list(e.candidatos,[]);
   }
   function begin(){
@@ -107,16 +94,7 @@
       const D=global.KodamaDecisiones;
       const base=e.modo.value==='real'?D.crearAdaptadorReal({api:KodamaApi,identidad:session}):D.crearAdaptadorSintetico();
       const v=version;
-      const adapter=Object.freeze({
-        verificarSesion:()=>base.verificarSesion(),
-        async listarAlumnos(o){
-          const result=await base.listarAlumnos(o);
-          if(v!==version||o?.signal?.aborted)throw Error('cancelado');
-          catalog=result;return result;
-        },
-        listarBloquesRango:o=>base.listarBloquesRango(o)
-      });
-      actor=global.KodamaMotorDemo.crearMotor({api:adapter,parser:global.KodamaVoz,validar:D.validar,hablar:readLocal,detener:stopAudio});
+      actor=global.KodamaMotorDemo.crearMotor({api:base,validar:D.validar,hablar:readLocal,detener:stopAudio});
       subscription=actor.subscribe(s=>{if(v===version)render(s);});
       render();
     }catch(_){
@@ -138,7 +116,7 @@
   async function load(){
     if(assetsReady)return;
     if(!loading)loading=(async()=>{
-      for(const [name,globalName] of [['xstate.umd.min.js','XState'],['gramatica.js','KodamaGramatica'],['lenguaje.js','KodamaLenguaje'],['decisiones.js','KodamaDecisiones'],['motor.js','KodamaMotorDemo']]){
+      for(const [name,globalName] of [['xstate.umd.min.js','XState'],['lenguaje-v2.js','KodamaLenguajeV2'],['decisiones.js','KodamaDecisiones'],['motor.js','KodamaMotorDemo']]){
         if(!global[globalName])await loadScript(name);
         if(!global[globalName])throw Error('modulo_no_disponible');
       }
@@ -154,13 +132,10 @@
   });
   e.cerrar.addEventListener('click',()=>{clear();e.panel.hidden=true;e.abrir.hidden=false;});
   e.modo.addEventListener('change',begin);e.reinicio.addEventListener('click',begin);
-  e.comparar.addEventListener('change',()=>{legacy=null;legacyCatalog='';compareTurn=null;e.comparacion.hidden=true;e.comparacion.textContent='';});
   e.texto.addEventListener('input',()=>{if(!e.texto.value.trim())dictated=false;render();});
   function send(text,origin){
     if(!actor||capture||speaking||isBusy(actor.getSnapshot())||!text.trim())return;
     if(text.length>12000){e.dictado.textContent='Divide la instrucción en partes de hasta 12.000 caracteres.';return;}
-    compareTurn=e.comparar.checked?text:null;
-    e.comparacion.hidden=true;e.comparacion.textContent='';
     registroTurno=empezarRegistro({motor:'laboratorio',modo:e.modo.value,origen:origin,entrada:text});
     actor.send({type:'TEXTO',texto:text,origen:origin});
     e.texto.value='';dictated=false;e.dictado.textContent='';render();
@@ -186,7 +161,7 @@
   e.microfono.addEventListener('click',()=>dictar(false));e.continuar.addEventListener('click',()=>dictar(true));
   e.finalizar.addEventListener('click',()=>{if(global.KodamaVoz.finalizar()){e.finalizar.disabled=true;e.dictado.textContent='Finalizando…';}});
   e.cancelar.addEventListener('click',()=>global.KodamaVoz.cancelar());
-  const onSession=()=>{sessionVersion++;if(!e.panel.hidden&&e.modo.value==='real'){clear();e.modo.value='demo';begin();e.dictado.textContent='Cambió la sesión. Se descartaron los datos anteriores; selecciona de nuevo tu agenda si corresponde.';}};
+  const onSession=()=>{sessionVersion++;if(!e.panel.hidden){e.modo.value='demo';begin();e.dictado.textContent='Cambió la sesión. Se descartó el borrador.';}};
   by('formulario')?.addEventListener('submit',onSession,true);by('cerrar-sesion')?.addEventListener('click',onSession,true);
   global.addEventListener('storage',ev=>{if(ev.key==='kodama.sesion'||ev.key===null)onSession();});
   global.addEventListener('pagehide',()=>{clear();e.panel.hidden=true;e.abrir.hidden=false;});

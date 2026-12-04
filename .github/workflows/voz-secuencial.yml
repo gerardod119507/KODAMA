@@ -1,50 +1,39 @@
-name: Laboratorio conversacional secuencial
+name: Laboratorio conversacional
 on:
   push:
-    branches: ['chatgpt/voz-*']
+    branches: ['chatgpt/voz-*', 'codex/voz-v2']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   conversacion:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: experiments/voz-conversacional
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verificar lockfile versionado
-        run: test -f package-lock.json
-      - name: Instalar dependencia fijada
-        run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Pruebas de conversación XState
-        run: npm test
-      - name: Regresión del intérprete y aplicación
-        working-directory: .
-        run: npm test
-      - name: Medir motor y verificar licencia
-        run: node -e "const fs=require('node:fs'),z=require('node:zlib'); const b=fs.readFileSync('node_modules/xstate/dist/xstate.umd.min.js'); if(!fs.existsSync('node_modules/xstate/LICENSE'))process.exit(1); console.log(JSON.stringify({version:require('xstate/package.json').version,bytes:b.length,gzip:z.gzipSync(b).length}))"
-      - name: Mostrar lockfile reproducible (solo metadatos de paquetes)
-        run: node -e "console.log('LOCKFILE_JSON='+JSON.stringify(require('./package-lock.json')))"
-      - name: Auditoría de dependencia
-        run: npm audit --omit=dev --audit-level=high
-      - name: Medir latencia y tamaño del laboratorio
-        run: node benchmark.cjs
-      - name: Construir sitio de prueba
-        working-directory: .
+      - name: Instalar dependencias fijadas
+        run: |
+          npm ci --prefix experiments/voz-conversacional --ignore-scripts --no-audit --no-fund
+          npm ci --prefix experiments/voz-conversacional/v2 --ignore-scripts --no-audit --no-fund
+      - name: Pruebas de la aplicación y del laboratorio
+        run: |
+          npm test
+          npm test --prefix experiments/voz-conversacional
+          npm test --prefix experiments/voz-conversacional/v2
+      - name: Medir calidad y latencia con el corpus congelado
+        run: npm run evaluar --prefix experiments/voz-conversacional/v2 -- --estricto
+      - name: Auditoría de dependencias
+        run: |
+          npm audit --prefix experiments/voz-conversacional --omit=dev --audit-level=high
+          npm audit --prefix experiments/voz-conversacional/v2 --omit=dev --audit-level=high
+      - name: Construir y medir el sitio de prueba
         run: |
           scripts/armar-web.sh /tmp/kodama-lab
           bash experiments/voz-conversacional/armar.sh /tmp/kodama-lab
-      - name: Prueba Chromium (sin datos reales)
-        working-directory: .
+      - name: Prueba Chromium con datos ficticios
         run: bash experiments/voz-conversacional/browser-smoke.sh /tmp/kodama-lab
-      - name: Conservar lockfile para integración
-        uses: actions/upload-artifact@v4
-        with:
-          name: lockfile-voz-secuencial
-          path: experiments/voz-conversacional/package-lock.json
-          if-no-files-found: error
+      - name: Medir calidad con el corpus de desarrollo coloquial
+        run: npm run evaluar --prefix experiments/voz-conversacional/v2 -- --desarrollo --estricto

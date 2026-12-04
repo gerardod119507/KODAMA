@@ -1,0 +1,13 @@
+{
+  "name": "kodama-laboratorio-nlu",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test *.test.cjs",
+    "build": "node build.cjs",
+    "evaluar": "node evaluar.cjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

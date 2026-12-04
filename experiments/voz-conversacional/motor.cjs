@@ -1,11 +1,12 @@
 'use strict';
-// Fase 2: actor XState v5 real, sobre el contrato de lenguaje v1.
+// Actor XState v5 sobre el contrato de interpretación compartido.
 // El validador de decisiones es inyectado y falla de forma cerrada por defecto.
 // No contiene API de escritura ni persiste el contexto.
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('xstate'),require('./lenguaje.cjs'));
-  else root.KodamaMotorDemo=factory(root.XState,root.KodamaLenguaje);
-})(globalThis,function(X,L){
+  if(typeof module==='object'&&module.exports){
+    module.exports=factory(require('xstate'),()=>require('./v2/lenguaje.cjs'),()=>require('./lenguaje.cjs'));
+  }else root.KodamaMotorDemo=factory(root.XState,()=>root.KodamaLenguajeV2);
+})(globalThis,function(X,lenguajeV2,lenguajeInyectado){
   const {createMachine,createActor,assign,fromPromise}=X;
   const copy=x=>JSON.parse(JSON.stringify(x));
   const decisionPendiente=()=>({estado:'pendiente',conflictos:[],avisos:[]});
@@ -40,13 +41,15 @@
     const catalogo=normalCatalogo(await api.listarAlumnos({signal}));
     aborto(signal);
     const firma=huella(catalogo);
+    const L=parser&&lenguajeInyectado?lenguajeInyectado():lenguajeV2();
     const interprete=L.crearLenguaje({parser,catalogo});
     const fecha=ahora();
     // Si cambió el catálogo, no reutilizar identidades antiguas en el borrador.
     if(c.lenguaje&&c.catalogoHuella!==firma){
       return {...inicial(),catalogoHuella:firma,respuesta:'El catálogo cambió. Vuelve a preparar tu propuesta para verificar las identidades.'};
     }
-    const r=interprete.interpretar({texto:entrada,origen,ahora:fecha,zonaHoraria:L.ZONA},c.lenguaje);
+    const r=await interprete.interpretar({texto:entrada,origen,ahora:fecha,zonaHoraria:L.ZONA},c.lenguaje);
+    aborto(signal);
     if(r.intencion==='cancelar')return {...inicial(),catalogoHuella:firma,respuesta:r.respuestaOrientativa};
     if(informativas.has(r.intencion)){
       return {...c,catalogoHuella:firma,respuesta:r.intencion==='consultar'?'Hay '+catalogo.length+' alumnos en el catálogo autorizado.':mensajes[r.intencion],estado:estadoReposo(c)};
@@ -76,7 +79,7 @@
       confirmado,completo,estado:confirmado?'confirmado':completo?'revision':r.estado?'aclaracion':'esperando'};
   }
   function crearMotor({api,parser,validar=async()=>sinVerificar(),dictar,detener=()=>{},hablar,ahora=()=>new Date()}={}){
-    if(!api||typeof api.listarAlumnos!=='function'||!parser||typeof validar!=='function')throw Error('adaptadores_incompletos');
+    if(!api||typeof api.listarAlumnos!=='function'||typeof validar!=='function')throw Error('adaptadores_incompletos');
     const parar=()=>{try{detener();}catch(_){}};
     const reset={target:'.esperando',actions:[parar,assign(()=>inicial())]};
     const comunes={
@@ -86,7 +89,7 @@
       LEER:{guard:({context})=>typeof hablar==='function'&&Boolean(context.respuesta),target:'hablando'}
     };
     const maquina=createMachine({
-      id:'kodama-voz-lab-v1',initial:'esperando',context:inicial(),
+      id:'kodama-voz-lab-v2',initial:'esperando',context:inicial(),
       on:{REINICIAR:reset,CAMBIO_SESION:reset,CANCELAR:reset},
       states:{
         esperando:{on:comunes},aclaracion:{on:comunes},revision:{on:comunes},confirmado:{on:comunes},error:{on:comunes},
@@ -113,7 +116,7 @@
         ]},
         hablando:{invoke:{
           src:fromPromise(({input,signal})=>hablar(input,signal)),
-          input:({context})=>context.respuesta,
+          input:({context})=>[context.respuesta, context.respuesta.includes(context.pregunta)?'':context.pregunta].filter(Boolean).join('\n'),
           onDone:{target:'clasificar'},
           onError:{target:'clasificar',actions:assign({respuesta:({context})=>context.respuesta+'\nNo se pudo reproducir la voz local.'})}
         }}
