@@ -1,5 +1,9 @@
 # KODAMA — contexto para Claude
 
+Las reglas para todos los agentes están en AGENTS.md (se cargan aquí abajo). Este archivo es el manual largo.
+
+@AGENTS.md
+
 Este archivo es la memoria del proyecto. Léelo completo antes de tocar código.
 Si algo aquí contradice lo que ves en el repo, pregunta antes de asumir.
 
