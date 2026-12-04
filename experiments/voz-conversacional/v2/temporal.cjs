@@ -110,14 +110,15 @@ function fechaSemana(dia, ref, modificador) {
 function reservarFestivos(texto, ref, reservar) {
   const nombre = '(navidad|noche\\s?buena|ano nuevo)';
   const patron = new RegExp('\\b(?:(' + NUMERO + ')\\s+dias?\\s+(antes|despues)\\s+d(?:e|el)\\s+' +
-    '(?:(?:la|el dia de)\\s+)?)?' + nombre + ANIO_DESPUES + '\\b', 'g');
+    '(?:(?:la|el dia de)\\s+)?)?' + nombre + '(?:\\s+(?:(?:de|del)(?:\\s+ano)?\\s+)?(\\d{4}))?\\b', 'g');
   for (const m of texto.matchAll(patron)) {
     const clave = m[3].replace('noche buena', 'nochebuena');
     const [mes, dia] = FESTIVOS[clave];
-    let anio = Number(m[4] || ref.hoy.slice(0, 4));
-    if (!m[4] && iso(anio, mes, dia) < ref.hoy) anio++;
+    const anio = Number(m[4] || ref.hoy.slice(0, 4));
     const offset = m[1] ? numero(m[1]) * (m[2] === 'antes' ? -1 : 1) : 0;
-    reservar(m, sumar(iso(anio, mes, dia), offset), {festivo: clave});
+    const fecha = sumar(iso(anio, mes, dia), offset);
+    const siguiente = fecha && !m[4] && fecha < ref.hoy ? sumar(iso(anio + 1, mes, dia), offset) : fecha;
+    reservar(m, siguiente, {festivo: clave, anioDicho: Boolean(m[4])});
   }
 }
 
@@ -129,7 +130,7 @@ function conciliarFechaYDía(texto, fechas) {
     const b = ordenadas[i + 1];
     const sonDistintas = b && (a.dia === undefined) !== (b.dia === undefined);
     if (!sonDistintas || !a.fecha || !b.fecha ||
-        !/^\s*,?\s*(?:(?:el|dia|fecha)\s+)*$/.test(texto.slice(a.posicion[1], b.posicion[0]))) {
+        !/^\s*,?\s*(?:(?:en|el|la|dia|fecha)\s+)*$/.test(texto.slice(a.posicion[1], b.posicion[0]))) {
       salida.push(a);
       continue;
     }
@@ -209,7 +210,8 @@ function extraerFechas(texto, ref) {
     const calificador = calificadores.find(s => s.index > inicio && s.index < fin);
     const modificador = calificador ? (calificador[3] || calificador[4] ? 'esta' : 'siguiente') : m[1] ? 'proximo' : '';
     const dia = DIAS.indexOf(m[2].replace(/^(sabado|domingo)s$/, '$1'));
-    const propuesta = entidad('fecha', posicion, posicion + m[0].length, {...fechaSemana(dia, ref, modificador), dia});
+    const propuesta = entidad('fecha', posicion, posicion + m[0].length,
+      {...fechaSemana(dia, ref, modificador), dia, semanaExplicita: Boolean(modificador)});
     if (!fechas.some(f => solapa(f, propuesta))) fechas.push(propuesta);
   }
   for (const m of calificadores) {
@@ -278,7 +280,8 @@ function leerReloj(texto, index, cue, bloqueados) {
   if (/^\s*(?:semanas?|meses?|dias?|clases?|sesiones?|(?:nuev[oa]\s+)?(?:alumn[oa]s?|estudiantes?))\b/.test(despues) &&
       !m[2] && !m[3] && !periodo) return null;
   if (!cue && !m[2] && !periodo && !/^\s*$/.test(antes)) return null;
-  return {index, cursor, fin, clase, periodo, periodoVerbal, hora, minuto, medianoche, explicito: hora >= 12 || hora === 0 || /^0\d$/.test(m[1])};
+  const explicito = hora > 12 || hora === 0 || /^0\d$/.test(m[1]) || hora === 12 && m[2] !== undefined;
+  return {index, cursor, fin, clase, periodo, periodoVerbal, hora, minuto, medianoche, explicito};
 }
 
 function salidaReloj(reloj, periodo, campo) {
@@ -386,11 +389,11 @@ function extraerHoras(texto, bloqueados) {
        /^\s*[-–—]\s*$/.test(entre) && Boolean(entre.trim()) ||
        /^\s*[-–—]/.test(texto.slice(b.index, b.fin)));
     if (esRango) {
-      const contextoFin = b.periodo && !a.explicito ? b.periodo : null;
-      const inicio = salidaReloj(a, contextoFin, 'inicio');
-      const mismoPeriodo = !b.periodo && !b.explicito && a.periodoVerbal
+      const mismoPeriodo = b.periodo && !a.explicito ? b.periodo : null;
+      const inicio = salidaReloj(a, mismoPeriodo, 'inicio');
+      const finConPeriodoAnterior = !b.periodo && !b.explicito && a.periodoVerbal
         ? resolverReloj(b, a.periodoVerbal) : null;
-      const periodoHeredado = inicio.inicio && mismoPeriodo && mismoPeriodo > inicio.inicio ? a.periodoVerbal : null;
+      const periodoHeredado = inicio.inicio && finConPeriodoAnterior && finConPeriodoAnterior > inicio.inicio ? a.periodoVerbal : null;
       const datos = {...inicio, ...salidaReloj(b, periodoHeredado, 'fin')};
       if (datos.inicio && datos.fin && datos.fin <= datos.inicio) {
         delete datos.fin;
@@ -476,7 +479,7 @@ function aniosSueltos(texto, fechas) {
 function periodosDeMes(texto, ref, fechas, anios) {
   const patron = new RegExp('\\b(' + PATRON_MES + ')' + ANIO_DESPUES + '\\b', 'g');
   const cabecera = /\b(?:(?:por|durante|para|en|todo|de|del)\s+(?:(?:el|los)\s+)?(?:(?:mes|meses)\s+de\s+)?|(?:mes|meses)\s+de\s+)\s*$/;
-  const enlace = /^\s*(?:,|\by\b|\be\b|\bo\b)\s*(?:tambien\s+)?(?:(?:en|de|del)\s+)?$/;
+  const enlace = /^\s*(?:(?:,|\by\b|\be\b|\bo\b)\s*(?:tambien\s+)?(?:(?:en|de|del)\s+)?)?$/;
   const meses = [];
   let conflicto = anios.length > 1;
   for (const m of texto.matchAll(patron)) {

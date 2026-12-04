@@ -56,6 +56,9 @@ test('varios meses cruzan el año y excluyen los meses intermedios no pedidos', 
   assert.deepEqual(salto.fechas.map(f => f.slice(0, 7)), [
     '2026-12', '2026-12', '2026-12', '2026-12', '2027-02', '2027-02', '2027-02', '2027-02',
   ]);
+  const [enumerados] = series('los martes en los meses de diciembre enero y febrero de 3 a 4 de la tarde');
+  assert.deepEqual(enumerados.rec.cobertura.map(c => c.mes), ['2026-12', '2027-01', '2027-02']);
+  assert.equal(enumerados.fechas.length, 12);
 });
 
 test('alcances sin día determinado se conservan como preguntas', () => {

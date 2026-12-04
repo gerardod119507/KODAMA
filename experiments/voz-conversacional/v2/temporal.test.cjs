@@ -68,6 +68,8 @@ test('un festivo y un día de semana incompatible generan una fecha pendiente', 
   assert.match(fechas[0].problema, /viernes.*jueves/);
   assert.equal(fechas[1].fecha, '2026-12-28');
   assert.equal(T.extraerTiempos('el jueves 24 de diciembre', diciembre)[0].fecha, '2026-12-24');
+  assert.equal(T.extraerTiempos('el sábado en Navidad', diciembre).length, 1);
+  assert.equal(T.extraerTiempos('el viernes en Nochebuena', diciembre)[0].conflictoFecha, true);
 });
 
 test('offsets cubren Unicode descompuesto y no indexan por grafemas', () => {
@@ -93,6 +95,14 @@ test('ambigüedad con hora 1–11 y formatos inequívocos', () => {
     ['a las 12 a. m.', '00:00'], ['a las 12 p.m.', '12:00']]) {
     assert.deepEqual(valores(deTipo(texto, 'hora'), 'inicio', 'pendiente'), [[inicio, null]], texto);
   }
+});
+
+test('doce dicho en un rango puede ser mediodía o medianoche', () => {
+  const [rango] = extraer('de ocho a doce');
+  assert.deepEqual(rango.relojInicio, {hora: 8, minuto: 0});
+  assert.deepEqual(rango.relojFin, {hora: 12, minuto: 0});
+  assert.equal(rango.pendiente, 'ampm');
+  assert.equal(rango.fin, undefined);
 });
 
 test('período final para dos extremos y para horas enumeradas', () => {
