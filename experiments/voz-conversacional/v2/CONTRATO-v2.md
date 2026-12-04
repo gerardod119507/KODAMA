@@ -51,13 +51,10 @@ Los pendientes específicos usan `alumnoId`, `fecha`, `inicio`, `fin`,
 `ampm`, `hoy_o_proxima`, `recurrencia`, `asociacion`, `cantidad` o
 `grupo`. El orden de la lista determina cuál se pregunta primero.
 
-Para medir las dependencias, `crearLenguaje({catalogo, opciones})` propaga
-`opciones` a los módulos que ofrecen variantes. `{nlp:false}` ejecuta solo
-las reglas deterministas, `{chrono:false}` desactiva Chrono, y `{rrule:false}`
-usa una expansión semanal determinista equivalente. Si se prueba Recognizers,
-`{recognizers:true}` habilita el candidato durante el ensayo.
-Cada variante procesa exactamente el mismo corpus congelado. Los módulos de
-aplicación y sus pruebas unitarias no importan el corpus de evaluación.
+La versión integrada ejecuta reglas deterministas. La comparación con las
+bibliotecas candidatas se puede reproducir desde el commit del ensayo
+`18d5a600f3ebe38dd53caf2fb2311f68243b6ecd`. Los módulos de aplicación y sus
+pruebas unitarias mantienen sus ejemplos separados del corpus congelado.
 
 Los turnos de control, los permisos y la agenda solo los maneja el actor
 XState. La única confirmación posible es simulada. El bundle expone

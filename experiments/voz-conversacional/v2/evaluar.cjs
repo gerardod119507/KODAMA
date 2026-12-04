@@ -8,12 +8,6 @@ const corpus = require('./corpus/evaluacion.json');
 const v1 = require('../lenguaje.cjs');
 const v2 = require('./lenguaje.cjs');
 
-const variantes = {
-  nlp: {nlp: false},
-  chrono: {chrono: false},
-  rrule: {rrule: false},
-  recognizers: null,
-};
 const porcentaje = (n, total) => Number((100 * n / total).toFixed(2));
 const umbrales = {exactitud: 80, inventados: 0, pregunta: 90, rechazo: 5, duplicados: 0, ventaja: 25, p95Ms: 150};
 
@@ -35,30 +29,6 @@ function lineaBase() {
   const legacy = path.resolve(__dirname, '../../../js/voz.js');
   vm.runInNewContext(fs.readFileSync(legacy, 'utf8'), {window}, {filename: legacy});
   return v1.crearLenguaje({parser: window.KodamaVoz, catalogo: corpus.catalogo});
-}
-
-function candidatoRecognizers() {
-  const {recognizeDateTime, Culture, DateTimeOptions} = require('@microsoft/recognizers-text-date-time');
-  return (texto, referenciaLocal) => {
-    const entidades = [];
-    for (const hallazgo of recognizeDateTime(texto, Culture.Spanish, DateTimeOptions.None, referenciaLocal)) {
-      const valores = hallazgo.resolution?.values || [];
-      const fragmento = texto.slice(hallazgo.start, hallazgo.end + 1);
-      const base = {texto: fragmento, posicion: [hallazgo.start, hallazgo.end + 1]};
-      if (hallazgo.typeName === 'datetimeV2.date' && valores.length === 1 &&
-          /^\d{4}-\d{2}-\d{2}$/.test(valores[0].value)) {
-        entidades.push({...base, tipo: 'fecha', fecha: valores[0].value});
-      }
-      if (hallazgo.typeName === 'datetimeV2.duration' && valores.length === 1 &&
-          /\b(?:horas?|minutos?)\b/.test(fragmento) && !/\by (?:medi[ao]|cuarto)\b/.test(fragmento)) {
-        const minutos = Number(valores[0].value) / 60;
-        if (Number.isInteger(minutos) && minutos > 0 && minutos < 1440) {
-          entidades.push({...base, tipo: 'duracion', minutos});
-        }
-      }
-    }
-    return entidades;
-  };
 }
 
 function evaluarCaso(caso, resultado, previo) {
@@ -142,16 +112,8 @@ async function medir(interprete) {
 }
 
 async function evaluar() {
-  const variantesPedidas = process.argv.slice(2).filter(a => a.startsWith('--comparar='))
-    .flatMap(a => a.split('=')[1].split(','));
-  const crear = opciones => v2.crearLenguaje({catalogo: corpus.catalogo, opciones});
-  const [base, actual] = [await medir(lineaBase()), await medir(crear())];
-  const comparaciones = {};
-  for (const nombre of variantesPedidas) {
-    if (!Object.hasOwn(variantes, nombre)) throw Error('Variante desconocida: ' + nombre);
-    const opciones = nombre === 'recognizers' ? {reconocedor: candidatoRecognizers()} : variantes[nombre];
-    comparaciones[nombre] = await medir(crear(opciones));
-  }
+  const base = await medir(lineaBase());
+  const actual = await medir(v2.crearLenguaje({catalogo: corpus.catalogo}));
   const ventaja = Number((actual.exactitud.porcentaje - base.exactitud.porcentaje).toFixed(2));
   const puertas = {
     exactitud: actual.exactitud.porcentaje >= umbrales.exactitud,
@@ -166,7 +128,6 @@ async function evaluar() {
   const resumir = ({fallos, ...metricas}) => completos ? {...metricas, fallos} : metricas;
   console.log(JSON.stringify({
     corpus: corpus.casos.length, base: resumir(base), v2: resumir(actual), ventaja, umbrales, puertas,
-    comparaciones: Object.fromEntries(Object.entries(comparaciones).map(([k, v]) => [k, resumir(v)])),
   }, null, 2));
   if (process.argv.includes('--estricto') && Object.values(puertas).includes(false)) process.exitCode = 1;
 }

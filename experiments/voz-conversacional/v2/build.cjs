@@ -4,7 +4,6 @@ const {build} = require('esbuild');
 const fs = require('node:fs');
 const path = require('node:path');
 const {gzipSync} = require('node:zlib');
-const {dependencies} = require('./package.json');
 
 const destino = path.resolve(process.argv[2] || path.join(__dirname, 'dist', 'lenguaje-v2.js'));
 const maxGzip = 160 * 1024;
@@ -21,11 +20,6 @@ async function compilar() {
     minify: true,
     legalComments: 'eof',
     target: 'es2020',
-    define: {
-      KODAMA_CON_NLP: String(Boolean(dependencies['@nlpjs/nlp'])),
-      KODAMA_CON_CHRONO: String(Boolean(dependencies['chrono-node'])),
-      KODAMA_CON_RRULE: String(Boolean(dependencies.rrule)),
-    },
     metafile: true,
     write: false,
   });
