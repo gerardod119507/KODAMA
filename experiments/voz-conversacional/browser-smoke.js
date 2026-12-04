@@ -37,6 +37,13 @@
     assert(id('clases').children[0].textContent.includes('14:00 a 15:00'),'se movió la primera clase');
     assert(id('clases').children[1].textContent.includes('17:00 a 18:30'),'se perdió el período o la duración');
     id('reinicio').click();
+    etapa='confirmación de duración larga';
+    await send('Agenda una clase con Mateo Campos mañana de 08:00 a 14:00','Faltan datos o hay conflictos');
+    assert(id('confirmar').disabled,'se habilitó la simulación con una duración pendiente');
+    assert(id('pregunta').textContent.includes('¿Confirmas esa duración?'),'falta la pregunta de duración larga');
+    await send('sí confirmo','Revisión');
+    assert(id('clases').textContent.includes('08:00 a 14:00'),'duración larga no aceptada');
+    id('reinicio').click();
     etapa='aclaraciones de horario';
     await send('Tenemos clase con Elena Rojas mañana a las tres','Faltan datos o hay conflictos');
     assert(/mañana|tarde/.test(id('pregunta').textContent),'falta pregunta de período');
