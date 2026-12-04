@@ -240,6 +240,9 @@ function extraerHoras(texto, bloqueados) {
   const registrar = (index, cue) => {
     const reloj = leerReloj(texto, index, cue, bloqueados);
     if (!reloj) return;
+    // Una búsqueda sin preposición puede empezar dentro de los minutos,
+    // como «30 pm» dentro de «6:30 pm». Pertenece al reloj ya extraído.
+    if (todos.some(r => r.cursor < reloj.cursor && reloj.fin <= r.fin)) return;
     const duplicado = todos.findIndex(r => r.cursor === reloj.cursor);
     if (duplicado === -1) todos.push(reloj);
     else if (todos[duplicado].index > index) todos[duplicado] = reloj;
