@@ -8,6 +8,8 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
 const PATRON_DIA = '(?:domingos?|lunes|martes|miercoles|jueves|viernes|sabados?)';
 const PATRON_MES = '(?:' + MESES.join('|') + ')';
 const PATRON_PERIODO = '(?:(?:de|por|en) la (?:manana|tarde|noche|madrugada)|del mediodia|[ap]\\s*\\.?\\s*m\\b\\.?)';
+const FESTIVOS = {'navidad': [12, 25], 'nochebuena': [12, 24], 'ano nuevo': [1, 1]};
+const formatoFecha = new Intl.DateTimeFormat('es-BO', {timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long'});
 const HOY = new Intl.DateTimeFormat('en-GB', {
   timeZone: ZONA, year: 'numeric', month: '2-digit', day: '2-digit',
   hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
@@ -49,9 +51,15 @@ for (let i = 3; i < DECENAS.length; i++) {
 const NUMERO = '(?:\\d+|' + [...NUMEROS.keys()].sort((a, b) => b.length - a.length).join('|') + ')';
 const NUMERO_RELOJ = '(?:\\d{1,2}|' + [...NUMEROS].filter(([, n]) => n <= 59)
   .map(([palabra]) => palabra).sort((a, b) => b.length - a.length).join('|') + ')';
+const DIA_DEL_MES = '(?:primer[oa]?|1(?:er|ro|º|°)|' + NUMERO + ')';
+const ANIO_DESPUES = '(?:\\s+(?:de|del)(?:\\s+ano)?\\s+(\\d{4}))?';
 
 function numero(texto) {
   return /^\d+$/.test(texto) ? Number(texto) : NUMEROS.get(texto);
+}
+
+function numeroDeDia(texto) {
+  return /^(?:primer|1(?:er|ro|º|°))/.test(texto) ? 1 : numero(texto);
 }
 
 function cantidades(texto) {
@@ -99,24 +107,77 @@ function fechaSemana(dia, ref, modificador) {
   return offset ? {fecha: sumar(ref.hoy, offset)} : {fecha: ref.hoy, pendiente: 'hoy_o_proxima'};
 }
 
+function reservarFestivos(texto, ref, reservar) {
+  const nombre = '(navidad|noche\\s?buena|ano nuevo)';
+  const patron = new RegExp('\\b(?:(' + NUMERO + ')\\s+dias?\\s+(antes|despues)\\s+d(?:e|el)\\s+' +
+    '(?:(?:la|el dia de)\\s+)?)?' + nombre + ANIO_DESPUES + '\\b', 'g');
+  for (const m of texto.matchAll(patron)) {
+    const clave = m[3].replace('noche buena', 'nochebuena');
+    const [mes, dia] = FESTIVOS[clave];
+    let anio = Number(m[4] || ref.hoy.slice(0, 4));
+    if (!m[4] && iso(anio, mes, dia) < ref.hoy) anio++;
+    const offset = m[1] ? numero(m[1]) * (m[2] === 'antes' ? -1 : 1) : 0;
+    reservar(m, sumar(iso(anio, mes, dia), offset), {festivo: clave});
+  }
+}
+
+function conciliarFechaYDía(texto, fechas) {
+  const ordenadas = fechas.slice().sort((a, b) => a.posicion[0] - b.posicion[0]);
+  const salida = [];
+  for (let i = 0; i < ordenadas.length; i++) {
+    const a = ordenadas[i];
+    const b = ordenadas[i + 1];
+    const sonDistintas = b && (a.dia === undefined) !== (b.dia === undefined);
+    if (!sonDistintas || !a.fecha || !b.fecha ||
+        !/^\s*,?\s*(?:(?:el|dia|fecha)\s+)*$/.test(texto.slice(a.posicion[1], b.posicion[0]))) {
+      salida.push(a);
+      continue;
+    }
+    const [semanal, concreta] = a.dia === undefined ? [b, a] : [a, b];
+    if (!concreta.calendario && !concreta.festivo) {
+      salida.push(a);
+      continue;
+    }
+    const posicion = [a.posicion[0], b.posicion[1]];
+    if (civil(concreta.fecha).getUTCDay() === semanal.dia) {
+      salida.push({...concreta, posicion});
+    } else {
+      const fechaOpciones = [semanal.fecha, concreta.fecha];
+      const opciones = fechaOpciones.map(f => formatoFecha.format(civil(f)));
+      salida.push(entidad('fecha', ...posicion, {
+        conflictoFecha: true, fechaOpciones,
+        problema: 'Las dos fechas no coinciden. ¿Quieres el ' + opciones[0] + ' o el ' + opciones[1] + '?',
+      }));
+    }
+    i++;
+  }
+  return salida;
+}
+
 function extraerFechas(texto, ref) {
   const fechas = [];
-  const reservar = (m, valor) => {
-    const propuesta = fechaEntidad(m.index, m.index + m[0].length, valor, ref.hoy);
+  const reservar = (m, valor, detalle = {}) => {
+    const propuesta = {...fechaEntidad(m.index, m.index + m[0].length, valor, ref.hoy), ...detalle};
     if (!fechas.some(f => solapa(f, propuesta))) fechas.push(propuesta);
   };
-  for (const m of texto.matchAll(/\b(\d{4})-(\d\d)-(\d\d)\b/g)) reservar(m, iso(m[1], m[2], m[3]));
+  for (const m of texto.matchAll(/\b(\d{4})-(\d\d)-(\d\d)\b/g)) reservar(m, iso(m[1], m[2], m[3]), {calendario: true});
   for (const m of texto.matchAll(/\b(\d{1,2})([/.-])(\d{1,2})(?:\2(\d{4}|\d{2}))?\b/g)) {
     // Una fracción con punto o guion requiere año. Evita tratar horas o rangos
     // dictados con puntuación como fechas numéricas.
     if (m[2] !== '/' && !m[4]) continue;
     const anio = m[4]?.length === 2 ? 2000 + Number(m[4]) : m[4] || ref.hoy.slice(0, 4);
-    reservar(m, iso(anio, m[3], m[1]));
+    reservar(m, iso(anio, m[3], m[1]), {calendario: true});
   }
-  const fechaEnPalabras = new RegExp('\\b(primero|' + NUMERO + ')\\s+de\\s+(' + PATRON_MES + ')(?:\\s+de(?:l ano)?\\s+(\\d{4}))?\\b', 'g');
+  const fechaConAnioAntes = new RegExp('\\b(?:(?:el\\s+)?ano\\s+)?(\\d{4})\\s+(?:el\\s+)?(?:dia\\s+)?(' +
+    DIA_DEL_MES + ')\\s+de\\s+(' + PATRON_MES + ')\\b', 'g');
+  for (const m of texto.matchAll(fechaConAnioAntes)) {
+    reservar(m, iso(m[1], MESES.indexOf(m[3]) + 1, numeroDeDia(m[2])), {calendario: true});
+  }
+  const fechaEnPalabras = new RegExp('\\b(' + DIA_DEL_MES + ')\\s+de\\s+(' + PATRON_MES + ')' + ANIO_DESPUES + '\\b', 'g');
   for (const m of texto.matchAll(fechaEnPalabras)) {
-    reservar(m, iso(m[3] || ref.hoy.slice(0, 4), MESES.indexOf(m[2]) + 1, m[1] === 'primero' ? 1 : numero(m[1])));
+    reservar(m, iso(m[3] || ref.hoy.slice(0, 4), MESES.indexOf(m[2]) + 1, numeroDeDia(m[1])), {calendario: true});
   }
+  reservarFestivos(texto, ref, reservar);
   const relativos = {
     'anteayer': -2, 'antes de ayer': -2, 'ayer': -1, 'hoy': 0,
     'esta manana': 0, 'esta tarde': 0, 'esta noche': 0, 'manana': 1, 'pasado manana': 2,
@@ -157,7 +218,7 @@ function extraerFechas(texto, ref) {
       semana: primeraFecha, problema: '¿Qué día de esa semana será la clase?',
     }));
   }
-  return fechas;
+  return conciliarFechaYDía(texto, fechas);
 }
 
 function periodoDe(texto) {
@@ -224,7 +285,8 @@ function salidaReloj(reloj, periodo, campo) {
   const elegido = reloj.medianoche ? 'am' : reloj.periodo || periodo;
   if (elegido) {
     const valor = resolverReloj(literal, elegido);
-    return valor ? {[campo]: valor} : {problema: '¿Cuál es la hora correcta? El horario y el período se contradicen.'};
+    const clave = campo === 'inicio' ? 'periodoInicio' : 'periodoFin';
+    return valor ? {[campo]: valor, [clave]: elegido} : {problema: '¿Cuál es la hora correcta? El horario y el período se contradicen.'};
   }
   if (reloj.explicito) return {[campo]: hhmm(hora * 60 + minuto)};
   const clave = campo === 'inicio' ? 'relojInicio' : 'relojFin';
@@ -247,6 +309,17 @@ function corregirFin(relojes, texto) {
     }
   }
   return resultado;
+}
+
+function corregirInicio(relojes, texto) {
+  return relojes.filter((actual, i) => {
+    const desde = relojes[i + 1];
+    const hasta = relojes[i + 2];
+    if (actual.clase !== 'inicio' || desde?.clase !== 'desde' || !hasta) return true;
+    const previo = texto.slice(actual.fin, desde.index);
+    return !(/^\s*$/.test(texto.slice(desde.fin, hasta.index)) &&
+      (marcaCorreccion.test(previo) || /^\s*$/.test(previo) && actual.hora === desde.hora && actual.minuto === desde.minuto));
+  });
 }
 
 function solicitarConfirmacion(datos, reloj) {
@@ -298,7 +371,7 @@ function extraerHoras(texto, bloqueados) {
   todos.sort((a, b) => a.index - b.index || b.fin - a.fin);
 
   const horas = [];
-  const relojes = corregirFin(todos, texto);
+  const relojes = corregirInicio(corregirFin(todos, texto), texto);
   for (let i = 0; i < relojes.length; i++) {
     const a = relojes[i];
     const b = relojes[i + 1];

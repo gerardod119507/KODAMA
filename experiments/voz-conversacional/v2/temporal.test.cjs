@@ -40,6 +40,36 @@ test('fecha numérica española no se confunde con una hora', () => {
   ]);
 });
 
+test('año al inicio o al final y ordinal del primer día no crean relojes', () => {
+  const diciembre = {...ctx, ahora: new Date('2026-12-04T12:00:00Z')};
+  for (const [fechaDicha, fecha] of [['el 3 de enero del 2027', '2027-01-03'],
+    ['para el año 2027 3 de enero', '2027-01-03'], ['el primero de enero del 2027', '2027-01-01']]) {
+    assert.deepEqual(valores(T.extraerTiempos(fechaDicha + ' de 3 a 4 de la tarde', diciembre), 'tipo', 'fecha', 'inicio', 'fin'),
+      [['fecha', fecha, null, null], ['rango', null, '15:00', '16:00']], fechaDicha);
+  }
+  assert.equal(T.extraerTiempos('1994 el 8 de marzo', diciembre)[0].pendiente, 'pasada');
+});
+
+test('festivos y diferencias relativas se calculan en el año correspondiente', () => {
+  const diciembre = {...ctx, ahora: new Date('2026-12-04T12:00:00Z')};
+  for (const [frase, esperada] of [['Navidad', '2026-12-25'], ['Nochebuena', '2026-12-24'],
+    ['un día después de Navidad', '2026-12-26'], ['un día antes de Año Nuevo', '2026-12-31'],
+    ['dos días después de Año Nuevo', '2027-01-03'], ['Año Nuevo del 2028', '2028-01-01']]) {
+    assert.equal(T.extraerTiempos(frase, diciembre)[0].fecha, esperada, frase);
+  }
+});
+
+test('un festivo y un día de semana incompatible generan una fecha pendiente', () => {
+  const diciembre = {...ctx, ahora: new Date('2026-12-04T12:00:00Z')};
+  const fechas = T.extraerTiempos('el siguiente viernes un día antes de Navidad y también el 28 de diciembre', diciembre);
+  assert.equal(fechas.length, 2);
+  assert.equal(fechas[0].fecha, undefined);
+  assert.deepEqual(fechas[0].fechaOpciones, ['2026-12-11', '2026-12-24']);
+  assert.match(fechas[0].problema, /viernes.*jueves/);
+  assert.equal(fechas[1].fecha, '2026-12-28');
+  assert.equal(T.extraerTiempos('el jueves 24 de diciembre', diciembre)[0].fecha, '2026-12-24');
+});
+
 test('offsets cubren Unicode descompuesto y no indexan por grafemas', () => {
   const texto = '📚 mie\u0301rcoles a las seis de la tarde';
   const [fecha, hora] = extraer(texto);
@@ -110,6 +140,12 @@ test('el fin desnudo puede continuar el período verbal del inicio', () => {
   assert.equal(rango.inicio, '09:00');
   assert.equal(rango.fin, undefined);
   assert.equal(rango.pendiente, 'ampm');
+});
+
+test('una hora reiterada al comienzo de un rango conserva solamente el rango', () => {
+  const horas = extraer('a las 3 de 3 a 5 de la tarde');
+  assert.deepEqual(valores(horas, 'tipo', 'inicio', 'fin', 'periodoInicio', 'periodoFin'),
+    [['rango', '15:00', '17:00', 'pm', 'pm']]);
 });
 
 test('una autocorrección conserva solo el último fin de una clase', () => {
