@@ -1,0 +1,24 @@
+# 2026-12-04 — Agente D, composición e integración web
+
+El laboratorio web carga el intérprete v2 al abrir el panel. El código del
+micrófono sigue entregando el texto reconocido y el laboratorio usa v2 cuando
+el usuario envía la instrucción. La comparación con el intérprete anterior
+vive en la evaluación de Node. El historial voluntario sigue registrando
+dictado, respuestas y revisiones por cuenta.
+
+El actor espera la interpretación asíncrona y aplica el mismo validador de
+agenda antes de revisar o confirmar una simulación. Identifica cambios de
+catálogo antes de interpretar otro turno y descarta la respuesta de una
+ejecución cancelada. Los ID locales sobreviven a correcciones posicionales y
+retiros de otras filas. La interfaz descarta el borrador al cambiar de sesión.
+
+El empaquetado web verifica conjuntamente los bytes gzip del iniciador, el
+intérprete, XState, el actor y el validador. El service worker incorpora los
+módulos opcionales al instalar su caché. La prueba Chromium intercepta un
+posible acceso al intérprete legado y comprueba el diálogo, el dictado
+simulado, la revisión y la confirmación con datos ficticios y un adaptador
+que admite únicamente las dos lecturas previstas.
+
+La suite del actor y de decisiones ejecutó 18 pruebas con 18 éxitos. La suite
+de la aplicación, los casos de composición y Chromium se verifican con los
+módulos integrados.

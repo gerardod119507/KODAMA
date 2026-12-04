@@ -1,0 +1,112 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {waitFor} = require('xstate');
+const {crearMotor} = require('../motor.cjs');
+const {crearLenguaje, ZONA} = require('./lenguaje.cjs');
+
+const catalogo = [
+  {id: 'prueba-1', nombre: 'Celia Galván'},
+  {id: 'prueba-2', nombre: 'Iván Doria'},
+  {id: 'prueba-3', nombre: 'Celia Ruiz'},
+];
+const ahora = new Date('2026-12-10T14:00:00Z');
+const entrada = texto => ({texto, origen: 'texto', ahora, zonaHoraria: ZONA});
+const crear = () => crearLenguaje({catalogo, opciones: {nlp: false}});
+const publicarTurno = async (lenguaje, texto, turno = null) => lenguaje.interpretar(entrada(texto), turno?.estado);
+const ver = r => r.clases.map(({alumnoId, fecha, inicio, fin}) => [alumnoId, fecha, inicio, fin]);
+
+test('la pregunta de período precede a la de duración, sin inventar horarios', async () => {
+  const lenguaje = crear();
+  const inicial = await publicarTurno(lenguaje, 'Iván Doria tiene clase el sábado a las cinco');
+  assert.equal(inicial.version, 1);
+  assert.equal(inicial.intencion, 'agendar');
+  assert.equal(inicial.pendientes[0].campo, 'ampm');
+  assert.deepEqual(ver(inicial), [['prueba-2', '2026-12-12', null, null]]);
+  const periodo = await publicarTurno(lenguaje, 'de la tarde', inicial);
+  assert.equal(periodo.pendientes[0].campo, 'fin');
+  assert.deepEqual(ver(periodo), [['prueba-2', '2026-12-12', '17:00', null]]);
+  const duracion = await publicarTurno(lenguaje, 'durará una hora y media', periodo);
+  assert.equal(duracion.listoParaValidar, true);
+  assert.deepEqual(ver(duracion), [['prueba-2', '2026-12-12', '17:00', '18:30']]);
+  assert.equal(duracion.clases[0].idLocal, inicial.clases[0].idLocal);
+  assert.equal(inicial.clases[0].inicio, null);
+});
+
+test('una corrección posicional y el retiro conservan la identidad de las otras filas', async () => {
+  const lenguaje = crear();
+  const agenda = await publicarTurno(lenguaje,
+    'Agenda dos clases con Iván Doria, el viernes de 15:00 a 16:00 y el sábado de 15:00 a 16:30');
+  assert.equal(agenda.clases.length, 2);
+  const ids = agenda.estado.ids;
+  const corregida = await publicarTurno(lenguaje, 'Cambia la segunda a las 5 de la tarde', agenda);
+  assert.equal(corregida.intencion, 'corregir');
+  assert.deepEqual(corregida.estado.ids, ids);
+  assert.deepEqual(ver(corregida), [
+    ['prueba-2', '2026-12-11', '15:00', '16:00'],
+    ['prueba-2', '2026-12-12', '17:00', '18:30'],
+  ]);
+  const retiro = await publicarTurno(lenguaje, 'Retira la primera', corregida);
+  assert.deepEqual(retiro.estado.ids, ids.slice(1));
+  assert.deepEqual(ver(retiro), [['prueba-2', '2026-12-12', '17:00', '18:30']]);
+});
+
+test('pregunta por alumno ambiguo y conserva las opciones hasta una selección', async () => {
+  const lenguaje = crear();
+  const inicial = await publicarTurno(lenguaje, 'Clase con Celia pasado mañana de 16:00 a 17:00');
+  assert.equal(inicial.pendientes[0].campo, 'alumnoId');
+  assert.equal(inicial.clases[0].alumnoId, null);
+  assert.deepEqual(inicial.clases[0].candidatos.map(c => c.id).sort(), ['prueba-1', 'prueba-3']);
+  const afirmacion = await publicarTurno(lenguaje, 'sí', inicial);
+  assert.equal(afirmacion.clases[0].alumnoId, null);
+  const aclaracion = await publicarTurno(lenguaje, 'Celia Ruiz', afirmacion);
+  assert.equal(aclaracion.clases[0].alumnoId, 'prueba-3');
+  assert.equal(aclaracion.listoParaValidar, true);
+});
+
+test('el actor v2 descarta el catálogo anterior y revalida para simular una confirmación', async () => {
+  let activos = catalogo;
+  let validaciones = 0;
+  const actor = crearMotor({
+    ahora: () => ahora,
+    api: {listarAlumnos: async () => activos},
+    validar: async () => {
+      validaciones++;
+      return {estado: 'valido', conflictos: [], avisos: []};
+    },
+  });
+  const enviar = texto => {
+    actor.send({type: 'TEXTO', texto});
+    return waitFor(actor, s => s.value !== 'procesando', {timeout: 4000});
+  };
+  try {
+    const lista = await enviar('Iván Doria tiene clase mañana de 5 a 7 de la noche');
+    assert.equal(lista.value, 'revision');
+    assert.equal(validaciones, 1);
+    const sim = await enviar('Confirma la simulación');
+    assert.equal(sim.value, 'confirmado');
+    assert.equal(validaciones, 2);
+    activos = catalogo.filter(c => c.id !== 'prueba-2');
+    const cambio = await enviar('Confirma la simulación');
+    assert.equal(cambio.value, 'esperando');
+    assert.deepEqual(cambio.context.clases, []);
+    assert.equal(validaciones, 2);
+  } finally {
+    actor.stop();
+  }
+});
+
+test('una orden fuera de alcance o negada no altera el borrador', async () => {
+  const lenguaje = crear();
+  const inicial = await publicarTurno(lenguaje, 'Celia Galván tiene clase mañana a las 16:00');
+  for (const [texto, intencion] of [
+    ['Agenda el sábado y registra un pago', 'fuera_de_alcance'],
+    ['No quiero agendar el sábado a las seis', 'desconocida'],
+  ]) {
+    const r = await publicarTurno(lenguaje, texto, inicial);
+    assert.equal(r.intencion, intencion);
+    assert.deepEqual(r.estado, inicial.estado);
+    assert.equal(r.listoParaValidar, false);
+  }
+});
