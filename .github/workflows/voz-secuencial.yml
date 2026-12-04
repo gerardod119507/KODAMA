@@ -1,7 +1,7 @@
 name: Laboratorio conversacional
 on:
   push:
-    branches: ['chatgpt/voz-*', 'codex/voz-v2', 'codex/voz-v2-ronda2']
+    branches: ['chatgpt/voz-*', 'codex/voz-v2', 'codex/voz-v2-ronda2', 'claude/voz-*']
   workflow_dispatch:
 permissions:
   contents: read

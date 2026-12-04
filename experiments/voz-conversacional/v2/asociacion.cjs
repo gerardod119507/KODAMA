@@ -344,7 +344,10 @@ function preguntarCantidad(numeros) {
 
 function asociar({menciones = [], tiempos = [], cantidad = null, previo = null} = {}) {
   const texto = typeof previo?.texto === 'string' ? previo.texto : '';
-  const marcasTambien = [...texto.matchAll(/\btambi[eé]n\b/gi)].map(m => m.index);
+  // «también» y «el mismo lunes / el mismo día» heredan el período (tarde o
+  // noche) de la clase anterior cuando la hora nueva no lo dice.
+  const marcasTambien = [...texto.matchAll(/\b(?:tambi[eé]n|el mism[oa] (?:d[ií]a|fecha|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo))\b/gi)]
+    .map(m => m.index);
   const partes = dividir(texto, menciones, tiempos);
   const {totales, locales} = resumirCantidades(partes.map(p => p.texto));
   const total = totales.length === 1 ? totales[0] : totales.length ? null : cantidad;

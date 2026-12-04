@@ -5,6 +5,7 @@ const {clasificar} = require('./nlu.cjs');
 const {buscarAlumnos} = require('./alumnos.cjs');
 const {asociar, detectarCantidad, cantidadesMencionadas, identidadTiempo} = require('./asociacion.cjs');
 const {expandirRecurrencia} = require('./recurrencia.cjs');
+const {normalizarDictado} = require('./normalizar.cjs');
 
 const ZONA = 'America/La_Paz';
 const MAX_CLASES = 100;
@@ -514,8 +515,8 @@ function crearLenguaje({catalogo} = {}) {
   const activos = catalogo.map(identificacion);
 
   async function interpretar(entrada, estadoAnterior = null) {
-    const texto = typeof entrada?.texto === 'string' ? entrada.texto.trim() : '';
     const ahora = entrada?.ahora;
+    const texto = typeof entrada?.texto === 'string' ? normalizarDictado(entrada.texto, ahora) : '';
     const previo = leerBorrador(estadoAnterior);
     const referenciaValida = ahora instanceof Date && Number.isFinite(ahora.getTime());
     const referencia = referenciaValida ? temporal.referencia(ahora) : {};
