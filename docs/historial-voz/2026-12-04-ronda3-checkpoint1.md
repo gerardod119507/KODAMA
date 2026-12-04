@@ -33,7 +33,7 @@
 
 - «martes y jueves de 1 a 2 y de 3 a 4» sigue preguntando (regla 11, checkpoint 3).
 - Nombres mal oídos más allá de lo que ya tolera `alumnos.cjs` (checkpoint 2).
-- Quitar los intérpretes viejos (`js/voz.js` salvo el micrófono, y el v1 del laboratorio): propuesto para el checkpoint 4, cuando ya no sirvan de comparación ni de respaldo.
+- Quitar los intérpretes viejos (`js/voz.js` salvo el micrófono, y el v1 del laboratorio): propuesto para el checkpoint 4, cuando ya no sirvan de comparación ni de respaldo. **Decisión del propietario:** en ese checkpoint también desaparece de la página la sección «Reconocimiento de voz (prueba)» de Configuración.
 
 ## Estado
 
