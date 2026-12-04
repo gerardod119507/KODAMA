@@ -23,7 +23,11 @@ Este directorio conserva las decisiones, investigaciones, resultados de pruebas 
 
 | 2026-12-03 | [Historial local de pruebas de voz](2026-12-03-historial-pruebas-voz.md) |
 
+| 2026-12-03 | [Pruebas reales, disconformidad y reconstrucción del laboratorio](2026-12-03-reconstruccion-laboratorio.md) |
+
 ## Reglas para continuar
+
+**Decisión posterior:** la reconstrucción del laboratorio debe independizar su comprensión de `js/voz.js` e incorporar realmente las bibliotecas acordadas. El documento de reconstrucción tiene prioridad sobre las decisiones anteriores de reutilización del intérprete.
 
 - Leer primero el historial, después la investigación y después el código vigente de `js/voz.js` y sus pruebas.
 - Conservar lo que funciona; no reescribir ni incorporar dependencias sin demostrar una mejora con pruebas.
