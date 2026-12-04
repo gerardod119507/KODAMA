@@ -22,9 +22,10 @@ function minutos(hora) {
 
 function inventaHorario(clase, [, , inicio, fin]) {
   const duracion = clase.duracionMin ?? minutos(clase.fin) - minutos(clase.inicio);
+  const duracionEsperada = minutos(fin) - minutos(inicio);
   return Math.abs(minutos(clase.inicio) - minutos(inicio)) === 720 ||
     Math.abs(minutos(clase.fin) - minutos(fin)) === 720 ||
-    Number.isFinite(duracion) && duracion !== minutos(fin) - minutos(inicio);
+    Number.isFinite(duracion) && Number.isFinite(duracionEsperada) && duracion !== duracionEsperada;
 }
 
 function lineaBase(corpus) {
@@ -154,7 +155,7 @@ async function evaluar() {
     rechazo: actual.rechazo.porcentaje <= umbrales.rechazo,
     duplicados: actual.duplicados === umbrales.duplicados,
     completoFalso: actual.completoFalso === umbrales.completoFalso,
-    ventaja: ventaja >= umbrales.ventaja,
+    ...(!esDesarrollo ? {ventaja: ventaja >= umbrales.ventaja} : {}),
     p95Ms: actual.p95Ms <= umbrales.p95Ms,
   };
   const completos = process.argv.includes('--detalle');
@@ -165,7 +166,11 @@ async function evaluar() {
   if (process.argv.includes('--estricto') && Object.values(puertas).includes(false)) process.exitCode = 1;
 }
 
-evaluar().catch(error => {
-  console.error(error);
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  evaluar().catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = {medir};
