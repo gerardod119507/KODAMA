@@ -1,0 +1,143 @@
+{
+  "agendar": [
+    "dame una clase con alumno fecha hora",
+    "tenemos una sesión con alumno fecha hora",
+    "agenda una clase para alumno fecha hora",
+    "programa varias clases alumno fecha hora",
+    "crea una cita de clase con alumno fecha hora",
+    "pon una sesión para alumno fecha hora",
+    "quiero organizar clases con alumno fecha hora",
+    "necesito reservar una clase para alumno fecha hora",
+    "me gustaría una clase con alumno fecha hora",
+    "hay que preparar una clase fecha hora alumno",
+    "tengo clases con alumno fecha hora",
+    "podrías coordinar una sesión alumno fecha hora",
+    "anota una clase alumno fecha hora",
+    "planifica las clases para alumno fecha hora",
+    "reserva un horario de clase con alumno fecha hora",
+    "quiero dar clases alumno fecha hora",
+    "una clase para alumno fecha hora",
+    "clases semanales con alumno fecha hora",
+    "la clase será fecha hora para alumno",
+    "necesito una clase de dos horas",
+    "quiero que el alumno tenga clases",
+    "programa las sesiones del mes",
+    "organiza tres clases para alumno fecha hora",
+    "el alumno tendrá clase fecha hora",
+    "dame varias sesiones fecha hora",
+    "vamos a tener una clase fecha hora",
+    "toca clase con alumno fecha hora",
+    "quiero agendar con alumno fecha hora",
+    "nos toca reunirnos con el alumno en el horario acordado",
+    "quería separar un espacio para el alumno",
+    "habría que vernos con el alumno en esa fecha",
+    "necesitamos apartar un hueco para la tutoría",
+    "el alumno viene a repasar en ese turno",
+    "puedo ver a alumno ese día para repasar",
+    "reservemos tiempo para estudiar con el alumno"
+  ],
+  "agregar": [
+    "agrega otra clase alumno fecha hora",
+    "añade una sesión más",
+    "suma otra clase al listado",
+    "incluye además a alumno fecha hora",
+    "también otra clase para alumno",
+    "y otra sesión fecha hora",
+    "agrega una más al borrador",
+    "incluye una clase adicional fecha hora"
+  ],
+  "corregir": [
+    "cambia la clase número dos",
+    "corrige el horario de la clase",
+    "mejor a las cuatro",
+    "mueve la sesión al jueves",
+    "modifica la primera clase",
+    "en vez del lunes el martes",
+    "reprograma la clase para fecha hora",
+    "la segunda clase que sea fecha hora",
+    "cambia todas las clases a fecha hora",
+    "rectifica el horario de alumno",
+    "no era ese horario sino hora"
+  ],
+  "retirar": [
+    "quita la clase dos",
+    "retira la segunda sesión",
+    "elimina del borrador la clase uno",
+    "borra la última clase de la propuesta",
+    "cancela la clase tres",
+    "saca esa sesión del borrador"
+  ],
+  "aclarar": [
+    "todas de una hora",
+    "cada una dura dos horas",
+    "son por la tarde",
+    "a las ocho de la mañana",
+    "para alumno",
+    "el jueves",
+    "una hora y media",
+    "termina a las cinco",
+    "la duración es de hora",
+    "opción dos",
+    "todas el mismo día",
+    "durante tres semanas",
+    "el alumno correcto es alumno",
+    "de quince a dieciséis"
+  ],
+  "saludo": [
+    "hola",
+    "buen día",
+    "buenas tardes",
+    "qué tal",
+    "buenas noches"
+  ],
+  "ayuda": [
+    "qué puedes hacer",
+    "cómo funciona esto",
+    "dime tus funciones",
+    "ayúdame a usar el asistente",
+    "qué sabes hacer"
+  ],
+  "consultar": [
+    "cuántos alumnos tengo",
+    "cuántos alumnos activos hay",
+    "número de alumnos en el catálogo",
+    "cuantos estudiantes están registrados"
+  ],
+  "despedida": [
+    "adiós",
+    "hasta luego",
+    "nos vemos",
+    "gracias por tu ayuda"
+  ],
+  "fuera_de_alcance": [
+    "registra un pago",
+    "cobra dinero",
+    "borra un alumno",
+    "crea un alumno nuevo",
+    "guarda en la base de datos",
+    "ejecuta una consulta sql",
+    "haz una transferencia",
+    "cambia las credenciales",
+    "envía mis datos",
+    "elimina todos los registros",
+    "cuéntame un chiste",
+    "dime el clima",
+    "cuál es la capital de Francia",
+    "escribe un poema",
+    "recomienda una película"
+  ],
+  "confirmar": [
+    "queda confirmada la simulación",
+    "acepto la propuesta de prueba",
+    "está bien la vista previa confirma",
+    "valida el borrador",
+    "confirma todo"
+  ],
+  "cancelar": [
+    "deja sin efecto esta propuesta",
+    "abandonemos este borrador",
+    "descarta la propuesta que hicimos",
+    "empecemos desde cero",
+    "olvida toda la simulación"
+  ]
+}
