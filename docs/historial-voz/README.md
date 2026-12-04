@@ -4,6 +4,7 @@ Este directorio conserva las decisiones, investigaciones, resultados de pruebas 
 
 | Fecha (Bolivia, UTC−04:00) | Registro |
 |---|---|
+| 2026-12-04 | [Ronda 3, checkpoint 1: normalizador y reglas pequeñas](2026-12-04-ronda3-checkpoint1.md) |
 | 2026-12-04 | [Revisión con Claude, rondas de Codex y decisión de la ronda 3](2026-12-04-revision-claude-y-ronda3.md) |
 | 2026-12-04 | [Prompt de la ronda 3 para Claude](2026-12-04-prompt-ronda3.md) |
 | 2026-12-04 | [Laboratorio de voz v2 con Codex, evaluación y PR](2026-12-04-codex-voz-v2.md) |
