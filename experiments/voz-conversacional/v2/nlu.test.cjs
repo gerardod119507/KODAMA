@@ -76,3 +76,40 @@ test('la misma frase de fecha es una aclaración solo si hay un borrador', async
   assert.equal((await clasificar(frase)).intencion, 'desconocida');
   assert.equal((await clasificar(frase, {hayBorrador: true})).intencion, 'aclarar');
 });
+
+test('una clase al inicio permite una orden que encadena varias', async () => {
+  const texto = 'programa una clase para el martes para Dina Ladera luego con Ramón Linar el jueves y por último una clase con Yara Silvestre el domingo';
+  assert.equal((await clasificar(texto)).intencion, 'agendar');
+});
+
+test('una orden sin sustantivo puede apoyarse en las dos pistas de entidades', async () => {
+  const texto = 'Dina Ladera pasado mañana a las once de la mañana una hora';
+  assert.equal((await clasificar(texto, {tieneAlumno: true, tieneHorario: true})).intencion, 'agendar');
+  assert.equal((await clasificar(texto, {tieneAlumno: true})).intencion, 'desconocida');
+  assert.equal((await clasificar(texto, {tieneHorario: true})).intencion, 'desconocida');
+  assert.equal((await clasificar('pon a Dina Ladera para mañana', {tieneAlumno: true})).intencion, 'agendar');
+});
+
+test('el contexto respeta los controles y las operaciones ajenas', async () => {
+  const pistas = {hayBorrador: true, tieneAlumno: true, tieneHorario: true};
+  assert.equal((await clasificar('cambia la segunda a las 5', pistas)).intencion, 'corregir');
+  assert.equal((await clasificar('no pongas a Dina el viernes a las doce', pistas)).intencion, 'desconocida');
+  assert.equal((await clasificar('llama a Dina el viernes al mediodía', pistas)).intencion, 'fuera_de_alcance');
+});
+
+test('las consultas de deuda quedan fuera de alcance con o sin palabras contables', async () => {
+  for (const texto of [
+    'Averigua cuánto nos debe Gina del Valle hasta el viernes',
+    'Dime qué me sigue debiendo Iván Piedralarga',
+    '¿Cuánto le debemos a Nadia Zarza?',
+    '¿Cuánto queda por cobrarle a Milo Arboleda?',
+    'Pon una clase de nueve a diez y dime cuánto debe Rosa Rocío',
+  ]) {
+    assert.equal((await clasificar(texto, {tieneAlumno: true, tieneHorario: true})).intencion, 'fuera_de_alcance', texto);
+  }
+  for (const texto of [
+    'Programa una clase que debe durar una hora',
+    'Organiza estas clases en total deben ser dos',
+    'Anota una clase de 15 a 16 que me debe servir para repasar',
+  ]) assert.equal((await clasificar(texto)).intencion, 'agendar', texto);
+});

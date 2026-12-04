@@ -3,14 +3,17 @@
 const normalizar = texto => texto.normalize('NFD').replace(/\p{M}/gu, '')
   .toLowerCase().replace(/[^a-z0-9\s:/]/g, ' ').replace(/\s+/g, ' ').trim();
 
-const pagos = /\b(?:pagos?|pagar|cobros?|cobra|cobrar|cobrale|cobrales|facturas?|facturar|transferencias?|transfiere|transfierele|deudas?|recibos?|tarifas?|precios?|saldo)\b/;
+const pagos = /\b(?:pagos?|pagar|cobros?|cobra|cobrar(?:le|les|lo|la|los|las)?|cobrale|cobrales|facturas?|facturar|transferencias?|transfiere|transfierele|deudas?|adeud(?:a|an|amos|ar|aba|aban|ado)|abonos?|recibos?|tarifas?|precios?|saldo)\b/;
+// «Deber» expresa también obligación. Un infinitivo como «durar» o «ser» no expresa deuda.
+const deuda = /\b(?:cuant[oa]s?|que|quien(?:es)?|me|nos|te|le|les)\s+(?:(?:me|nos|te|le|les|todavia|aun|sigue|siguen|esta|estan)\s+){0,4}(?:debe[sn]?|debemos|debiendo|debia[sn]?|deberi(?:a|an|amos))\b(?!\s+(?:de\s+)?[a-z]+(?:ar|er|ir)\b)/;
+const contactoAjeno = /\b(?:contacta(?:me|le|les)?|llama(?:me|le|les)?|telefonea(?:me|le|les)?)\s+(?:a|al|por)\b/;
 const datosPrivados = /\b(?:credenciales?|contrasenas?|comando|sql|base de datos|supabase|datos privados|correo electronico)\b/;
 const mutarCatalogo = /\b(?:agrega|anade|crea(?:r)?|registra|borra|borrar|elimina|archiva|edita|actualiza|modifica|desactiva|bloquea|saca)\s+(?:(?:a|de|al|el|la|los|las|un|una|todos|todas|mis|sus|estos|esos|otro|otra)\s+){0,4}(?:alumnos?|estudiantes?|tutores?|cuentas?|usuarios?|registros?|contactos?)\b/;
 const operacionAjena = /\b(?:manda(?:le)?|envia(?:le)?|escribe(?:le)?|muestra(?:me)?|exporta|comparte|llama|abre|enciende|prende|apaga|reinicia|consulta|dime|cuenta(?:me)?)\b[^.!?]{0,80}\b(?:correo|mensaje|whatsapp|contacto|telefono|luz|aparato|television|chiste|clima|poema)\b/;
 const guardar = /\b(?:guarda(?:r|me)?|graba|publica|ejecuta)\b/;
 
 const clase = /\b(?:clases?|sesiones?|lecciones?|tutorias?)\b/;
-const imperativoAgenda = /\b(?:agenda(?:me|le|mos|r)?|agende(?:s|mos|n)?|programa(?:me|le|mos|r)?|programe(?:s|mos|n)?|reserva(?:me|le|r)?|prepara(?:me|le|r)?|anota(?:me|le|r)?|planifica(?:me|r)?|organiza(?:me|r)?|coordina(?:me|r)?|pon(?:le|me|les|nos)|aparta(?:me|le|r)?)\b/;
+const imperativoAgenda = /\b(?:agenda(?:me|le|mos|r)?|agende(?:s|mos|n)?|programa(?:me|le|mos|r)?|programe(?:s|mos|n)?|reserva(?:me|le|r)?|prepara(?:me|le|r)?|anota(?:me|le|r)?|planifica(?:me|r)?|organiza(?:me|r)?|coordina(?:me|r)?|pon(?:le|me|les|nos)?|aparta(?:me|le|r)?)\b/;
 const pistaTiempo = /\b(?:hoy|manana|lunes|martes|miercoles|jueves|viernes|sabados?|domingos?|semana|a las?|durante|por media hora)\b|\b\d{1,2}[:/]\d{1,2}\b/;
 const pistaAlumno = /\b(?:con|para|alumno)\s+[a-z]+\b/;
 const ordenNuevo = /^(?:\S+\s+){0,3}(?:agenda|programa|prepara|reserva|organiza|anota|dame|ponle|ponme)\b/;
@@ -19,7 +22,7 @@ const quitar = /^(?:quita(?:me)?|retira|elimina|borra|saca|cancela|suprime)\b/;
 const agregar = /^(?:agrega(?:me|le)?|anade(?:me|le)?|suma|incorpora|incluye|tambien|y otra|y otro|otra clase|otro turno)\b/;
 const confirmar = /^(?:(?:si\s+)?(?:confirma(?:r|lo|las|los)?|confirmo|acepta(?:r)?|acepto|valida(?:r)?)\b)(?:\s+(?:todas?|todos?|la|las|el|los|simulacion|borrador|vista previa|propuestas?|clases?|por favor|de prueba))*$/;
 const cancelar = /^(?:(?:cancela(?:r|lo)?|descarta(?:r|lo)?|reinicia(?:r)?|olvida|restablece)\b(?:\s+(?:todas?|todos?|el|la|las|borrador|simulacion|propuestas?|clases?|por favor))*|(?:nueva (?:conversacion|prueba)|empecemos de nuevo|empezar de nuevo))$/;
-const negacionAgenda = /\b(?:no (?:agendes|programes|quiero|reserv(?:es|ar)|prepares|anotes|guardes|voy a)|sin agendar)\b/;
+const negacionAgenda = /\b(?:no (?:agendes|programes|quiero|reserv(?:es|ar)|prepares|anotes|pongas|guardes|voy a)|sin agendar)\b/;
 const consulta = /^(?:cuant[oa]s?\b[^.!?]*\b(?:alumnos|estudiantes|catalogo)|(?:lista|listar|muestra|muestrame|consulta|consultar|que)\s+(?:(?:hay|tengo|mi|mis|los|las|el|la|de|en)\s+)*(?:alumnos|estudiantes|catalogo|agenda|clases|horarios)|numero de (?:alumnos|estudiantes)|(?:que|quienes)\s+(?:alumnos|estudiantes)\b)/;
 const ayuda = /^(?:ayuda|ayudame|que puedes hacer|que sabes hacer|como (?:funciona|uso|usar|te uso)|dime tus funciones|explica como|(?:que|cuales) (?:hace|son) (?:esto|tus funciones))\b/;
 const saludo = /^(?:hola(?: (?:que tal|buen(?:os)? dias?|buenas(?: tardes| noches)?))?|buen(?:os)? dias?|buenas(?: tardes| noches)?|que tal|como estas)(?: equipo| kodama)?$/;
@@ -35,9 +38,9 @@ const aclaraciones = [
   /^(?:de |por )?(?:media|una|un|dos|tres|cuatro|cinco|\d+)\s+(?:horas?|minutos?|semanas?)\b|^\d{1,2}:\d{2}$/,
 ];
 
-function porReglas(texto, hayBorrador) {
+function porReglas(texto, {hayBorrador, tieneAlumno, tieneHorario}) {
   if (!texto) return null;
-  if ([pagos, datosPrivados, mutarCatalogo, operacionAjena, guardar].some(patron => patron.test(texto))) {
+  if ([pagos, deuda, datosPrivados, mutarCatalogo, operacionAjena, contactoAjeno, guardar].some(patron => patron.test(texto))) {
     return 'fuera_de_alcance';
   }
   const limpio = texto.replace(/^(?:por favor|oye|escucha|kodama)\s+/, '');
@@ -58,17 +61,18 @@ function porReglas(texto, hayBorrador) {
   }
   if (aclara) return 'aclarar';
   if (imperativoAgenda.test(limpio) &&
-    (pistaTiempo.test(limpio) || pistaAlumno.test(limpio) || /^agend(?:a|ame|ar|emos)$/.test(limpio))) {
+    (tieneAlumno || tieneHorario || pistaTiempo.test(limpio) || pistaAlumno.test(limpio) || /^agend(?:a|ame|ar|emos)$/.test(limpio))) {
     return 'agendar';
   }
-  return null;
+  // Una orden elíptica requiere tanto identidad del catálogo como un horario con fecha.
+  return tieneAlumno && tieneHorario ? 'agendar' : null;
 }
 
 const salida = (intencion, confianza) => ({intencion, confianza, alternativas: []});
 
-async function clasificar(texto, {hayBorrador} = {}) {
+async function clasificar(texto, contexto = {}) {
   if (typeof texto !== 'string' || texto.length > 12000) return salida('desconocida', 0);
-  const regla = porReglas(normalizar(texto), hayBorrador);
+  const regla = porReglas(normalizar(texto), contexto);
   return regla ? salida(regla, 1) : salida('desconocida', 0);
 }
 
