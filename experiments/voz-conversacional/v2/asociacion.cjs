@@ -19,21 +19,44 @@ decenas.forEach((nombre,i) => {
 });
 valores.cien = valores.ciento = 100;
 const formatoCantidad = Object.keys(valores).sort((a,b) => b.length-a.length).join('|');
-const cantidadRe = new RegExp(`\\b(\\d{1,6}|${formatoCantidad})\\s+(?:clases?|sesiones?)\\b`, 'g');
+const numeroCantidad = `(?:\\d{1,6}|${formatoCantidad})`;
+const sustantivoCantidad = '(?:clases?|sesiones?)';
+const sustantivoOpcional = `(?:\\s+${sustantivoCantidad})?`;
+const establecerTotal = '(?:(?:deben?|deberian?|podrian?|pueden?) ser |(?:tienen?|tendrian?) que ser |(?:son|seran|serian|quiero|quedan) )?';
+const totalAntes = new RegExp(`\\ben total\\s+${establecerTotal}(${numeroCantidad})${sustantivoOpcional}\\b`, 'g');
+const totalDespues = new RegExp(`\\b(${numeroCantidad})${sustantivoOpcional}\\s+en total\\b`, 'g');
+const cantidadRe = new RegExp(`\\b(${numeroCantidad})\\s+${sustantivoCantidad}\\b`, 'g');
+
+const mismaHora = /\b(?:tambien|igual(?:es)?|(?:a )?la misma hora)\b/;
+const herenciaExpresa = /\b(?:igual(?:es)?|(?:a )?la misma hora)\b/;
+const separador = /\b(?:luego|despu[eé]s|a continuaci[oó]n|por [uú]ltimo|finalmente|adem[aá]s|tambi[eé]n|y\s+otr[oa]s?)\b/gi;
+
+function leerCantidades(texto) {
+  const t = normalizar(texto).replace(/\s+/g,' ');
+  const coincide = (a,b) => a.index < b.index + b[0].length && b.index < a.index + a[0].length;
+  const prefijados = [...t.matchAll(totalAntes)];
+  const totales = [...prefijados, ...[...t.matchAll(totalDespues)].filter(m => !prefijados.some(p => coincide(m,p)))]
+    .sort((a,b) => a.index-b.index);
+  const nominales = [...t.matchAll(cantidadRe)].filter(m => !totales.some(total => coincide(m,total)));
+  const valor = m => valores[m[1]] ?? Number(m[1]);
+  const distintos = lista => [...new Set(lista.map(valor))];
+  return {nominales:distintos(nominales).filter(n => n !== 1), totales:distintos(totales)};
+}
+
+function resumirCantidades(segmentos) {
+  const partes = segmentos.map(leerCantidades);
+  const totales = partes.flatMap(p => p.totales);
+  const hayLocal = partes.slice(1).some(p => p.nominales.length);
+  const locales = hayLocal ? partes.map(p => p.nominales) : [];
+  if (!hayLocal) totales.unshift(...(partes[0]?.nominales || []));
+  if (totales.length && locales.length && locales.every(p => p.length === 1)) {
+    totales.unshift(locales.reduce((s,p) => s+p[0],0));
+  }
+  return {totales:[...new Set(totales)], locales};
+}
 
 function cantidadesMencionadas(texto) {
-  if (typeof texto !== 'string') return [];
-  const t = normalizar(texto).replace(/\s+/g,' ');
-  const seguidas = /\b(?:luego|despues|tambien|ademas|y)\s+(?:otr[oa]|una mas)\b/;
-  const cantidades = [];
-  for (const m of t.matchAll(cantidadRe)) {
-    const cantidad = valores[m[1]] ?? Number(m[1]);
-    const agregado = seguidas.test(t.slice(m.index + m[0].length));
-    const esLimite = /\b(?:solo|exactamente)\s*$/.test(t.slice(0,m.index));
-    if (cantidad === 1 && agregado && !esLimite) continue;
-    cantidades.push(cantidad);
-  }
-  return [...new Set(cantidades)];
+  return typeof texto === 'string' ? resumirCantidades(texto.split(separador)).totales : [];
 }
 
 function detectarCantidad(texto) {
@@ -41,8 +64,6 @@ function detectarCantidad(texto) {
   return cantidades.length === 1 ? cantidades[0] : null;
 }
 
-const mismaHora = /\b(?:tambien|igual(?:es)?|(?:a )?la misma hora)\b/;
-const separador = /\b(?:luego|despu[eé]s|a continuaci[oó]n|por [uú]ltimo|finalmente|adem[aá]s|tambi[eé]n|y\s+otr[oa])\b/gi;
 const cada = /\b(?:cada\s+(?:una|uno|clase|sesion)|para\s+(?:ambos|ambas|l[oa]s dos|todos|todas)|todas?|amb[oa]s)\b/;
 const min = hora => Number(hora.slice(0,2)) * 60 + Number(hora.slice(3));
 const hora = n => `${String(Math.floor(n/60)).padStart(2,'0')}:${String(n % 60).padStart(2,'0')}`;
@@ -73,11 +94,30 @@ function dividir(texto, menciones, tiempos) {
     menciones: menciones.filter(m => m.posicion[0] >= desde && m.posicion[0] < hasta),
     tiempos: tiempos.filter(t => t.posicion[0] >= desde && t.posicion[0] < hasta),
   });
-  for (const marca of texto.matchAll(separador)) {
+  const marcas = [...texto.matchAll(separador)];
+  const anclas = eventos.filter(e => !e.tipo || e.tipo === 'fecha');
+  const relojes = tiempos.filter(t => ['hora','rango'].includes(t.tipo));
+  for (const conector of texto.matchAll(/\b(?:y|e)\s+(?:(?:para|con)\s+)?/gi)) {
+    const inicio = conector.index + conector[0].length;
+    const ancla = anclas.find(e => e.posicion[0] >= inicio &&
+      /^\s*(?:el |la |los |las )?$/i.test(texto.slice(inicio,e.posicion[0])));
+    if (!ancla) continue;
+    const continuacion = normalizar(texto.slice(ancla.posicion[1]));
+    const herencia = continuacion.search(herenciaExpresa);
+    const siguienteReloj = relojes.find(t => t.posicion[0] >= ancla.posicion[1]);
+    if (herencia >= 0 && (!siguienteReloj || ancla.posicion[1] + herencia < siguienteReloj.posicion[0])) {
+      marcas.push(conector);
+    }
+  }
+  marcas.sort((a,b) => a.index-b.index);
+  for (const marca of marcas) {
     const corte = marca.index;
-    if (eventos.some(e => e.posicion[0] >= desde && e.posicion[1] <= corte) &&
-        (eventos.some(e => e.posicion[0] >= corte + marca[0].length) ||
-         /\b(?:a )?la misma hora\b/.test(normalizar(texto.slice(corte))))) {
+    const anterior = eventos.some(e => e.posicion[0] >= desde && e.posicion[1] <= corte);
+    const posterior = eventos.some(e => e.posicion[0] >= corte + marca[0].length) ||
+      herenciaExpresa.test(normalizar(texto.slice(corte)));
+    const enlazaNombres = /^(?:tambien|ademas|[ye]\s)/.test(normalizar(marca[0])) &&
+      !relojes.some(t => t.posicion[0] >= desde && t.posicion[1] <= corte);
+    if (anterior && posterior && !enlazaNombres) {
       partes.push(tomar(corte));
       desde = corte;
     }
@@ -136,7 +176,17 @@ function identidad(mencion, anterior) {
     return anterior ? {
       alumnoId: anterior.alumnoId ?? null, alumno: anterior.alumno ?? null,
       candidatos: anterior.candidatos ?? [], textoAlumno: anterior.textoAlumno,
+      alumnoNuevo: anterior.alumnoNuevo, motivoAlumno: anterior.motivoAlumno,
     } : {alumnoId: null, alumno: null, candidatos: []};
+  }
+  if (mencion.alumnoNuevo) {
+    const femenino = mencion.genero === 'a';
+    const {alumnoNuevo} = mencion;
+    const etiqueta = (femenino ? 'la ' : 'el ') + alumnoNuevo + (femenino ? ' nueva' : ' nuevo');
+    const motivoAlumno = alumnoNuevo === 'estudiante' ?
+      '¿Cuál es el nombre ' + (femenino ? 'de la estudiante nueva' : 'del estudiante nuevo') + '?' :
+      '¿Cómo se llama ' + etiqueta + '?';
+    return {alumnoId:null, alumno:null, candidatos:[], alumnoNuevo, motivoAlumno, textoAlumno:mencion.texto};
   }
   const candidatos = mencion.candidatos.map(({id,nombre}) => ({id,nombre}));
   const asignado = mencion.exacto && candidatos.length === 1 ? candidatos[0] : null;
@@ -159,7 +209,8 @@ function proponer({fecha, horario, duracion, mencion}, anterior, heredarHora) {
   const relojFin = horario?.relojFin ?? (esHeredada && !duracion ? anterior?.relojFin : undefined);
   let fin = horario?.fin ?? (esHeredada && !relojFin && !duracion ? anterior?.fin ?? null : null);
   let duracionMin = duracion?.minutos ?? (heredarHora && !fin && !relojFin ? anterior?.duracionMin ?? null : null);
-  let problema = horario?.problema || duracion?.problema || null;
+  const confirmacionPrevia = esHeredada && !horario && !duracion && anterior?.confirmaDuracion ? anterior : null;
+  let problema = horario?.problema || duracion?.problema || confirmacionPrevia?.problemaHorario || null;
   if (inicio && fin) {
     const calculada = min(fin) - min(inicio);
     if (calculada <= 0 || duracionMin != null && duracionMin !== calculada) {
@@ -173,10 +224,20 @@ function proponer({fecha, horario, duracion, mencion}, anterior, heredarHora) {
     if (total < 24*60) fin = hora(total);
     else problema = 'La clase termina otro día. ¿Qué horario quieres usar?';
   }
+  const confirmaDuracion = Boolean(horario?.confirmaDuracion || confirmacionPrevia || duracionMin > 240);
+  const finPropuesto = horario?.finPropuesto ?? confirmacionPrevia?.finPropuesto ?? fin;
+  const duracionPropuesta = horario?.duracionPropuesta ?? confirmacionPrevia?.duracionPropuesta ?? duracionMin;
+  if (confirmaDuracion) {
+    fin = null;
+    duracionMin = null;
+    problema ||= 'La clase dura más de cuatro horas. ¿Confirmas esta duración?';
+  }
   return {
     ...alumno, fecha: dia, inicio, fin, duracionMin,
     ...(relojInicio ? {relojInicio} : {}), ...(relojFin ? {relojFin} : {}),
     ...(fechaOpcion ? {fechaOpcion} : {}),
+    ...(confirmaDuracion ? {confirmaDuracion, finPropuesto, duracionPropuesta} : {}),
+    ...(problema ? {problemaHorario:problema} : {}),
     procedencia: {
       alumnoId: alumno.alumnoId ? 'no_expuesta' : 'pendiente', fecha: dia ? 'no_expuesta' : 'pendiente',
       inicio: inicio ? 'no_expuesta' : 'pendiente', fin: fin ? (horario?.fin ? 'no_expuesta' : 'derivada') : 'pendiente',
@@ -189,20 +250,27 @@ function proponer({fecha, horario, duracion, mencion}, anterior, heredarHora) {
 
 function verificarCampos(clase, pendientes) {
   const poner = (campo, motivo = preguntas[campo]) => pendientes.push({campo, claseId: clase.idLocal, motivo});
-  if (!clase.alumnoId) poner('alumnoId', clase.candidatos.length ? preguntas.candidato : preguntas.alumnoId);
+  if (!clase.alumnoId) poner('alumnoId', clase.motivoAlumno ||
+    (clase.candidatos.length ? preguntas.candidato : preguntas.alumnoId));
   if (!clase.fecha) {
     if (clase.motivoFecha === 'hoy_o_proxima') poner('hoy_o_proxima');
     else poner('fecha', clase.motivoFecha === 'pasada' ? preguntas.pasada : preguntas.fecha);
   }
-  if (clase.relojInicio || clase.relojFin) poner('ampm');
+  if (clase.relojInicio || clase.relojFin) poner('ampm', clase.problemaHorario || preguntas.ampm);
   else if (!clase.inicio) poner('inicio', clase.detalle.problema || preguntas.inicio);
-  if (clase.detalle.problema && clase.inicio) poner('fin', clase.detalle.problema);
+  if (clase.detalle.problema && clase.inicio && !clase.relojFin) poner('fin', clase.detalle.problema);
   else if (clase.inicio && !clase.fin && !clase.relojFin) poner('fin');
+}
+
+function preguntarCantidad(numeros) {
+  return '¿Quieres ' + new Intl.ListFormat('es',{type:'disjunction'}).format(numeros.map(String)) + ' clases en total?';
 }
 
 function asociar({menciones = [], tiempos = [], cantidad = null, previo = null} = {}) {
   const texto = typeof previo?.texto === 'string' ? previo.texto : '';
   const partes = dividir(texto, menciones, tiempos);
+  const {totales, locales} = resumirCantidades(partes.map(p => p.texto));
+  const total = totales.length === 1 ? totales[0] : totales.length ? null : cantidad;
   const pendientes = [];
   const poner = (campo, motivo = preguntas[campo]) => {
     if (!pendientes.some(p => p.campo === campo)) pendientes.push({campo,motivo});
@@ -211,7 +279,8 @@ function asociar({menciones = [], tiempos = [], cantidad = null, previo = null} 
   const claves = new Set();
   const mencionados = new Map();
   let anterior = previo?.clase ?? null;
-  for (const parte of partes) {
+  for (const [indice, parte] of partes.entries()) {
+    const cantidadAntes = clases.length;
     let nombres = parte.menciones.filter(m => !m.colectivo).sort(posiciones);
     const colectivo = parte.menciones.find(m => m.colectivo);
     if (!nombres.length && colectivo && mencionados.size) {
@@ -260,6 +329,11 @@ function asociar({menciones = [], tiempos = [], cantidad = null, previo = null} 
       clases.push(clase);
       anterior = fila;
     }
+    const localesParte = locales[indice] || [];
+    if (localesParte.length > 1) poner('cantidad', preguntarCantidad(localesParte));
+    else if (localesParte.length && clases.length - cantidadAntes !== localesParte[0]) {
+      poner('cantidad', `En ese tramo pediste ${localesParte[0]} clases. ¿Qué horarios quieres conservar o añadir?`);
+    }
   }
 
   const horariosIdentidad = new Map();
@@ -270,14 +344,16 @@ function asociar({menciones = [], tiempos = [], cantidad = null, previo = null} 
     if (alumno && horariosIdentidad.has(llave) && horariosIdentidad.get(llave) !== alumno) poner('grupo');
     if (alumno) horariosIdentidad.set(llave, alumno);
   }
-  const cantidades = cantidadesMencionadas(texto);
-  if (cantidades.length > 1 || cantidad != null && cantidad !== clases.length) {
-    poner('cantidad', cantidad == null ? preguntas.cantidad :
-      `Pediste ${cantidad} clases. ¿Qué horario corresponde a cada una?`);
+  if (totales.length > 1) {
+    const i = pendientes.findIndex(p => p.campo === 'cantidad');
+    if (i >= 0) pendientes.splice(i,1);
+    poner('cantidad', preguntarCantidad(totales));
+  } else if (total != null && total !== clases.length) {
+    poner('cantidad', `Pediste ${total} clases. ¿Qué horario corresponde a cada una?`);
   }
   if (clases.length > MAX_CLASES) poner('cantidad', 'El borrador admite hasta 100 clases. ¿Qué horarios quieres conservar?');
   if (pendientes.some(p => p.campo === 'asociacion') ||
-      cantidades.length > 1 || cantidad != null && clases.length > cantidad ||
+      total != null && clases.length > total ||
       clases.length > MAX_CLASES) return {clases: [], pendientes};
   for (const clase of clases) verificarCampos(clase, pendientes);
   return {clases: clases.map(({motivoFecha,...clase}) => clase), pendientes};
