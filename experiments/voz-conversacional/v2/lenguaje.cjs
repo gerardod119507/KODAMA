@@ -219,7 +219,7 @@ function corregirHorario(c, horario, duracion, periodo) {
     }
     cambio = true;
   }
-  if (duracion) {
+  if (duracion?.minutos > 0) {
     c.duracionMin = duracion.minutos;
     if (!horario?.fin && !horario?.relojFin) {
       c.relojFin = null;
@@ -308,15 +308,21 @@ function preguntaDeLista(texto, b, catalogo, contexto) {
   return reconciliar(preparar(original + ' ' + texto.slice(lista[0].length), catalogo, contexto, b), b);
 }
 
-function crearLenguaje({catalogo, opciones = {}} = {}) {
+function leerBorrador(estado) {
+  const b = estado?.borrador;
+  if (estado?.version !== 1 || !Array.isArray(b?.filas) || b.filas.length > MAX_CLASES ||
+      !Array.isArray(b.estructura) || !Number.isSafeInteger(b.secuencia)) return null;
+  return copia(b);
+}
+
+function crearLenguaje({catalogo} = {}) {
   if (!Array.isArray(catalogo)) throw Error('catalogo_invalido');
   const activos = catalogo.map(identificacion);
 
   async function interpretar(entrada, estadoAnterior = null) {
     const texto = typeof entrada?.texto === 'string' ? entrada.texto.trim() : '';
     const ahora = entrada?.ahora;
-    const previo = estadoAnterior?.version === 1 && Array.isArray(estadoAnterior.borrador?.filas) ?
-      copia(estadoAnterior.borrador) : null;
+    const previo = leerBorrador(estadoAnterior);
     const referenciaValida = ahora instanceof Date && Number.isFinite(ahora.getTime());
     const referencia = referenciaValida ? temporal.referencia(ahora) : {};
     const responder = (i, b = previo, mensaje, extra, bloquea) => {
@@ -330,13 +336,8 @@ function crearLenguaje({catalogo, opciones = {}} = {}) {
     if (texto.length > MAX_TEXTO) {
       return responder('limite', previo, 'Divide la instrucción en partes de hasta 12.000 caracteres.', [], true);
     }
-    const contexto = {...opciones, ahora, zona: ZONA};
-    const menciones = buscarAlumnos(texto, activos).filter(m => !m.colectivo);
-    let textoModelo = texto;
-    for (const {posicion: [i, j]} of menciones.filter(m => m.exacto || m.candidatos[0]?.puntaje >= 0.65).reverse()) {
-      textoModelo = textoModelo.slice(0, i) + ' alumno ' + textoModelo.slice(j);
-    }
-    const pred = await clasificar(texto, {...opciones, hayBorrador: Boolean(previo), textoModelo});
+    const contexto = {ahora, zona: ZONA};
+    const pred = await clasificar(texto, {hayBorrador: Boolean(previo)});
     const frase = normal(texto);
     const intencion = pred.intencion;
     if (intencion === 'cancelar') return responder(intencion, null, 'Se descartó el borrador.');
@@ -362,8 +363,8 @@ function crearLenguaje({catalogo, opciones = {}} = {}) {
       }
       return responder(intencion, b);
     }
-    const nombraAlumno = intencion === 'desconocida' && pred.confianza < 1 &&
-      menciones.some(m => m.exacto && !textoModelo.replace(/[\s,.¡!¿?]/g, '').replace('alumno', ''));
+    const nombraAlumno = previo && intencion === 'desconocida' && pred.confianza < 1 &&
+      buscarAlumnos(texto, activos).some(m => m.exacto && /^[\s,.¡!¿?]*$/.test(texto.replace(m.texto, '')));
     const eligeSemana = intencion === 'desconocida' && /^el de la (?:pr[oó]xima|siguiente) semana[.!?]*$/.test(frase);
     if (previo && (nombraAlumno || eligeSemana || ['corregir', 'retirar', 'aclarar'].includes(intencion))) {
       const accion = intencion === 'desconocida' ? 'aclarar' : intencion;

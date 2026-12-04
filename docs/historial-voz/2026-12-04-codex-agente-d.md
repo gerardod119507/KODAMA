@@ -23,10 +23,11 @@ que admite únicamente las dos lecturas previstas.
 |---|---:|
 | Suite de la aplicación | 435/435 |
 | Suite del actor y decisiones | 18/18 |
-| Pruebas de composición con los cuatro módulos integrados | 6/6 |
-| Smoke en Chromium 156, incluido el caché de los cuatro módulos | `labTest: ok` |
-| Carga inicial con todas las bibliotecas candidatas activas | 153 593 bytes gzip |
+| Pruebas de composición con los cuatro módulos integrados | 7/7 |
+| Suite v2 en Node 22.23.5, con las dependencias candidatas | 50/50 |
+| Smoke en Chromium 156 y Node 22.23.5, incluido el caché de los cuatro módulos | `labTest: ok` |
+| Carga inicial de ensayo con NLP.js, Chrono y RRule | 153 630 bytes gzip |
 
-La cifra de tamaño incluye 128 677 bytes gzip del lenguaje. La selección de
+La cifra de tamaño incluye 128 714 bytes gzip del lenguaje. La selección de
 dependencias mediante el corpus congelado corresponde a la evaluación del
 coordinador.
