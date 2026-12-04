@@ -30,6 +30,13 @@
     assert(id('respuesta').textContent.includes('No se escribió'),'confirmación insegura');
     id('reinicio').click();
     assert(!id('clases').children.length,'reinicio');
+    etapa='corrección de una clase';
+    await send('Agenda dos clases con Mateo Campos mañana de 14:00 a 15:00 y de 16:00 a 17:30','Revisión');
+    await send('cambia la segunda a las cinco','Revisión');
+    assert(id('clases').children.length===2,'cambió la cantidad de clases');
+    assert(id('clases').children[0].textContent.includes('14:00 a 15:00'),'se movió la primera clase');
+    assert(id('clases').children[1].textContent.includes('17:00 a 18:30'),'se perdió el período o la duración');
+    id('reinicio').click();
     etapa='aclaraciones de horario';
     await send('Tenemos clase con Elena Rojas mañana a las tres','Faltan datos o hay conflictos');
     assert(/mañana|tarde/.test(id('pregunta').textContent),'falta pregunta de período');

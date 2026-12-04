@@ -194,12 +194,16 @@ function corregirFecha(c, fecha, texto) {
   return false;
 }
 
-function corregirHorario(c, horario, duracion, periodo) {
+function corregirHorario(c, horario, duracion, periodo, conservarPeriodo) {
   let cambio = false;
   if (horario?.inicio || horario?.relojInicio) {
+    const anclarPeriodo = conservarPeriodo && !periodo && !horario.fin && !horario.relojFin &&
+      temporal.validTime(c.inicio);
+    const periodoAnterior = anclarPeriodo ? (temporal.min(c.inicio) < 720 ? 'am' : 'pm') : null;
+    const inicio = horario.inicio || (periodoAnterior && temporal.resolverReloj(horario.relojInicio, periodoAnterior));
     if (c.inicio && c.duracionMin) c.fin = null;
-    c.inicio = horario.inicio || null;
-    c.relojInicio = horario.relojInicio || null;
+    c.inicio = inicio || null;
+    c.relojInicio = c.inicio ? null : horario.relojInicio || null;
     cambio = true;
   }
   if (horario?.fin || horario?.relojFin) {
@@ -273,7 +277,7 @@ function modificar(texto, b, catalogo, contexto, intencion, referencia) {
       cambio = true;
     }
     if (corregirFecha(c, fecha, texto)) cambio = true;
-    if (corregirHorario(c, horario, duracion, periodo)) cambio = true;
+    if (corregirHorario(c, horario, duracion, periodo, intencion === 'corregir')) cambio = true;
   }
   if (!cambio) return null;
   b.estructura = b.estructura.filter(p => !(p.campo === 'grupo' || p.campo === 'rango' && filas.some(c => p.claseId === c.idLocal)));

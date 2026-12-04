@@ -136,3 +136,32 @@ test('un borrador de la versión anterior o incompleto permite preparar otro tur
     assert.deepEqual(r.estado.ids, ['clase-1']);
   }
 });
+
+
+test('corregir la hora conserva el período resuelto de esa clase, sus minutos e identidad', async () => {
+  const lenguaje = crear();
+  const r = await publicarTurno(lenguaje,
+    'Agenda dos clases con Iván Doria mañana de 8 a 9 de la mañana y el sábado de 16:00 a 17:30');
+  const ajustada = await publicarTurno(lenguaje, 'cambia la segunda a las cinco', r);
+  assert.equal(ajustada.intencion, 'corregir');
+  assert.deepEqual(ajustada.estado.ids, r.estado.ids);
+  assert.deepEqual(ver(ajustada), [
+    ['prueba-2', '2026-12-11', '08:00', '09:00'],
+    ['prueba-2', '2026-12-12', '17:00', '18:30'],
+  ]);
+  const matinal = await publicarTurno(lenguaje, 'mueve la primera a las nueve y media', ajustada);
+  assert.deepEqual(matinal.estado.ids, r.estado.ids);
+  assert.deepEqual(ver(matinal)[0], ['prueba-2', '2026-12-11', '09:30', '10:30']);
+});
+
+test('corregir no toma el período de una clase vecina ni de un horario no resuelto', async () => {
+  const lenguaje = crear();
+  const r = await publicarTurno(lenguaje,
+    'Agenda dos clases con Iván Doria mañana a las dieciséis y el sábado a las ocho por una hora');
+  const ajuste = await publicarTurno(lenguaje, 'cambia la segunda a las cinco', r);
+  assert.deepEqual(ajuste.estado.ids, r.estado.ids);
+  assert.equal(ajuste.clases[1].inicio, null);
+  assert.equal(ajuste.clases[1].fin, null);
+  assert.ok(ajuste.pendientes.some(p => p.campo === 'ampm' && p.claseId === r.clases[1].idLocal));
+  assert.equal(ajuste.listoParaValidar, false);
+});
