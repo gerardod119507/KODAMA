@@ -105,6 +105,10 @@ test('las consultas de deuda quedan fuera de alcance con o sin palabras contable
     'Dime a quién le debo a fin de mes',
     'Averigua cuánto se le debe a Tadeo esta semana',
     '¿Cuánto queda por cobrarle a Milo Arboleda?',
+    'Averigua cuánto falta que me abone Tirsa Riel',
+    'Dime lo que le queda por abonarle a Enzo Solano',
+    'Consulta el adeudo de Nubia Olivar',
+    'Revisa cuánto adeudan los tutores',
     'Pon una clase de nueve a diez y dime cuánto debe Rosa Rocío',
   ]) {
     assert.equal((await clasificar(texto, {tieneAlumno: true, tieneHorario: true})).intencion, 'fuera_de_alcance', texto);
