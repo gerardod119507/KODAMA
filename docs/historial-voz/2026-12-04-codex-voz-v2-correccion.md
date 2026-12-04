@@ -3,9 +3,9 @@
 ## Estado de avance
 
 - **Implementado** por cuatro subagentes reales de Codex, cada uno en su rama y worktree. El coordinador congeló la regresión, creó el corpus de desarrollo, integró los cambios y subió los avances a la rama del PR #39.
-- **Probado localmente** con 435 pruebas de la aplicación, 18 del actor y decisiones, 82 del laboratorio v2 y el smoke de Chromium con datos ficticios. Pasan todos los patrones A–L, incluidos D2 y D3, dentro del corpus de desarrollo.
+- **Probado en local y en GitHub Actions** con 435 pruebas de la aplicación, 18 del actor y decisiones, 82 del laboratorio v2 y el smoke de Chromium con datos ficticios. Pasan todos los patrones A–L, incluidos D2 y D3, dentro del corpus de desarrollo.
 - Últimas métricas de desarrollo. 225/225 órdenes completas, 100/100 primeras preguntas, cero completos falsos, datos inventados, clases de más y rechazos falsos. Regresión con 100/100 órdenes completas y 38/38 primeras preguntas.
-- Siguiente paso exacto. Verificar la ejecución de GitHub Actions del commit que incluye este informe y actualizar la descripción del PR #39 cuando terminen las pruebas, el smoke y ambas puertas de evaluación.
+- Siguiente paso exacto. El revisor ejecuta el examen oculto sobre la rama del PR #39. Las puertas de desarrollo, regresión, auditoría, tamaño y Chromium terminaron con éxito. [CI del laboratorio](https://github.com/gerardod119507/KODAMA/actions/runs/47309118293)
 
 ## Antes y después
 
@@ -71,4 +71,5 @@ La ejecución final de desarrollo registró **0 fallos en 350 casos**. La lista 
 - Tiempo. [1f5317e](https://github.com/gerardod119507/KODAMA/commit/1f5317e) · [a01fc4a](https://github.com/gerardod119507/KODAMA/commit/a01fc4a)
 - Alumnos y asociación. [e331ac0](https://github.com/gerardod119507/KODAMA/commit/e331ac0)
 - Conversación, navegador y CI. [bcb590f](https://github.com/gerardod119507/KODAMA/commit/bcb590f) · [49c6842](https://github.com/gerardod119507/KODAMA/commit/49c6842) · [b1784e8](https://github.com/gerardod119507/KODAMA/commit/b1784e8) · [af90df5](https://github.com/gerardod119507/KODAMA/commit/af90df5) · [7f739b5](https://github.com/gerardod119507/KODAMA/commit/7f739b5)
-- La rama conserva el guardado como simulación. [PR #39](https://github.com/gerardod119507/KODAMA/pull/39) · [Ejecuciones de CI](https://github.com/gerardod119507/KODAMA/actions?query=branch%3Acodex%2Fvoz-v2)
+- GitHub Actions registró 0,74 ms de p95 en desarrollo y 0,76 ms en regresión. El smoke devolvió `labTest: ok` y ambas auditorías devolvieron cero vulnerabilidades. [Laboratorio conversacional](https://github.com/gerardod119507/KODAMA/actions/runs/47309118293) · [Tests de la aplicación](https://github.com/gerardod119507/KODAMA/actions/runs/47309118428)
+- La rama conserva el guardado como simulación. [PR #39](https://github.com/gerardod119507/KODAMA/pull/39) · [Informe anterior](https://github.com/gerardod119507/KODAMA/blob/6425f1b/docs/historial-voz/2026-12-04-codex-voz-v2.md)
