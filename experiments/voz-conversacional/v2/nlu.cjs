@@ -3,9 +3,10 @@
 const normalizar = texto => texto.normalize('NFD').replace(/\p{M}/gu, '')
   .toLowerCase().replace(/[^a-z0-9\s:/]/g, ' ').replace(/\s+/g, ' ').trim();
 
-const pagos = /\b(?:pagos?|pagar|cobros?|cobra|cobrar(?:le|les|lo|la|los|las)?|cobrale|cobrales|facturas?|facturar|transferencias?|transfiere|transfierele|deudas?|adeud(?:a|an|amos|ar|aba|aban|ado)|abonos?|recibos?|tarifas?|precios?|saldo)\b/;
+const pagos = /\b(?:pagos?|pagar|cobros?|cobra|cobrar(?:le|les|lo|la|los|las)?|cobrale|cobrales|facturas?|facturar|transferencias?|transfiere|transfierele|deudas?|adeud(?:os?|a[sn]?|an?do|ad[oa]s?|amos|ar(?:me|te|le|nos|les)?|aba[sn]?|e[ns]?)|abonos?|recibos?|tarifas?|precios?|saldo)\b/;
 // «Deber» expresa también obligación. Un infinitivo como «durar» o «ser» no expresa deuda.
 const deuda = /\b(?:cuant[oa]s?|que|quien(?:es)?|me|nos|te|le|les|se)\s+(?:(?:me|nos|te|le|les|se|todavia|aun|sigue|siguen|esta|estan)\s+){0,4}(?:debo|debe[sn]?|debemos|debiendo|debia[sn]?|deberi(?:a|an|amos))\b(?!\s+(?:de\s+)?[a-z]*(?:ar|er|ir)\b)/;
+const consultaAbono = /\b(?:cuant[oa]s?|que|monto|importe|saldo|falta|queda)\b(?:\s+[a-z]+){0,8}\s+abon(?:a[sn]?|e[sn]?|o|amos|ando|aba[sn]?|ar(?:me|te|le|nos|les)?)\b/;
 const contactoAjeno = /\b(?:contacta(?:me|le|les)?|llama(?:me|le|les)?|telefonea(?:me|le|les)?)\s+(?:a|al|por)\b/;
 const datosPrivados = /\b(?:credenciales?|contrasenas?|comando|sql|base de datos|supabase|datos privados|correo electronico)\b/;
 const mutarCatalogo = /\b(?:agrega|anade|crea(?:r)?|registra|borra|borrar|elimina|archiva|edita|actualiza|modifica|desactiva|bloquea|saca)\s+(?:(?:a|de|al|el|la|los|las|un|una|todos|todas|mis|sus|estos|esos|otro|otra)\s+){0,4}(?:alumnos?|estudiantes?|tutores?|cuentas?|usuarios?|registros?|contactos?)\b/;
@@ -40,7 +41,7 @@ const aclaraciones = [
 
 function porReglas(texto, {hayBorrador, tieneAlumno, tieneHorario}) {
   if (!texto) return null;
-  if ([pagos, deuda, datosPrivados, mutarCatalogo, operacionAjena, contactoAjeno, guardar].some(patron => patron.test(texto))) {
+  if ([pagos, deuda, consultaAbono, datosPrivados, mutarCatalogo, operacionAjena, contactoAjeno, guardar].some(patron => patron.test(texto))) {
     return 'fuera_de_alcance';
   }
   const limpio = texto.replace(/^(?:por favor|oye|escucha|kodama)\s+/, '');
