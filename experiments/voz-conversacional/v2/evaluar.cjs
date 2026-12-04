@@ -12,7 +12,7 @@ const variantes = {
   nlp: {nlp: false},
   chrono: {chrono: false},
   rrule: {rrule: false},
-  recognizers: {recognizers: true},
+  recognizers: null,
 };
 const porcentaje = (n, total) => Number((100 * n / total).toFixed(2));
 const umbrales = {exactitud: 80, inventados: 0, pregunta: 90, rechazo: 5, duplicados: 0, ventaja: 25, p95Ms: 150};
@@ -22,6 +22,30 @@ function lineaBase() {
   const legacy = path.resolve(__dirname, '../../../js/voz.js');
   vm.runInNewContext(fs.readFileSync(legacy, 'utf8'), {window}, {filename: legacy});
   return v1.crearLenguaje({parser: window.KodamaVoz, catalogo: corpus.catalogo});
+}
+
+function candidatoRecognizers() {
+  const {recognizeDateTime, Culture, DateTimeOptions} = require('@microsoft/recognizers-text-date-time');
+  return (texto, referenciaLocal) => {
+    const entidades = [];
+    for (const hallazgo of recognizeDateTime(texto, Culture.Spanish, DateTimeOptions.None, referenciaLocal)) {
+      const valores = hallazgo.resolution?.values || [];
+      const fragmento = texto.slice(hallazgo.start, hallazgo.end + 1);
+      const base = {texto: fragmento, posicion: [hallazgo.start, hallazgo.end + 1]};
+      if (hallazgo.typeName === 'datetimeV2.date' && valores.length === 1 &&
+          /^\d{4}-\d{2}-\d{2}$/.test(valores[0].value)) {
+        entidades.push({...base, tipo: 'fecha', fecha: valores[0].value});
+      }
+      if (hallazgo.typeName === 'datetimeV2.duration' && valores.length === 1 &&
+          /\b(?:horas?|minutos?)\b/.test(fragmento) && !/\by (?:medi[ao]|cuarto)\b/.test(fragmento)) {
+        const minutos = Number(valores[0].value) / 60;
+        if (Number.isInteger(minutos) && minutos > 0 && minutos < 1440) {
+          entidades.push({...base, tipo: 'duracion', minutos});
+        }
+      }
+    }
+    return entidades;
+  };
 }
 
 function evaluarCaso(caso, resultado, previo) {
@@ -52,12 +76,21 @@ function evaluarCaso(caso, resultado, previo) {
   const duplicado = e.cantidad != null && clases.length > e.cantidad;
   const valida = Boolean(e.clases || e.pregunta);
   const falsoRechazo = valida && intencion === 'desconocida';
+  const fueraDeAlcance = e.intencion === 'fuera_de_alcance' ? intencionCorrecta && !clases.length : null;
   const fallos = [
     inventado && 'datos inventados', duplicado && 'duplicación',
     falsoRechazo && 'rechazo de una orden válida', !intencionCorrecta && 'intención',
     exacto === false && 'propuesta incompleta o distinta', pregunta === false && 'primera pregunta',
   ].filter(Boolean);
-  return {exacto, pregunta, inventado, duplicado, valida, falsoRechazo, fallos, intencion, primeraPregunta: primera?.campo || null};
+  const observado = fallos.length ? {
+    cantidad: clases.length,
+    camposQueDebianFaltar: presentes,
+    clases: Array.from(clases, c => [c.alumnoId, c.fecha, c.inicio, c.fin, candidatos(c)]),
+  } : undefined;
+  return {
+    exacto, pregunta, inventado, duplicado, valida, falsoRechazo, fueraDeAlcance,
+    fallos, intencion, primeraPregunta: primera?.campo || null, observado,
+  };
 }
 
 async function medir(interprete) {
@@ -73,18 +106,22 @@ async function medir(interprete) {
     }
     casos.push({id: caso.id, turnos: caso.turnos, ...evaluarCaso(caso, resultado, previo)});
   }
+  const primerTurnoMs = Number(muestras[0].toFixed(2));
   muestras.sort((a, b) => a - b);
   const exactitud = casos.filter(c => c.exacto !== null);
   const preguntas = casos.filter(c => c.pregunta !== null);
   const validas = casos.filter(c => c.valida);
+  const excluidas = casos.filter(c => c.fueraDeAlcance !== null);
   const contar = (lista, campo) => lista.filter(c => c[campo]).length;
   return {
     exactitud: {aciertos: contar(exactitud, 'exacto'), total: exactitud.length, porcentaje: porcentaje(contar(exactitud, 'exacto'), exactitud.length)},
     pregunta: {aciertos: contar(preguntas, 'pregunta'), total: preguntas.length, porcentaje: porcentaje(contar(preguntas, 'pregunta'), preguntas.length)},
     rechazo: {casos: contar(validas, 'falsoRechazo'), total: validas.length, porcentaje: porcentaje(contar(validas, 'falsoRechazo'), validas.length)},
+    fueraDeAlcance: {aciertos: contar(excluidas, 'fueraDeAlcance'), total: excluidas.length},
     inventados: contar(casos, 'inventado'),
     duplicados: contar(casos, 'duplicado'),
     p95Ms: Number(muestras[Math.ceil(muestras.length * 0.95) - 1].toFixed(2)),
+    primerTurnoMs,
     turnos: muestras.length,
     peores: casos.filter(c => c.fallos.length).sort((a, b) => b.fallos.length - a.fallos.length).slice(0, 10),
     fallos: casos.filter(c => c.fallos.length),
@@ -99,7 +136,8 @@ async function evaluar() {
   const comparaciones = {};
   for (const nombre of variantesPedidas) {
     if (!Object.hasOwn(variantes, nombre)) throw Error('Variante desconocida: ' + nombre);
-    comparaciones[nombre] = await medir(crear(variantes[nombre]));
+    const opciones = nombre === 'recognizers' ? {reconocedor: candidatoRecognizers()} : variantes[nombre];
+    comparaciones[nombre] = await medir(crear(opciones));
   }
   const ventaja = Number((actual.exactitud.porcentaje - base.exactitud.porcentaje).toFixed(2));
   const puertas = {
