@@ -31,3 +31,10 @@ que admite únicamente las dos lecturas previstas.
 La cifra de tamaño incluye 128 714 bytes gzip del lenguaje. La selección de
 dependencias mediante el corpus congelado corresponde a la evaluación del
 coordinador.
+
+La [primera ejecución de GitHub Actions](https://github.com/gerardod119507/KODAMA/actions/runs/47267837908)
+terminó antes de que Chromium abriera DevTools. El lanzador ahora espera hasta
+30 segundos y comprueba que el inspector responda por HTTP. En local, Chromium
+156 y Node 22.23.5 completaron el smoke tanto con el arranque habitual como con
+8 segundos de retraso introducido antes de abrir Chromium. Ambas ejecuciones
+devolvieron `labTest: ok` y código 0.
