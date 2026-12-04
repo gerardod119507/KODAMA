@@ -33,7 +33,9 @@ const mismaHora = /\b(?:tambien|igual(?:es)?|(?:a )?la misma hora)\b/;
 const herenciaExpresa = /\b(?:igual(?:es)?|(?:a )?la misma hora)\b/;
 const separador = /\b(?:luego|despu[eé]s|a continuaci[oó]n|por [uú]ltimo|finalmente|adem[aá]s|tambi[eé]n|y\s+(?:l[ao]s?\s+)?otr[oa]s?)\b/gi;
 const unoPorDia = /\b(?:un[oa] (?:por|cada) (?:dia|fecha)|respectivamente)\b/;
-const cadaUnoTodos = /\b(?:cada un[oa] (?:en )?(?:todos los|los) (?:dias|tres dias)|cada alumno (?:en )?(?:todos los|los) dias)\b/;
+const cadaUnoTodos = new RegExp(
+  `\\bcada (?:un[oa]|alumn[oa]) (?:en )?(?:todos los|los) (?:${numeroCantidad} )?dias\\b`,
+);
 const claveHorario = horario => horario.posicion.join(':');
 
 function identidadTiempo(t) {
@@ -120,14 +122,16 @@ function dividir(texto, menciones, tiempos) {
   }
   marcas.sort((a,b) => a.index-b.index);
   for (const marca of marcas) {
-    const corte = marca.index;
-    if (eventos.some(e => e.posicion[0] < corte && corte < e.posicion[1])) continue;
+    if (eventos.some(e => e.posicion[0] < marca.index && marca.index < e.posicion[1])) continue;
+    const ultimoReloj = relojes.findLast(t => t.posicion[0] >= desde && t.posicion[1] <= marca.index);
+    const pospuesta = /^tambi[eé]n$/i.test(marca[0]) && ultimoReloj ?
+      anclas.find(t => t.posicion[0] >= ultimoReloj.posicion[1] && t.posicion[1] <= marca.index) : null;
+    const corte = pospuesta?.posicion[0] ?? marca.index;
     const anterior = eventos.some(e => e.posicion[0] >= desde && e.posicion[1] <= corte);
-    const posterior = eventos.some(e => e.posicion[0] >= corte + marca[0].length) ||
+    const posterior = eventos.some(e => e.posicion[0] >= marca.index + marca[0].length) ||
       herenciaExpresa.test(normalizar(texto.slice(corte)));
-    const enlazaNombres = /^(?:tambien|ademas|[ye]\s)/.test(normalizar(marca[0])) &&
-      !relojes.some(t => t.posicion[0] >= desde && t.posicion[1] <= corte);
-    if (anterior && posterior && !enlazaNombres) {
+    const enlazaNombres = /^(?:tambien|ademas|[ye]\s)/.test(normalizar(marca[0])) && !ultimoReloj;
+    if (anterior && posterior && !enlazaNombres && corte > desde) {
       partes.push(tomar(corte));
       desde = corte;
     }

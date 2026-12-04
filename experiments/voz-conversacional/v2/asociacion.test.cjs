@@ -322,3 +322,13 @@ test('conserva como evidencia la fecha conflictiva sin sustituirla por una fecha
   assert.equal(r.clases[0].problemaFecha,'¿Quieres el día después del feriado o el viernes?');
   assert.equal(r.pendientes[0].campo,'fecha');
 });
+
+test('también después del día siguiente no separa el día de su nuevo horario', () => {
+  const r = interpretar('Julia del Río el lunes de 16:30 a 18:30 y el martes también de tres a cinco',[
+    fecha('lunes','2026-12-07'),rango('de 16:30 a 18:30','16:30','18:30'),
+    fecha('martes','2026-12-08'),rango('de tres a cinco',undefined,undefined,{
+      relojInicio:{hora:3,minuto:0},relojFin:{hora:5,minuto:0},pendiente:'ampm',
+    }),
+  ]);
+  assert.deepEqual(resumir(r),[['t3','2026-12-07','16:30','18:30'],['t3','2026-12-08','15:00','17:00']]);
+});
