@@ -23,6 +23,7 @@ const REGLAS = [
   [`(?<g1>todos los|los dias|cada|los)(?= ${DIA})`, ['REPETICION']],
   [`(?<g1>del) (?<g2>\\d{1,2}) (?<g3>al) (?<g4>\\d{1,2} de)(?= ${MES})`, ['REPETICION', 'FECHA', 'REPETICION', 'FECHA']],
   [`(?<g1>desde el) (?<g2>\\d{1,2}(?: de)?) (?<g3>hasta el) (?<g4>\\d{1,2})`, ['REPETICION', 'FECHA', 'REPETICION', 'FECHA']],
+  [`(?<g1>del|desde el|desde) (?<g2>\\d{1,2} de) (?<g3>${MES}) (?<g4>al|hasta el|hasta) (?<g5>\\d{1,2} de)(?= ${MES})`, ['REPETICION', 'FECHA', 'MES', 'REPETICION', 'FECHA']],
   [`(?<g1>de la (?:siguiente|proxima) semana|que viene|el mes que viene|el proximo mes|este mes|esta semana y las siguientes|esta semana(?: la siguiente| y la siguiente)?(?: y? ?la subsiguiente)?|las proximas \\w+ semanas|pasado manana|hoy)`, ['RELATIVO']],
   [`(?<g1>siguiente|proximo|proxima)(?= ${DIA})`, ['RELATIVO']],
   [`(?<g1>(?:de la|por la|en la) (?:manana|tarde|noche)|del mediodia|\\bam|\\bpm)`, ['PERIODO']],

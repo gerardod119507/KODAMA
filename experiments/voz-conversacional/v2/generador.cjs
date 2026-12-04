@@ -186,10 +186,14 @@ function crearGenerador(semilla = 1, {nombres = NOMBRES, apellidos = APELLIDOS} 
         'en todo']), 'REPETICION'), P(m, 'MES')];
       case 1: return a.si() ? [P(a.uno(['para', 'en', 'por'])), P(m, 'MES')] :
         [P(a.uno(['para el mes de', 'solo para el mes de', 'en el mes de', 'el mes de']), 'REPETICION'), P(m, 'MES')];
-      case 2: return [P('del', 'REPETICION'), P(String(a.entero(1, 10)), 'FECHA'), P('al', 'REPETICION'),
-        P(String(a.entero(15, 31)) + ' de', 'FECHA'), P(m, 'MES')];
-      case 3: return [P('desde el', 'REPETICION'), P(String(a.entero(1, 10)), 'FECHA'), P('hasta el', 'REPETICION'),
-        P(String(a.entero(15, 31)), 'FECHA'), a.si() ? [P('de'), P(m, 'MES')] : null];
+      case 2: return a.si() ? [P('del', 'REPETICION'), P(String(a.entero(1, 10)), 'FECHA'), P('al', 'REPETICION'),
+        P(String(a.entero(15, 31)) + ' de', 'FECHA'), P(m, 'MES')] :
+        [P('del', 'REPETICION'), P(String(a.entero(1, 10)) + ' de', 'FECHA'), P(m, 'MES'), P('al', 'REPETICION'),
+          P(String(a.entero(15, 31)) + ' de', 'FECHA'), P(a.si(0.8) ? m : a.uno(MESES), 'MES')];
+      case 3: return a.si() ? [P('desde el', 'REPETICION'), P(String(a.entero(1, 10)), 'FECHA'), P('hasta el', 'REPETICION'),
+        P(String(a.entero(15, 31)), 'FECHA'), a.si() ? [P('de'), P(m, 'MES')] : null] :
+        [P(a.uno(['desde el', 'desde']), 'REPETICION'), P(String(a.entero(1, 10)) + ' de', 'FECHA'), P(m, 'MES'),
+          P(a.uno(['hasta el', 'hasta']), 'REPETICION'), P(String(a.entero(15, 31)) + ' de', 'FECHA'), P(m, 'MES')];
       case 4: return [P(a.uno(['durante todo', 'todo', 'para', 'en']), a.si() ? 'REPETICION' : null),
         P(a.uno(['este mes', 'el mes que viene', 'el próximo mes']), 'RELATIVO')];
       case 5: return [P(a.uno(['hasta que sea', 'hasta que arranque', 'hasta que empiece', 'hasta']), 'REPETICION'), P(m, 'MES')];
