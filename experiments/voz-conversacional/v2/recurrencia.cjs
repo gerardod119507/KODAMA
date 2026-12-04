@@ -4,17 +4,6 @@ const DIA_MS = 86400000;
 const SEMANAS_MAX = 52;
 const CLASES_MAX = 100;
 
-function cargarRRule(cargar) {
-  try {
-    return cargar();
-  } catch (error) {
-    if (error.code !== 'MODULE_NOT_FOUND' || !error.message.startsWith("Cannot find module 'rrule'")) throw error;
-    return null;
-  }
-}
-
-const RRule = typeof KODAMA_CON_RRULE !== 'undefined' && !KODAMA_CON_RRULE
-  ? null : cargarRRule(() => require('rrule').RRule);
 const aFecha = ms => new Date(ms).toISOString().slice(0, 10);
 const msFecha = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? Date.parse(iso + 'T00:00:00Z') : NaN;
 const reloj = new Intl.DateTimeFormat('en-GB', {
@@ -47,18 +36,6 @@ function expandirLocal(desde, hasta, dias) {
   return fechas;
 }
 
-function expandirConRRule(desde, hasta, dias) {
-  const semana = [RRule.SU, RRule.MO, RRule.TU, RRule.WE, RRule.TH, RRule.FR, RRule.SA];
-  const regla = new RRule({
-    freq: RRule.WEEKLY,
-    dtstart: new Date(desde),
-    until: new Date(hasta),
-    byweekday: dias.map(d => semana[d]),
-    wkst: RRule.MO,
-  });
-  return regla.all((_, i) => i <= CLASES_MAX).map(Number);
-}
-
 function expandirRecurrencia(regla, ctx) {
   const datos = leerRegla(regla);
   if (!datos.semanas && !datos.hasta) throw Error('fin_recurrencia');
@@ -69,8 +46,7 @@ function expandirRecurrencia(regla, ctx) {
   const hasta = datos.hasta ? msFecha(datos.hasta) : desde + (datos.semanas * 7 - 1) * DIA_MS;
   if (hasta < desde) throw Error('recurrencia_invalida');
   if (hasta - desde >= SEMANAS_MAX * 7 * DIA_MS) throw Error('limite_semanas');
-  const motor = RRule && ctx.rrule !== false ? expandirConRRule : expandirLocal;
-  const fechas = motor(desde, hasta, datos.dias);
+  const fechas = expandirLocal(desde, hasta, datos.dias);
   if (fechas.length > CLASES_MAX) throw Error('limite_clases');
   if (!fechas.length) throw Error('recurrencia_invalida');
   return fechas.map(fecha => ({fecha: aFecha(fecha)}));

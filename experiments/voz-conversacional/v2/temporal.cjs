@@ -2,17 +2,6 @@
 
 const {leerRegla} = require('./recurrencia.cjs');
 
-function cargarChrono(cargar) {
-  try {
-    return cargar();
-  } catch (error) {
-    if (error.code !== 'MODULE_NOT_FOUND' || !error.message.startsWith("Cannot find module 'chrono-node/es'")) throw error;
-    return null;
-  }
-}
-
-const chrono = typeof KODAMA_CON_CHRONO !== 'undefined' && !KODAMA_CON_CHRONO
-  ? null : cargarChrono(() => require('chrono-node/es'));
 const ZONA = 'America/La_Paz';
 const DIAS = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -36,14 +25,14 @@ const validDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') &&
 function sumar(fecha, dias) {
   const d = civil(fecha);
   d.setUTCDate(d.getUTCDate() + dias);
-  return d.toISOString().slice(0, 10);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
 }
 
 function referencia(ahora) {
   const p = Object.fromEntries(HOY.formatToParts(ahora).map(x => [x.type, x.value]));
   const hoy = iso(p.year, p.month, p.day);
   const hora = p.hour + ':' + p.minute;
-  return {hoy, hora, local: new Date(hoy + 'T' + hora + ':00.000Z')};
+  return {hoy, hora};
 }
 
 const UNIDADES = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve',
@@ -135,6 +124,12 @@ function extraerFechas(texto, ref) {
   for (const m of texto.matchAll(/\b(antes de ayer|anteayer|pasado manana|ayer|hoy|esta (?:manana|tarde|noche)|manana)\b/g)) {
     if (m[1] === 'manana' && /\b(?:(?:de|en|por|a) la|esta) $/.test(texto.slice(0, m.index))) continue;
     reservar(m, sumar(ref.hoy, relativos[m[1]]));
+  }
+  const desplazamiento = new RegExp('\\b(dentro de|en|hace)\\s+(' + NUMERO + ')\\s+(dias?|semanas?)\\b', 'g');
+  for (const m of texto.matchAll(desplazamiento)) {
+    const n = numero(m[2]);
+    const dias = n * (m[3].startsWith('semana') ? 7 : 1);
+    reservar(m, sumar(ref.hoy, m[1] === 'hace' ? -dias : dias));
   }
 
   // Se aplica el calificador de semana a los días de la misma cláusula.
@@ -362,29 +357,6 @@ function completarRegla(regla, textoOriginal, ctx) {
   return null;
 }
 
-function fechasChrono(texto, ref, ocupadas) {
-  if (!chrono) return [];
-  return chrono.casual.parse(texto, {instant: ref.local, timezone: 0}, {forwardDate: true}).flatMap(r => {
-    const segmento = texto.slice(r.index, r.index + r.text.length);
-    if (!r.start.isCertain('day') || r.end || !/\b(?:dia[s]?|semana[s]?|mes(?:es)?|ano[s]?)\b/.test(segmento)) return [];
-    const fecha = iso(r.start.get('year'), r.start.get('month'), r.start.get('day'));
-    const propuesta = fechaEntidad(r.index, r.index + r.text.length, fecha, ref.hoy);
-    return ocupadas.some(x => solapa(x, propuesta)) ? [] : [propuesta];
-  });
-}
-
-function sugerenciasReconocedor(reconocedor, texto, ref, ocupadas) {
-  return reconocedor(texto, ref.local).flatMap(t => {
-    if (ocupadas.some(o => solapa(o, t))) return [];
-    if (t.tipo === 'fecha' && validDate(t.fecha) && /\b(?:dias?|semanas?|meses?|anos?|mes|pronto)\b/.test(norm(texto.slice(...t.posicion)))) {
-      return [fechaEntidad(...t.posicion, t.fecha, ref.hoy)];
-    }
-    if (t.tipo === 'duracion' && t.minutos > 0 && t.minutos < 1440 &&
-        Number.isInteger(t.minutos) && /\b(?:horas?|minutos?)\b/.test(norm(texto.slice(...t.posicion)))) return [t];
-    return [];
-  });
-}
-
 function extraerTiempos(original, ctx) {
   const ref = referencia(ctx.ahora);
   const {texto, posiciones} = textoConPosiciones(original);
@@ -396,8 +368,6 @@ function extraerTiempos(original, ctx) {
   // traducen al original después de cruzar todas las entidades.
   const ocupadas = [...recurrente.fechas, ...duraciones, ...horas];
   if (recurrente.recurrencia) ocupadas.push(recurrente.recurrencia);
-  if (ctx.chrono !== false) ocupadas.push(...fechasChrono(texto, ref, ocupadas));
-  if (ctx.reconocedor) ocupadas.push(...sugerenciasReconocedor(ctx.reconocedor, texto, ref, ocupadas));
   return ocupadas.sort((a, b) => a.posicion[0] - b.posicion[0]).map(t => {
     const posicion = t.posicion.map(i => posiciones[i]);
     return {...t, posicion, texto: original.slice(...posicion)};
