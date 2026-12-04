@@ -4,12 +4,15 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const {performance} = require('node:perf_hooks');
-const corpus = require('./corpus/evaluacion.json');
+const regresion = require('./corpus/evaluacion.json');
+const desarrollo = require('./corpus/desarrollo-v2.json');
 const v1 = require('../lenguaje.cjs');
 const v2 = require('./lenguaje.cjs');
 
 const porcentaje = (n, total) => Number((100 * n / total).toFixed(2));
-const umbrales = {exactitud: 80, inventados: 0, pregunta: 90, rechazo: 5, duplicados: 0, ventaja: 25, p95Ms: 150};
+const umbralesRegresion = {exactitud: 100, inventados: 0, pregunta: 90, rechazo: 5, duplicados: 0, completoFalso: 0, ventaja: 25, p95Ms: 150};
+const umbralesDesarrollo = {...umbralesRegresion, exactitud: 85};
+const normal = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 function minutos(hora) {
   if (!hora || !/^\d{2}:\d{2}$/.test(hora)) return NaN;
@@ -24,7 +27,7 @@ function inventaHorario(clase, [, , inicio, fin]) {
     Number.isFinite(duracion) && duracion !== minutos(fin) - minutos(inicio);
 }
 
-function lineaBase() {
+function lineaBase(corpus) {
   const window = {};
   const legacy = path.resolve(__dirname, '../../../js/voz.js');
   vm.runInNewContext(fs.readFileSync(legacy, 'utf8'), {window}, {filename: legacy});
@@ -37,13 +40,15 @@ function evaluarCaso(caso, resultado, previo) {
   const intencion = resultado.intencion === 'agenda' ? 'agendar' : resultado.intencion;
   const candidatos = c => Array.from(c?.candidatos || [], a => a.id);
   const tiempo = (c, [id, fecha, inicio, fin]) =>
-    c.fecha === fecha && c.inicio === inicio && c.fin === fin &&
-    (c.alumnoId === id || (!c.alumnoId && candidatos(c).includes(id)));
+    (c.fecha ?? null) === fecha && (c.inicio ?? null) === inicio && (c.fin ?? null) === fin &&
+    ((c.alumnoId ?? null) === id || (!c.alumnoId && candidatos(c).includes(id)));
   const intencionCorrecta = !e.intencion || intencion === e.intencion;
   const sin = e.sin || [];
   const presentes = sin.filter(campo => clases.some(c => c[campo] != null && c[campo] !== false));
-  const datoIncorrecto = e.clases && clases.some((c, i) =>
-    e.clases[i] && (c.alumnoId && c.alumnoId !== e.clases[i][0] || inventaHorario(c, e.clases[i])));
+  const filasEsperadas = e.clases || e.filasParciales;
+  const datoIncorrecto = filasEsperadas && clases.some((c, i) =>
+    filasEsperadas[i] && (c.alumnoId && c.alumnoId !== filasEsperadas[i][0] ||
+      inventaHorario(c, filasEsperadas[i])));
   const inventado = Boolean(datoIncorrecto || presentes.some(campo => campo !== 'fecha') ||
     clases.some(c => c.grupo === true || c.esGrupal || c.alumnos?.length > 1));
   const ids = e.ids && Array.from(previo?.clases || [], c => c.idLocal);
@@ -53,15 +58,24 @@ function evaluarCaso(caso, resultado, previo) {
   const exacto = e.clases ? intencionCorrecta && idsCorrectos && !presentes.length &&
     clases.length === e.clases.length && e.clases.every((fila, i) => tiempo(clases[i], fila)) : null;
   const primera = resultado.pendientes?.[0];
+  const parcialCorrecta = e.filasParciales ? clases.length === e.filasParciales.length &&
+    e.filasParciales.every((fila, i) => tiempo(clases[i], fila)) : null;
   const pregunta = e.pregunta ? !resultado.listoParaValidar && !presentes.length &&
     primera?.campo === e.pregunta && Boolean(primera.motivo) &&
+    (!e.preguntaIncluye || e.preguntaIncluye.every(voz => normal(primera.motivo).includes(normal(voz)))) &&
+    parcialCorrecta !== false &&
     (!e.candidatos || e.candidatos.every(id => clases.some(c => candidatos(c).includes(id)))) : null;
   const duplicado = e.cantidad != null && clases.length > e.cantidad;
   const valida = Boolean(e.clases || e.pregunta);
   const falsoRechazo = valida && intencion === 'desconocida';
   const fueraDeAlcance = e.intencion === 'fuera_de_alcance' ? intencionCorrecta && !clases.length : null;
+  const pideAclaracion = (resultado.pendientes || []).some(p => Boolean(p.motivo)) ||
+    /¿[^?]+\?/.test(resultado.respuestaOrientativa || '');
+  const presentaPropuesta = clases.length || ['agendar', 'agregar', 'corregir'].includes(intencion);
+  const completoFalso = valida && Boolean(resultado.listoParaValidar || presentaPropuesta && !pideAclaracion) &&
+    Boolean(e.pregunta || exacto === false);
   const fallos = [
-    inventado && 'datos inventados', duplicado && 'duplicación',
+    completoFalso && 'completo falso', inventado && 'datos inventados', duplicado && 'duplicación',
     falsoRechazo && 'rechazo de una orden válida', !intencionCorrecta && 'intención',
     exacto === false && 'propuesta incompleta o distinta', pregunta === false && 'primera pregunta',
   ].filter(Boolean);
@@ -71,12 +85,12 @@ function evaluarCaso(caso, resultado, previo) {
     clases: Array.from(clases, c => [c.alumnoId, c.fecha, c.inicio, c.fin, candidatos(c)]),
   } : undefined;
   return {
-    exacto, pregunta, inventado, duplicado, valida, falsoRechazo, fueraDeAlcance,
-    fallos, intencion, primeraPregunta: primera?.campo || null, observado,
+    exacto, pregunta, inventado, duplicado, valida, falsoRechazo, fueraDeAlcance, completoFalso,
+    fallos, intencion, primeraPregunta: primera?.campo || null, motivo: primera?.motivo || null, observado,
   };
 }
 
-async function medir(interprete) {
+async function medir(interprete, corpus) {
   const casos = [], muestras = [];
   for (const caso of corpus.casos) {
     let resultado, previo;
@@ -87,7 +101,7 @@ async function medir(interprete) {
       resultado = await interprete.interpretar(entrada, previo?.estado || null);
       muestras.push(performance.now() - inicio);
     }
-    casos.push({id: caso.id, turnos: caso.turnos, ...evaluarCaso(caso, resultado, previo)});
+    casos.push({id: caso.id, patron: caso.patron, turnos: caso.turnos, ...evaluarCaso(caso, resultado, previo)});
   }
   const primerTurnoMs = Number(muestras[0].toFixed(2));
   muestras.sort((a, b) => a - b);
@@ -96,6 +110,19 @@ async function medir(interprete) {
   const validas = casos.filter(c => c.valida);
   const excluidas = casos.filter(c => c.fueraDeAlcance !== null);
   const contar = (lista, campo) => lista.filter(c => c[campo]).length;
+  const patrones = new Set(casos.map(c => c.patron).filter(Boolean));
+  const porPatron = {};
+  for (const patron of patrones) {
+    const filas = casos.filter(c => c.patron === patron);
+    porPatron[patron] = {
+      casos: filas.length,
+      exactas: contar(filas, 'exacto'), completas: filas.filter(c => c.exacto !== null).length,
+      preguntasCorrectas: contar(filas, 'pregunta'), preguntas: filas.filter(c => c.pregunta !== null).length,
+      fueraDeAlcance: contar(filas, 'fueraDeAlcance'),
+      completoFalso: contar(filas, 'completoFalso'),
+      fallos: filas.filter(c => c.fallos.length).length,
+    };
+  }
   return {
     exactitud: {aciertos: contar(exactitud, 'exacto'), total: exactitud.length, porcentaje: porcentaje(contar(exactitud, 'exacto'), exactitud.length)},
     pregunta: {aciertos: contar(preguntas, 'pregunta'), total: preguntas.length, porcentaje: porcentaje(contar(preguntas, 'pregunta'), preguntas.length)},
@@ -103,17 +130,22 @@ async function medir(interprete) {
     fueraDeAlcance: {aciertos: contar(excluidas, 'fueraDeAlcance'), total: excluidas.length},
     inventados: contar(casos, 'inventado'),
     duplicados: contar(casos, 'duplicado'),
+    completoFalso: contar(casos, 'completoFalso'),
     p95Ms: Number(muestras[Math.ceil(muestras.length * 0.95) - 1].toFixed(2)),
     primerTurnoMs,
     turnos: muestras.length,
-    peores: casos.filter(c => c.fallos.length).sort((a, b) => b.fallos.length - a.fallos.length).slice(0, 10),
+    ...(patrones.size ? {porPatron} : {}),
+    peores: casos.filter(c => c.fallos.length).sort((a, b) => b.fallos.length - a.fallos.length).slice(0, 15),
     fallos: casos.filter(c => c.fallos.length),
   };
 }
 
 async function evaluar() {
-  const base = await medir(lineaBase());
-  const actual = await medir(v2.crearLenguaje({catalogo: corpus.catalogo}));
+  const esDesarrollo = process.argv.includes('--desarrollo');
+  const corpus = esDesarrollo ? desarrollo : regresion;
+  const umbrales = esDesarrollo ? umbralesDesarrollo : umbralesRegresion;
+  const base = await medir(lineaBase(corpus), corpus);
+  const actual = await medir(v2.crearLenguaje({catalogo: corpus.catalogo}), corpus);
   const ventaja = Number((actual.exactitud.porcentaje - base.exactitud.porcentaje).toFixed(2));
   const puertas = {
     exactitud: actual.exactitud.porcentaje >= umbrales.exactitud,
@@ -121,6 +153,7 @@ async function evaluar() {
     pregunta: actual.pregunta.porcentaje >= umbrales.pregunta,
     rechazo: actual.rechazo.porcentaje <= umbrales.rechazo,
     duplicados: actual.duplicados === umbrales.duplicados,
+    completoFalso: actual.completoFalso === umbrales.completoFalso,
     ventaja: ventaja >= umbrales.ventaja,
     p95Ms: actual.p95Ms <= umbrales.p95Ms,
   };
