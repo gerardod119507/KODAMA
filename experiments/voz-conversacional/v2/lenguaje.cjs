@@ -423,7 +423,7 @@ function crearLenguaje({catalogo} = {}) {
       hayBorrador: Boolean(previo),
       tieneAlumno: menciones.some(m => !m.colectivo && (m.exacto || m.candidatos[0]?.puntaje >= 0.3)),
       tieneHorario: tiempos.some(t => t.tipo === 'fecha' || t.tipo === 'recurrencia') &&
-        tiempos.some(t => t.tipo === 'hora' || t.tipo === 'rango'),
+        tiempos.some(t => t.tipo === 'hora' || t.tipo === 'rango' || t.tipo === 'duracion' && t.minutos > 0),
     });
     const frase = normal(texto);
     const pendiente = previo && revisar(previo, referencia)[0];

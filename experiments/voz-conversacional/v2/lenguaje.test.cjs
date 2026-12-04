@@ -226,3 +226,14 @@ test('cada recurrencia se resuelve en su cláusula y las clases ya fechadas mant
   assert.deepEqual(resuelta.estado.ids.slice(-2), r.estado.ids.slice(-2));
   assert.equal(resuelta.listoParaValidar, true);
 });
+
+test('una orden elíptica con fecha y duración pregunta por la hora de inicio', async () => {
+  const lenguaje = crear();
+  const r = await publicarTurno(lenguaje, 'Celia Galván el lunes por media hora');
+  assert.equal(r.intencion, 'agendar');
+  assert.equal(r.pendientes[0].campo, 'inicio');
+  assert.deepEqual(ver(r), [['prueba-1', '2026-12-14', null, null]]);
+  const s = await publicarTurno(lenguaje, 'a las 14:30', r);
+  assert.deepEqual(ver(s), [['prueba-1', '2026-12-14', '14:30', '15:00']]);
+  assert.equal(s.listoParaValidar, true);
+});
