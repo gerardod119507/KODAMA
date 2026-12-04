@@ -4,8 +4,8 @@
 
 - **Implementado** con dos subagentes reales de Codex en ramas y worktrees propios. Tiempo, fechas y recurrencia en `codex/voz-v2-ronda2-tiempo`. Intención, alumnos y asociación en `codex/voz-v2-ronda2-asociacion`. El coordinador integró el lenguaje, la evaluación, las invariantes y CI.
 - Pasan los diez patrones M–V en el corpus de desarrollo. La ronda 2 registra 145/145 órdenes completas, 105/105 primeras preguntas, cero completos falsos, duplicaciones y datos inventados, y 0/250 rechazos falsos. Los dos corpus anteriores conservan 100/100 y 225/225 órdenes completas.
-- **Probado localmente** con 435 pruebas de aplicación, 18 de conversación y decisiones, 108 de v2 y el smoke de Chromium. La carga inicial mide 49 889 bytes gzip y la latencia local p95 es de 0,93 ms en ronda 2.
-- Siguiente paso exacto. Verificar GitHub Actions en la rama `codex/voz-v2-ronda2` y abrir el PR nuevo cuando pasen los tres corpus, las pruebas y Chromium.
+- **Probado en local y en GitHub Actions** con 435 pruebas de aplicación, 18 de conversación y decisiones, 108 de v2 y el smoke de Chromium. La carga inicial mide 49 889 bytes gzip y la latencia local p95 es de 0,93 ms en ronda 2.
+- Siguiente paso exacto. El revisor ejecuta el examen oculto sobre `codex/voz-v2-ronda2`. GitHub Actions verificó los tres corpus, las pruebas, la auditoría, el peso y Chromium. [CI del laboratorio](https://github.com/gerardod119507/KODAMA/actions/runs/47423430213)
 
 La publicación de referencia `cce8a3d` dejó 7 dictados correctos o con la pregunta adecuada, 3 parciales y 12 fallidos en las 22 pruebas reales que describió el propietario. El revisor conserva esos dictados como examen oculto. La ronda 2 aborda horarios semanales distintos dentro de cada mes y pide aclaración cuando una mención temporal no queda recogida en las propuestas. [Publicación de referencia](https://github.com/gerardod119507/KODAMA/commit/cce8a3d) · [Código de ronda 2](https://github.com/gerardod119507/KODAMA/commit/3d539ae65bdf024850d974942130c675d25bdd5d)
 
@@ -57,4 +57,5 @@ RRule ejecutó 180 ventanas con los mismos límites y horarios. El resultado fue
 - Tiempo, fechas y recurrencia. [979b55b](https://github.com/gerardod119507/KODAMA/commit/979b55b) · [dcecb2c](https://github.com/gerardod119507/KODAMA/commit/dcecb2c) · [ee1ab99](https://github.com/gerardod119507/KODAMA/commit/ee1ab99)
 - Alumnos, asociación e intención. [905e180](https://github.com/gerardod119507/KODAMA/commit/905e180) · [d8d03c1](https://github.com/gerardod119507/KODAMA/commit/d8d03c1) · [1c89cdc](https://github.com/gerardod119507/KODAMA/commit/1c89cdc)
 - Integración y cobertura. [cfae6be](https://github.com/gerardod119507/KODAMA/commit/cfae6be) · [3d539ae](https://github.com/gerardod119507/KODAMA/commit/3d539ae)
+- GitHub Actions registró 1,09 ms de p95 en ronda 2 y `labTest: ok`. [Laboratorio conversacional](https://github.com/gerardod119507/KODAMA/actions/runs/47423430213) · [Pruebas de aplicación](https://github.com/gerardod119507/KODAMA/actions/runs/47423430103)
 - El examen oculto y la validación con los nuevos dictados del propietario están pendientes. La confirmación del laboratorio es una simulación.
