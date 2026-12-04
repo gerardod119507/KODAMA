@@ -190,3 +190,39 @@ test('una duración de más de cuatro horas requiere respuesta propia antes de v
   assert.match(descartada.pendientes[0].motivo, /cuánto dura/);
   assert.equal(descartada.clases[0].fin, null);
 });
+
+test('un fin contradictorio exige un período y luego confirmación si la duración queda larga', async () => {
+  const lenguaje = crear();
+  const r = await publicarTurno(lenguaje, 'Programa con Celia Galván mañana de 8 de la mañana hasta las 10 de la tarde');
+  assert.equal(r.pendientes[0].campo, 'ampm');
+  assert.match(r.pendientes[0].motivo, /10 de la mañana.*10 de la noche/);
+  assert.equal(r.clases[0].fin, null);
+  const insuficiente = await publicarTurno(lenguaje, 'sí', r);
+  assert.equal(insuficiente.pendientes[0].campo, 'ampm');
+  assert.equal(insuficiente.clases[0].fin, null);
+  const periodo = await publicarTurno(lenguaje, 'de la noche', insuficiente);
+  assert.equal(periodo.pendientes[0].campo, 'fin');
+  assert.equal(periodo.clases[0].fin, null);
+  assert.match(periodo.pendientes[0].motivo, /08:00 a 22:00.*Confirmas/);
+  const aceptada = await publicarTurno(lenguaje, 'sí', periodo);
+  assert.deepEqual(ver(aceptada), [['prueba-1', '2026-12-11', '08:00', '22:00']]);
+  assert.equal(aceptada.listoParaValidar, true);
+});
+
+test('cada recurrencia se resuelve en su cláusula y las clases ya fechadas mantienen sus IDs', async () => {
+  const lenguaje = crear();
+  const r = await publicarTurno(lenguaje, 'Agenda con Iván Doria cada viernes de 15:00 a 16:00 ' +
+    'y luego otra con Celia Galván cada sábado de 10:00 am a 12:00 pm durante dos semanas');
+  assert.equal(r.pendientes[0].campo, 'recurrencia');
+  assert.equal(r.listoParaValidar, false);
+  assert.equal(r.clases.filter(c => c.fecha).length, 2);
+  const resuelta = await publicarTurno(lenguaje, 'durante dos semanas', r);
+  assert.deepEqual(ver(resuelta), [
+    ['prueba-2', '2026-12-11', '15:00', '16:00'],
+    ['prueba-2', '2026-12-18', '15:00', '16:00'],
+    ['prueba-1', '2026-12-12', '10:00', '12:00'],
+    ['prueba-1', '2026-12-19', '10:00', '12:00'],
+  ]);
+  assert.deepEqual(resuelta.estado.ids.slice(-2), r.estado.ids.slice(-2));
+  assert.equal(resuelta.listoParaValidar, true);
+});

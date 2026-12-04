@@ -35,3 +35,5 @@ jobs:
           bash experiments/voz-conversacional/armar.sh /tmp/kodama-lab
       - name: Prueba Chromium con datos ficticios
         run: bash experiments/voz-conversacional/browser-smoke.sh /tmp/kodama-lab
+      - name: Medir calidad con el corpus de desarrollo coloquial
+        run: npm run evaluar --prefix experiments/voz-conversacional/v2 -- --desarrollo --estricto
