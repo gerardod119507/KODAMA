@@ -36,13 +36,13 @@
     if(d.estado==='valido'&&d.conflictos.length)return {...copy(d),estado:'conflicto'};
     return copy(d);
   };
-  async function procesar({entrada,origen,contexto:c,api,parser,validar,ahora,signal}){
+  async function procesar({entrada,origen,contexto:c,api,parser,validar,ahora,signal,combinacion}){
     aborto(signal);
     const catalogo=normalCatalogo(await api.listarAlumnos({signal}));
     aborto(signal);
     const firma=huella(catalogo);
     const L=parser&&lenguajeInyectado?lenguajeInyectado():lenguajeV2();
-    const interprete=L.crearLenguaje({parser,catalogo});
+    const interprete=L.crearLenguaje({parser,catalogo,combinacion:typeof combinacion==='function'?combinacion():combinacion});
     const fecha=ahora();
     // Si cambió el catálogo, no reutilizar identidades antiguas en el borrador.
     if(c.lenguaje&&c.catalogoHuella!==firma){
@@ -79,7 +79,7 @@
       candidatos:candidatoFila?.candidatos||[],decision:d,pregunta,respuesta,
       confirmado,completo,estado:confirmado?'confirmado':completo?'revision':r.estado?'aclaracion':'esperando'};
   }
-  function crearMotor({api,parser,validar=async()=>sinVerificar(),dictar,detener=()=>{},hablar,ahora=()=>new Date()}={}){
+  function crearMotor({api,parser,validar=async()=>sinVerificar(),dictar,detener=()=>{},hablar,ahora=()=>new Date(),combinacion}={}){
     if(!api||typeof api.listarAlumnos!=='function'||typeof validar!=='function')throw Error('adaptadores_incompletos');
     const parar=()=>{try{detener();}catch(_){}};
     const reset={target:'.esperando',actions:[parar,assign(()=>inicial())]};
@@ -104,7 +104,7 @@
           onError:{target:'error',actions:assign({respuesta:()=> 'No se pudo dictar. Puedes escribir la instrucción.'})}
         }},
         procesando:{invoke:{
-          src:fromPromise(({input,signal})=>procesar({...input,api,parser,validar,ahora,signal})),
+          src:fromPromise(({input,signal})=>procesar({...input,api,parser,validar,ahora,signal,combinacion})),
           input:({context})=>({entrada:context.entrada,origen:context.origen,contexto:context}),
           onDone:{target:'clasificar',actions:assign(({event})=>event.output)},
           onError:{target:'error',actions:assign(({context})=>({...context,confirmado:false,completo:false,decision:sinVerificar(),estado:context.lenguaje?'aclaracion':'esperando',respuesta:errorSeguro()}))}

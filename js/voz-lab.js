@@ -9,6 +9,7 @@
   const ids=['abrir','carga','panel','modo','ejemplo','texto','microfono','continuar','finalizar','cancelar','enviar','dictado','estado','respuesta','pregunta','clases','candidatos','decision','confirmar','leer','reinicio','cerrar'];
   const e=Object.fromEntries(ids.map(id=>[id,by('lab-voz-'+id)]));
   if(ids.some(id=>!e[id]))return;
+  e.combinacion=by('lab-voz-combinacion');
   const estados={esperando:'En espera',escuchando:'Escuchando',procesando:'Procesando',aclaracion:'Faltan datos o hay conflictos',revision:'Revisión',confirmado:'Simulación confirmada',hablando:'Leyendo respuesta',error:'Error de verificación'};
   const H=global.KodamaVozHistorial;
   let registroTurno=null;
@@ -94,7 +95,7 @@
       const D=global.KodamaDecisiones;
       const base=e.modo.value==='real'?D.crearAdaptadorReal({api:KodamaApi,identidad:session}):D.crearAdaptadorSintetico();
       const v=version;
-      actor=global.KodamaMotorDemo.crearMotor({api:base,validar:D.validar,hablar:readLocal,detener:stopAudio});
+      actor=global.KodamaMotorDemo.crearMotor({api:base,validar:D.validar,hablar:readLocal,detener:stopAudio,combinacion:()=>e.combinacion?.value||'etiquetador'});
       subscription=actor.subscribe(s=>{if(v===version)render(s);});
       render();
     }catch(_){
@@ -131,12 +132,12 @@
     finally{e.abrir.disabled=false;}
   });
   e.cerrar.addEventListener('click',()=>{clear();e.panel.hidden=true;e.abrir.hidden=false;});
-  e.modo.addEventListener('change',begin);e.reinicio.addEventListener('click',begin);
+  e.modo.addEventListener('change',begin);e.combinacion?.addEventListener('change',begin);e.reinicio.addEventListener('click',begin);
   e.texto.addEventListener('input',()=>{if(!e.texto.value.trim())dictated=false;render();});
   function send(text,origin){
     if(!actor||capture||speaking||isBusy(actor.getSnapshot())||!text.trim())return;
     if(text.length>12000){e.dictado.textContent='Divide la instrucción en partes de hasta 12.000 caracteres.';return;}
-    registroTurno=empezarRegistro({motor:'laboratorio',modo:e.modo.value,origen:origin,entrada:text});
+    registroTurno=empezarRegistro({motor:'laboratorio',modo:e.modo.value,combinacion:e.combinacion?.value||'etiquetador',origen:origin,entrada:text});
     actor.send({type:'TEXTO',texto:text,origen:origin});
     e.texto.value='';dictated=false;e.dictado.textContent='';render();
   }

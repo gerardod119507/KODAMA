@@ -47,7 +47,7 @@
       write(k,d);avisar();return true;
     }catch(e){error(e);return false;}
   }
-  function iniciar(tipo,{motor,modo,origen,entrada,continuacion}={}){
+  function iniciar(tipo,{motor,modo,origen,entrada,continuacion,combinacion}={}){
     try{
       const k=key(),d=read(k);
       if(!d.activo||!['dictado','interpretacion'].includes(tipo))return null;
@@ -55,6 +55,7 @@
       const r={id:id(),inicio:fecha(),tipo,motor:texto(motor,40),modo:texto(modo,40),origen:texto(origen,20),estado:'en_curso',entrada:texto(entrada,12000)};
       if(typeof entrada==='string'&&entrada.length>12000)r.recortado=true;
       if(continuacion===true)r.continuacion=true;
+      if(typeof combinacion==='string')r.combinacion=texto(combinacion,40);
       d.registros.push(r);write(k,d);avisar();return Object.freeze({k,id:r.id});
     }catch(e){error(e);return null;}
   }
