@@ -80,6 +80,15 @@ Configuración → Laboratorio de voz → **Combinación para entender**, con la
 
 El examen exportado es **texto**: sirve para medir cómo se entiende, no cómo se escucha. Para Vosk (modelo español de unos 40 MB) y Whisper (el más chico, unos 75 MB, lento en el celular) hace falta audio: el siguiente paso es un modo «grabar y comparar» en el laboratorio, con Whisper pensado para la computadora. Mandar el audio del celular a la computadora necesitaría un servidor propio o guardar audio en Supabase, que el brief prohíbe: no se construye sin una aprobación aparte del propietario.
 
+## 7. Prueba del propietario (5 de diciembre, mañana) y ajuste
+
+El propietario eligió **Etiquetador + Fuse.js** y mandó un export nuevo con 6 dictados nuevos. Hallazgos:
+
+- Esos dictados se interpretaron con la sección vieja «Reconocimiento de voz (prueba)» (motor `actual`), no con el laboratorio: no usaron ninguna combinación. Esa sección se quita en el checkpoint 4.
+- Corridos aquí con Etiquetador + Fuse.js: 4 de 6 bien o con la pregunta correcta; los otros dos tenían una hora mal oída («a 17 a 9 de la mañana») o un apellido que no es de nadie.
+- **Fuse.js elegía al alumno equivocado** cuando el apellido dicho no era el suyo («Gustavo a liendre» → un Gustavo con otro apellido). Se corrigió en tres lugares: Fuse rechaza si el apellido dicho no se parece; en las reglas viejas solo vota cuando hay una sola clase; y el ensamblador duda si quedan palabras sueltas pegadas al nombre (un apellido sin reconocer).
+- Con el ajuste, en el examen de 68: Etiquetador + Fuse.js 98,5 %, Etiquetador solo 97,1 %, Etiquetador + Fuse.js + Chrono 97,1 % (catálogo local de prueba con el apellido que se oye en los dictados). Corpus 100 % con las tres.
+
 ## Estado
 
 Implementado y probado (pruebas, corpus, Chromium). Publicado al unir a `main`. Falta la prueba del propietario con las 3 combinaciones y el próximo examen oculto.
