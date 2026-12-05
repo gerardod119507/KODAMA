@@ -16,7 +16,8 @@
 //  R7 festivos y días que no coinciden con la fecha.
 //  R8 período al final de un rango vale para los dos extremos; sin período se
 //     pregunta; más de 4 horas se confirma.
-//  R9 una cantidad dicha se deja a las reglas viejas (se pregunta si no cuadra).
+//  R9 una cantidad dicha tiene que cuadrar con las clases armadas; con días
+//     que se repiten sin período, la cantidad da el número de semanas.
 //  R10 varios alumnos con varios días en un tramo: se pregunta el reparto.
 //  R11 dos horarios para los mismos días: se pregunta.
 //  R12 alumno nuevo: se pregunta el nombre (reglas viejas).
@@ -31,6 +32,9 @@ const PALABRAS = {un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, s
   nueve: 9, diez: 10, once: 11, doce: 12, trece: 13, catorce: 14, quince: 15, primero: 1, primer: 1,
   veinte: 20, treinta: 30};
 const LIMITE_MINUTOS = 4 * 60;
+const COMUNES = new Set(('el la los las lo un una uno unos unas y e o a al de del en para por con sin este esta ese esa ' +
+  'otra otro otras otros dos tres cuatro cinco seis siete ocho nueve diez luego despues tambien que se le ' +
+  'programa programamos programemos agenda agendar clase clases dia dias todos todas cada semana mes').split(' '));
 
 const pad = n => String(n).padStart(2, '0');
 const iso = (y, m, d) => y + '-' + pad(m) + '-' + pad(d);
@@ -44,6 +48,11 @@ const finDeMes = (y, m) => { const x = new Date(Date.UTC(y, m, 0)); return x.toI
 
 class Duda extends Error {}
 const dudar = motivo => { throw new Duda(motivo); };
+
+function cantidadDe(texto) {
+  const n = numero(texto.split(/\s+/)[0]);
+  return n && n <= 50 ? n : dudar('cantidad');
+}
 
 function numero(texto) {
   const t = sinTildes(texto).trim();
@@ -111,8 +120,13 @@ function partes(spans) {
       case 'VERBO': case 'RELLENO': break;
       case 'ALUMNO': salida.push({tipo: 'S', texto: s.texto}); break;
       case 'ALUMNO_NUEVO': dudar('alumno nuevo');
-      case 'CANTIDAD': dudar('cantidad dicha');
-      case 'CONECTOR': salida.push({tipo: 'C'}); break;
+      case 'CANTIDAD': salida.push({tipo: 'Q', n: cantidadDe(t)}); break;
+      case 'CONECTOR': {
+        salida.push({tipo: 'C'});
+        const q = t.match(/\b(\d+|\p{L}+) clases?\b/u); // «y luego programa cuatro clases»
+        if (q) salida.push({tipo: 'Q', n: cantidadDe(q[0])});
+        break;
+      }
       case 'MISMO': salida.push({tipo: 'M', texto: t}); break;
       case 'RANGO': {
         if (/(?:^de|desde)$/.test(t)) {
@@ -177,7 +191,7 @@ function interpretarBloque(bloque) {
     const x = bloque[k], sig = bloque[k + 1];
     const t = x.texto;
     if (x.etiqueta === 'REPETICION') {
-      if (/^(?:los|cada|todos los|los dias)$/.test(t)) { repetir = true; continue; }
+      if (/^(?:para |en )?(?:los|cada|todos los|los dias|todos los dias)$/.test(t)) { repetir = true; continue; }
       if (/semana/.test(t)) {
         const n = numero((/(\d+|[a-z]+) semanas?/.exec(t) || [])[1] || '') || dudar('semanas');
         salida.push({tipo: 'R', semanas: n});
@@ -282,9 +296,15 @@ function cortarTramos(items) {
   let grupo = 0; // los CONECTOR separan grupos: un alcance vale solo dentro de su grupo
   const nuevo = () => { actual = {alumnos: [], fechas: [], horarios: [], mismo: null, grupo}; tramosFrase.push(actual); };
   nuevo();
-  const alcances = [];
+  const alcances = [], cantidades = [];
   for (const x of items) {
     if (x.tipo === 'R') { alcances.push({...x, grupo}); continue; }
+    if (x.tipo === 'Q') {
+      // Dicha antes de todo («programa tres clases, una para…»): vale para la frase entera.
+      const alInicio = tramosFrase.every(t => !t.alumnos.length && !t.fechas.length && !t.horarios.length);
+      cantidades.push({n: x.n, grupo, toda: alInicio && grupo === 0});
+      continue;
+    }
     if (x.tipo === 'C') { grupo++; if (actual.alumnos.length || actual.fechas.length || actual.horarios.length) nuevo(); else actual.grupo = grupo; continue; }
     const lleno = actual.fechas.length && actual.horarios.length;
     if (x.tipo === 'S') {
@@ -312,7 +332,7 @@ function cortarTramos(items) {
     if (mismoPendiente && actual !== tramoDelMismo) { actual.mismo = mismoPendiente; mismoPendiente = null; }
   }
   if (mismoPendiente) actual.mismo = mismoPendiente;
-  return {tramos: tramosFrase.filter(t => t.alumnos.length || t.fechas.length || t.horarios.length || t.mismo), alcances};
+  return {tramos: tramosFrase.filter(t => t.alumnos.length || t.fechas.length || t.horarios.length || t.mismo), alcances, cantidades};
 }
 
 // ---- Fechas y alcance (R5, R6, R7) -----------------------------------------
@@ -348,7 +368,14 @@ function rangoDeAlcance(alcances, ref) {
   if (!alcances.length) return null;
   // «esta semana, la siguiente… hasta que sea enero»: manda el límite explícito.
   const explicitos = alcances.filter(x => !x.semanas);
-  if (explicitos.length > 1 || (!explicitos.length && alcances.length > 1)) dudar('varios alcances');
+  if (!explicitos.length && alcances.length > 1) dudar('varios alcances');
+  if (explicitos.length > 1) {
+    // «todos los martes de diciembre, del 5 al 30»: vale lo que está en los dos.
+    const rangos = explicitos.map(x => rangoDeAlcance([x], ref));
+    const desde = rangos.map(r => r.desde).sort().at(-1), hasta = rangos.map(r => r.hasta).sort()[0];
+    if (hasta < desde) dudar('alcances que no se cruzan');
+    return {desde, hasta, semanas: null, avisar: rangos.some(r => r.avisar)};
+  }
   const a = explicitos[0] || alcances[0];
   const [y, m] = ref.hoy.split('-').map(Number);
   const anioDe = mes => (mes < m ? y + 1 : y);
@@ -434,14 +461,31 @@ function armar(texto, {catalogo, ahora, referencia}) {
     dudar('corrección o cambio');
   }
   const etiquetador = crearEtiquetador(pesos, catalogo);
-  const items = partes(tramos(etiquetador.etiquetar(texto), texto));
-  const {tramos: tramosFrase, alcances} = cortarTramos(items);
+  const etiquetadas = etiquetador.etiquetar(texto);
+  // Un nombre propio que el etiquetador no reconoció («para Noé el jueves»): si se
+  // siguiera, su clase quedaría con el alumno de al lado. Se pregunta.
+  if (etiquetadas.some((x, i) => i > 0 && x.etiqueta === 'O' && /^\p{Lu}\p{Ll}+$/u.test(x.texto) &&
+      !COMUNES.has(sinTildes(x.texto.toLowerCase())))) dudar('nombre sin reconocer');
+  const items = partes(tramos(etiquetadas, texto));
+  const {tramos: tramosFrase, alcances, cantidades} = cortarTramos(items);
   if (!tramosFrase.length) dudar('vacío');
   const alcancePorGrupo = new Map();
   for (const t of tramosFrase) {
     if (!alcancePorGrupo.has(t.grupo)) alcancePorGrupo.set(t.grupo, rangoDeAlcance(alcances.filter(a => a.grupo === t.grupo), referencia));
   }
   if (alcances.some(a => !tramosFrase.some(t => t.grupo === a.grupo))) dudar('alcance suelto');
+  // R9: «tres clases los martes» sin período = los tres martes que vienen.
+  const grupos = new Set(tramosFrase.map(t => t.grupo));
+  if (cantidades.length > 1) cantidades.forEach(q => { q.toda = false; }); // una por grupo
+  for (const q of cantidades) {
+    const g = q.toda && grupos.size > 1 ? null : (q.toda ? [...grupos][0] : q.grupo);
+    q.grupo = g;
+    if (g == null || alcancePorGrupo.get(g)) continue;
+    const dias = new Set(tramosFrase.filter(t => t.grupo === g).flatMap(t => t.fechas.filter(f => f.repetir).map(f => f.dia)));
+    if (!dias.size) continue;
+    if (q.n % dias.size) dudar('la cantidad no se reparte en los días');
+    alcancePorGrupo.set(g, rangoDeAlcance([{semanas: q.n / dias.size}], referencia));
+  }
   const totalAlumnos = tramosFrase.flatMap(t => t.alumnos);
   // Anuncio de días que después se repiten con su hora: «el lunes y el miércoles, el lunes de 3 a 4…».
   for (let i = 0; i < tramosFrase.length; i++) {
@@ -462,6 +506,7 @@ function armar(texto, {catalogo, ahora, referencia}) {
   const clases = [];
   const avisos = [];
   let anterior = null;
+  const dichas = new Set();
   for (const t of tramosFrase) {
     if (t.alumnos.length > 1) dudar('varios alumnos en un tramo');
     const alumno = t.alumnos[0] ? alumnoDe(t.alumnos[0].texto, catalogo) :
@@ -501,11 +546,16 @@ function armar(texto, {catalogo, ahora, referencia}) {
       }
       if (!dias.length) dudar('ninguna fecha en el período');
     } else {
-      dias = fechas.map(f => fechaDe(f, referencia));
+      // «este martes… y el siguiente martes»: el siguiente es el de después.
+      dias = fechas.map(f => {
+        const d = fechaDe(f, referencia);
+        if (!f.siguiente) { dichas.add(d); return d; }
+        return dichas.has(d) ? sumar(d, 7) : d;
+      });
     }
     for (const fecha of dias) {
       if (fecha < referencia.hoy || (fecha === referencia.hoy && horario.inicio <= referencia.hora)) dudar('fecha pasada');
-      clases.push({alumnoId: alumno.id, alumno: alumno.nombre, fecha, inicio: horario.inicio, fin: horario.fin,
+      clases.push({grupo: t.grupo, alumnoId: alumno.id, alumno: alumno.nombre, fecha, inicio: horario.inicio, fin: horario.fin,
         duracionMin: horario.fin ? minutos(horario.fin) - minutos(horario.inicio) : null});
     }
     anterior = {alumno, horario, fechasDichas: fechas};
@@ -517,6 +567,11 @@ function armar(texto, {catalogo, ahora, referencia}) {
     claves.add(clave);
   }
   if (clases.length > 100) dudar('demasiadas clases');
+  for (const q of cantidades) {
+    const n = q.grupo == null ? clases.length : clases.filter(c => c.grupo === q.grupo).length;
+    if (n !== q.n && !(q.n === 1 && q.toda)) dudar('la cantidad no cuadra'); // «una clase para…» suele ser solo el artículo
+  }
+  for (const c of clases) delete c.grupo;
   clases.sort((x, y) => (x.fecha + x.inicio).localeCompare(y.fecha + y.inicio));
   return {clases, avisos: [...new Set(avisos)], parcial: clases.some(c => !c.fin)};
 }
