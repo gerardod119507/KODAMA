@@ -11,7 +11,7 @@ const {crearLenguaje, ZONA} = require('./lenguaje.cjs');
 const ahora = new Date('2026-12-04T12:00:00.000Z');
 const catalogo = [
   {id: 'a1', nombre: 'Ana Brezal'}, {id: 't1', nombre: 'Teo Albor'}, {id: 's1', nombre: 'Sara Retal'},
-  {id: 'c1', nombre: 'Celia Galván'}, {id: 'c2', nombre: 'Celia Ruiz'},
+  {id: 'c1', nombre: 'Celia Galván'}, {id: 'c2', nombre: 'Celia Ruiz'}, {id: 'n1', nombre: 'Noé Astera'},
 ];
 const armar = texto => ensamblar(normalizarDictado(texto, ahora), {catalogo, ahora, referencia: temporal.referencia(ahora)});
 const filas = r => r.clases.map(c => [c.alumnoId, c.fecha, c.inicio, c.fin]);
@@ -85,10 +85,37 @@ test('R8: período al final del rango vale para los dos; sin período o más de 
 });
 
 test('R9 a R12: cantidad, reparto, dos rangos y alumno nuevo quedan para preguntar', () => {
-  duda('programa tres clases una para Ana otra para Teo otra para Sara el día lunes a las 3 de la tarde', /cantidad/);
+  duda('programa tres clases para Ana el lunes y el martes de 3 a 4 de la tarde', /cantidad/);
+  duda('programa tres clases una para Ana otra para Teo otra para Sara el día lunes a las 3 de la tarde', /varios alumnos/);
   duda('programa una clase para el día lunes miércoles y viernes para Ana para Teo y para Sara de 4 a 5 de la tarde');
   duda('programa una clase para Teo los martes y jueves de 1 a 2 y de 3 a 4 de la tarde este mes', /dos horarios/);
   duda('programemos una clase para una alumna nueva el día lunes de 5 a 7 de la tarde', /alumno nuevo/);
+});
+
+test('R9: la cantidad cuadra, o da las semanas de los días que se repiten', () => {
+  const clases = r => r.clases.map(c => [c.alumnoId, c.fecha, c.inicio, c.fin].join(' '));
+  assert.deepEqual(clases(armar('programa tres clases una para Teo Albor de 3 a 4 de la tarde el lunes la segunda para Sara de 4 a 5 de la tarde el martes y para Noé Asterra de 3 a 4 de la tarde el día miércoles')),
+    ['t1 2026-12-07 15:00 16:00', 's1 2026-12-08 16:00 17:00', 'n1 2026-12-09 15:00 16:00']);
+  const r = armar('programa tres clases para Teo los martes de 3 a 4 de la tarde y luego programa dos clases para Sara los jueves de 3 a 5 de la tarde');
+  assert.deepEqual(clases(r), ['t1 2026-12-08 15:00 16:00', 's1 2026-12-10 15:00 17:00', 't1 2026-12-15 15:00 16:00',
+    's1 2026-12-17 15:00 17:00', 't1 2026-12-22 15:00 16:00']);
+  duda('programa cinco clases para Teo los martes y jueves de 3 a 4 de la tarde', /reparte/);
+});
+
+test('cinco alumnos en un dictado, cada uno con su día y su hora', () => {
+  const r = armar('programa clases para Ana el lunes de 3 a 4 de la tarde para Teo el martes de 4 a 5 de la tarde para Sara el miércoles de 5 a 6 de la tarde para Noé el jueves de 3 a 4 de la tarde y para Celia Ruiz el sábado de 9 a 10 de la mañana');
+  assert.deepEqual(r.clases.map(c => c.alumnoId + ' ' + c.fecha), ['c2 2026-12-05', 'a1 2026-12-07', 't1 2026-12-08', 's1 2026-12-09', 'n1 2026-12-10']);
+});
+
+test('un nombre que no está en la lista nunca toma el alumno de al lado', () => {
+  duda('programa clases para Sara el miércoles de 5 a 6 de la tarde para Bruno el jueves de 3 a 4 de la tarde y para Celia Ruiz el sábado de 9 a 10 de la mañana', /nombre sin reconocer/);
+});
+
+test('dos alcances se cruzan; «este martes y el siguiente martes» son dos semanas', () => {
+  const r = armar('programa una clase para todos los martes del mes de diciembre desde el 5 de diciembre hasta el 30 de diciembre para Sara desde las 3 hasta las 4 de la tarde');
+  assert.deepEqual(r.clases.map(c => c.fecha), ['2026-12-08', '2026-12-15', '2026-12-22', '2026-12-29']);
+  const s = armar('programa dos clases para Teo Albor este martes de 3 a 4 de la tarde y el siguiente martes de 4 a 5 de la tarde');
+  assert.deepEqual(s.clases.map(c => c.fecha + ' ' + c.inicio), ['2026-12-08 15:00', '2026-12-15 16:00']);
 });
 
 test('alumno: nombre solo si es único, apellido mal oído por parecido', () => {
