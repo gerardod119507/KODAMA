@@ -4,6 +4,7 @@ Este directorio conserva las decisiones, investigaciones, resultados de pruebas 
 
 | Fecha (Bolivia, UTC−04:00) | Registro |
 |---|---|
+| 2026-12-05 | [Ronda 3, checkpoint 4: se quita lo viejo, queda una sola combinación](2026-12-05-ronda3-checkpoint4.md) |
 | 2026-12-05 | [Ronda 3: combinaciones de herramientas e informe hasta ahora](2026-12-05-ronda3-combinaciones.md) |
 | 2026-12-05 | [Ronda 3: mejoras tras el segundo examen oculto](2026-12-05-ronda3-mejoras.md) |
 | 2026-12-04 | [Ronda 3, checkpoint 3: ensamblador conectado, con las reglas viejas de respaldo](2026-12-04-ronda3-checkpoint3.md) |
