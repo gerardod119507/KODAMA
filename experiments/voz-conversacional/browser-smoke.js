@@ -11,7 +11,7 @@
     await until(()=>id('estado').textContent===state,'estado '+state+' tras '+text);
   };
   try{
-    assert($('voz-probar')&&$('voz-texto'),'intérprete original no encontrado');
+    assert(!$('voz-probar')&&!$('voz-texto')&&!$('lab-voz-combinacion'),'la sección vieja o el selector de combinaciones siguen en la página');
     assert(!$('lab-voz-seccion').hidden,'laboratorio oculto en web');
     const h=$('hist-voz-activo');assert(h&&!h.checked,'registro debe iniciar desactivado');h.click();assert(KodamaVozHistorial.estado().activo,'no se activó registro');
     etapa='propuesta ficticia';id('abrir').click();
@@ -112,7 +112,7 @@
     const real=JSON.parse(KodamaVozHistorial.exportar());assert(real.registros.some(r=>r.tipo==='interpretacion'&&r.estado==='confirmado'&&r.modo==='real'),'registro real de confirmación');
     cuenta='';window.dispatchEvent(new StorageEvent('storage',{key:'kodama.sesion'}));
     assert(id('modo').value==='demo'&&!id('clases').children.length,'aislamiento sesión');
-    id('cerrar').click();assert(id('panel').hidden&&!$('voz-probar').hidden,'cierre');
+    id('cerrar').click();assert(id('panel').hidden&&!id('abrir').hidden,'cierre');
     assert(llamadasLegadas===0,'se usó interpretación legada');
     etapa='caché de módulos';
     await navigator.serviceWorker.ready;
