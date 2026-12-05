@@ -4,9 +4,9 @@
 existe en el repositorio, sigue lo que hace el código existente, no reescribas módulos
 existentes sin permiso explícito y anota cada contradicción al final de tu respuesta.
 
-Este archivo son las reglas. El manual largo del proyecto (modelo de datos, acciones,
-pantallas, historia de cada checkpoint) está en `CLAUDE.md`: consúltalo cuando la
-tarea toque esa parte, no hace falta leerlo entero para una tarea chica.
+Este archivo son las reglas. El manual del proyecto (modelo de datos, acciones,
+pantallas, historia de cada checkpoint) está partido por temas en `docs/contexto/`.
+Empieza por `docs/contexto/LEEME.md`: dice qué leer siempre y qué solo según la tarea.
 
 ## 1. Qué es este proyecto
 
@@ -109,7 +109,7 @@ gravedad, evidencia con archivo y línea, y nivel de confianza.
 
 ### Base de datos
 - Todo cambio de tablas o permisos es nivel 3: migración nueva, revisada y aprobada.
-- Archivar, no borrar, salvo las excepciones ya acordadas en `CLAUDE.md`.
+- Archivar, no borrar, salvo las excepciones ya acordadas en `docs/contexto/04-modelo-de-datos.md`.
 
 ### App móvil (APK)
 - No cambies permisos de la app ni la parte nativa sin aprobación.
@@ -117,5 +117,5 @@ gravedad, evidencia con archivo y línea, y nivel de confianza.
 
 ## 9. Enlaces
 
-- Manual completo del proyecto: `CLAUDE.md`.
+- Manual del proyecto, por temas: `docs/contexto/LEEME.md`.
 - Historial del trabajo de voz: `docs/historial-voz/`.

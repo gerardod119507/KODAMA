@@ -19,7 +19,7 @@
 - [ ] No hay contraseñas, claves ni tokens en el código
 - [ ] No se tocaron archivos ni tablas prohibidos en AGENTS.md
 - [ ] Los commits usan el formato `tipo: qué cambió`
-- [ ] Si hubo una decisión importante, se anotó en CLAUDE.md
+- [ ] Si hubo una decisión importante, se anotó en el archivo del tema en docs/contexto/
 
 ## Lo que no se pudo comprobar
 
