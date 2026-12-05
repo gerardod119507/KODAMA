@@ -111,6 +111,10 @@ test('un nombre que no está en la lista nunca toma el alumno de al lado', () =>
   duda('programa clases para Sara el miércoles de 5 a 6 de la tarde para Bruno el jueves de 3 a 4 de la tarde y para Celia Ruiz el sábado de 9 a 10 de la mañana', /nombre sin reconocer/);
 });
 
+test('un apellido que no es el suyo no se pasa por alto', () => {
+  duda('programa una clase para Teo a liendre el jueves de 4 a 5 de la tarde', /apellido sin reconocer|nombre sin reconocer|alumno no reconocido/);
+});
+
 test('dos alcances se cruzan; «este martes y el siguiente martes» son dos semanas', () => {
   const r = armar('programa una clase para todos los martes del mes de diciembre desde el 5 de diciembre hasta el 30 de diciembre para Sara desde las 3 hasta las 4 de la tarde');
   assert.deepEqual(r.clases.map(c => c.fecha), ['2026-12-08', '2026-12-15', '2026-12-22', '2026-12-29']);

@@ -19,6 +19,8 @@ test('Fuse.js elige solo con un parecido claro y con margen', () => {
   assert.equal(alumnoFuse('para Teo desde las 3', [{id: 't1', nombre: 'Teo Albor'}]), 't1');
   assert.equal(alumnoFuse('para Celia el martes', catalogo.filter(a => a.nombre.startsWith('Celia'))), null);
   assert.equal(alumnoFuse('para Bruno el martes', catalogo), null);
+  assert.equal(alumnoFuse('Teo a liendre', [{id: 't1', nombre: 'Teo Albor'}]), null);
+  assert.equal(alumnoFuse('Teo albr', [{id: 't1', nombre: 'Teo Albor'}]), 't1');
 });
 
 test('Chrono da las horas sin mañana/tarde', () => {
