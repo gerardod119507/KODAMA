@@ -485,6 +485,16 @@ function armar(texto, {catalogo, ahora, referencia, votoAlumno}) {
   // siguiera, su clase quedaría con el alumno de al lado. Se pregunta.
   if (etiquetadas.some((x, i) => i > 0 && x.etiqueta === 'O' && /^\p{Lu}\p{Ll}+$/u.test(x.texto) &&
       !COMUNES.has(sinTildes(x.texto.toLowerCase())))) dudar('nombre sin reconocer');
+  // «Gustavo a liendre»: palabras sueltas pegadas al nombre son un apellido que no se
+  // reconoció; si se siguiera, la clase quedaría con otro alumno del mismo nombre.
+  etiquetadas.forEach((x, i) => {
+    if (!/^[BI]-ALUMNO$/.test(x.etiqueta) || /ALUMNO/.test(etiquetadas[i + 1]?.etiqueta || '')) return;
+    for (let j = i + 1; j <= i + 2 && j < etiquetadas.length; j++) {
+      const y = etiquetadas[j], palabra = sinTildes(y.texto.toLowerCase());
+      if (y.etiqueta !== 'O') return;
+      if (!COMUNES.has(palabra) && /^\p{L}{3,}$/u.test(palabra)) dudar('apellido sin reconocer');
+    }
+  });
   const items = partes(tramos(etiquetadas, texto));
   const {tramos: tramosFrase, alcances, cantidades} = cortarTramos(items);
   if (!tramosFrase.length) dudar('vacío');

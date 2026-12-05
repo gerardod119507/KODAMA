@@ -613,7 +613,7 @@ function crearLenguaje({catalogo, combinacion, votantes = combinacion ? crearVot
         return responder('alternativa', previo, motivo, [pregunta('asociacion', null, motivo)], true);
       }
       const b = preparar(texto, activos, contexto, previo, {}, evidencia);
-      if (votantes.alumno && !previo) {
+      if (votantes.alumno && !previo && b.filas.length === 1) { // con varias clases, no se sabe qué nombre es de cuál
         for (const c of b.filas) {
           if (c.alumnoId || c.candidatos?.length !== 1) continue; // solo confirma un candidato único
           const id = votantes.alumno(texto, c.candidatos);

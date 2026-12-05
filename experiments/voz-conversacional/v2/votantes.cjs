@@ -22,8 +22,12 @@ function alumnoFuse(texto, candidatos) {
     const partes = sinTildes(a.nombre).split(/\s+/);
     const nombre = fuse.search(partes[0])[0]?.score ?? 1;
     const apellido = partes[1] ? (fuse.search(partes[1])[0]?.score ?? 0.6) : 0;
-    return {a, s: nombre * 0.7 + apellido * 0.3};
+    return {a, s: nombre * 0.7 + apellido * 0.3, nombre, apellido};
   }).sort((x, y) => x.s - y.s);
+  // Si se dijo algo más que el nombre (un apellido) y no se parece al suyo, no se elige:
+  // «Gustavo a liendre» no es «Gustavo Cejas».
+  const corto = palabras.length <= 3;
+  if (corto && palabras.length > 1 && puntos[0] && puntos[0].apellido > 0.35) return null;
   if (puntos[0].s > 0.3) return null;
   if (puntos[1] && puntos[1].s - puntos[0].s < 0.15) return null;
   return puntos[0].a.id;
