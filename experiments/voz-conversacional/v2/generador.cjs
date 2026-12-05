@@ -221,10 +221,13 @@ function crearGenerador(semilla = 1, {nombres = NOMBRES, apellidos = APELLIDOS} 
       return [inicio, cuerpo, a.si(0.3) ? relleno() : null];
     },
     cadena(cat) {
-      const n = a.entero(2, 4);
-      const partes = [verbo(), clase()];
+      const n = a.entero(2, 5);
+      const partes = [verbo(), a.si(0.25) ? P(a.uno([NUM[n - 1] + ' clases', n + ' clases']), 'CANTIDAD') : clase()];
+      const ordinal = a.si(0.25);
       for (let i = 0; i < n; i++) {
-        if (i && a.si(0.6)) partes.push(conector(), a.si(0.5) ? P(a.uno(['tenemos una clase', 'una clase', 'tenemos clase'])) : null);
+        if (ordinal) partes.push(P(i === 0 ? a.uno(['una', 'la primera']) : i === n - 1 && a.si() ? 'y la última' :
+          a.uno(['otra', 'la segunda', 'la siguiente'])));
+        else if (i && a.si(0.6)) partes.push(conector(), a.si(0.5) ? P(a.uno(['tenemos una clase', 'una clase', 'tenemos clase'])) : null);
         else if (i && a.si()) partes.push(P('y'));
         const al = a.si(0.9) ? alumno(cat).pieza : alumnoNuevo();
         const cuando = a.si(0.75) ? [P(a.uno(['el día', 'el', ''])), P(dia(), 'DIA')] : null;
@@ -269,6 +272,12 @@ function crearGenerador(semilla = 1, {nombres = NOMBRES, apellidos = APELLIDOS} 
       return partes;
     },
     siguientes(cat) {
+      if (a.si(0.35)) {
+        const d = dia();
+        return [verbo(), a.si() ? P(a.uno(['dos clases', '2 clases']), 'CANTIDAD') : clase(), para(), alumno(cat).pieza,
+          P(a.uno(['este', 'el'])), P(d, 'DIA'), horario(), P('y el'), P(a.uno(['siguiente', 'próximo']), 'RELATIVO'),
+          P(d, 'DIA'), horario()];
+      }
       const [d1, d2] = [dia(), dia()];
       const sig = () => P(a.uno(['siguiente', 'próximo']), 'RELATIVO');
       return [verbo(), clase(), para(), alumno(cat).pieza, P('el'), sig(), P(d1, 'DIA'), P('y el'), sig(), P(d2, 'DIA'),
@@ -276,14 +285,27 @@ function crearGenerador(semilla = 1, {nombres = NOMBRES, apellidos = APELLIDOS} 
         a.si(0.7) ? P(a.uno(['y así por dos semanas seguidas', 'por tres semanas', 'y así por dos semanas',
           'durante dos semanas']), 'REPETICION') : null];
     },
+    grupos(cat) {
+      const grupo = () => [P(a.uno(['dos', 'tres', 'cuatro', '3', '4']) + ' clases', 'CANTIDAD'), para(), alumno(cat).pieza,
+        repeticionDia(), horario(true)];
+      return [verbo(), grupo(), P(a.uno(['y luego', 'y también', 'después']), 'CONECTOR'), a.si() ? verbo() : null, grupo()];
+    },
+    alcances(cat) {
+      const m = a.uno(['diciembre', 'enero', 'febrero']);
+      const mes = [P(a.uno(['del mes de', 'de']), 'REPETICION'), P(m, 'MES')];
+      const rango = [P(a.uno(['desde el', 'del']), 'REPETICION'), P(String(a.entero(1, 10)) + ' de', 'FECHA'), P(m, 'MES'),
+        P(a.uno(['hasta el', 'al']), 'REPETICION'), P(String(a.entero(15, 31)) + ' de', 'FECHA'), P(m, 'MES')];
+      return [verbo(), clase(), P(a.uno(['para todos los', 'todos los', 'los']), 'REPETICION'), P(dia().replace(/o$/, 'os'), 'DIA'), mes, rango,
+        para(), alumno(cat).pieza, horario(true)];
+    },
     reparto(cat) {
       const als = [alumno(cat).pieza, alumno(cat).pieza, alumno(cat).pieza];
       return [verbo(), clase(), P('para el día'), listaDias(3), P('para'), als[0], P('para'), als[1],
         P('y para'), als[2], horario(true)];
     },
   };
-  const pesos = [['simple', 32], ['cadena', 18], ['repeticion', 20], ['mismo', 10], ['cantidad', 7], ['reparto', 7],
-    ['siguientes', 6]];
+  const pesos = [['simple', 30], ['cadena', 22], ['repeticion', 18], ['mismo', 9], ['cantidad', 6], ['reparto', 6],
+    ['siguientes', 7], ['grupos', 4], ['alcances', 4]];
   const suma = pesos.reduce((t, [, p]) => t + p, 0);
 
   function frase(patron) {
