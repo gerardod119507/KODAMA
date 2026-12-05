@@ -1,15 +1,14 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const {waitFor}=require('xstate'),{crearMotor}=require('./motor.cjs');
-const window={};vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,'../../js/voz.js'),'utf8'),{window});
-const parser=window.KodamaVoz,ahora=()=>new Date('2026-12-03T09:00:00-04:00');
+const ahora=()=>new Date('2026-12-03T09:00:00-04:00');
 const catalogo=[{id:'d1',nombre:'Mateo Campos'},{id:'d2',nombre:'Elena Rojas'},{id:'d3',nombre:'Ana Pérez'},{id:'d4',nombre:'Ana Paredes'}];
 const valido=()=>({estado:'valido',conflictos:[],avisos:[]});
 const orden='agenda clases con Mateo Campos el lunes de 15:00 a 16:00 y el martes de 17:00 a 19:00 y el miércoles de 13:00 a 14:00';
 const estable=s=>!['procesando','clasificar','escuchando','hablando'].includes(s.value);
 function setup(opts={}){
   const api={listarAlumnos:async()=>catalogo.map(x=>({...x}))};
-  const actor=crearMotor({api,parser,ahora,validar:async()=>valido(),...opts});
+  const actor=crearMotor({api,ahora,validar:async()=>valido(),...opts});
   const enviar=async texto=>{actor.send({type:'TEXTO',texto});return waitFor(actor,estable,{timeout:4000});};
   return {actor,enviar};
 }

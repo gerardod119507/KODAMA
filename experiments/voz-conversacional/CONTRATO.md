@@ -1,5 +1,7 @@
 # Contrato v1 del laboratorio conversacional (secuencial)
 
+> **Retirado (5 de diciembre de 2026, ronda 3, checkpoint 4):** el adaptador v1 (`lenguaje.cjs`, `gramatica.cjs`) y el intérprete de `js/voz.js` ya no existen. El laboratorio usa solo `v2/lenguaje.cjs` (Etiquetador + Fuse.js). Este contrato queda como historia; ver `docs/historial-voz/2026-12-05-ronda3-checkpoint4.md`.
+
 Fecha: 2026-12-03, Bolivia. Base funcional: `5d4abda95fb95319799aebe398980594869da6de`. Orden: **1 lenguaje → 2 conversación → 3 decisiones → 4 integración/publicación**. No combinar ramas antiguas sobre main. Este documento y `lenguaje.cjs` definen un único adaptador del intérprete vigente; no se modifica `js/voz.js`. Cada fase debe partir del commit verificado de la anterior y dejar evidencia de sus pruebas; ninguna fase posterior comienza si hay regresiones sin resolver.
 
 ## Interfaces

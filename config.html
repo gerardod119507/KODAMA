@@ -60,19 +60,6 @@
     <ul id="areas"></ul>
 
     <hr class="separador" />
-    <h2>Reconocimiento de voz (prueba)</h2>
-    <p class="nota">Prueba el dictado en español sin guardar clases ni contratar una API.
-      El servicio de reconocimiento de Android o del navegador puede requerir internet
-      y procesar el audio fuera del dispositivo. Usa frases de prueba, sin nombres ni datos personales.</p>
-    <button id="voz-probar" type="button">Probar micrófono</button>
-    <button id="voz-finalizar" type="button" hidden>Finalizar dictado</button>
-    <button id="voz-cancelar" type="button" class="secundario" hidden>Cancelar dictado</button>
-    <button id="voz-continuar" type="button" class="secundario" hidden>Continuar dictado</button>
-    <p id="voz-estado" role="status" class="nota"></p>
-    <label for="voz-texto">Texto reconocido</label>
-    <textarea id="voz-texto" rows="3" readonly autocomplete="off"></textarea>
-
-    <hr class="separador" />
     <section id="lab-voz-seccion" hidden>
       <h2>Laboratorio conversacional (experimental)</h2>
       <p class="nota">Prepara y corrige propuestas de clases. Confirmar solo simula la operación.
@@ -85,12 +72,6 @@
         <select id="lab-voz-modo">
           <option value="demo">Alumnos y agenda ficticios</option>
           <option value="real">Mi agenda (solo lectura)</option>
-        </select>
-        <label for="lab-voz-combinacion">Combinación para entender</label>
-        <select id="lab-voz-combinacion">
-          <option value="fuse">Etiquetador + Fuse.js (98,5 %)</option>
-          <option value="fuse-chrono">Etiquetador + Fuse.js + Chrono (98,5 %)</option>
-          <option value="etiquetador">Etiquetador solo (97,1 %)</option>
         </select>
         <p id="lab-voz-ejemplo" class="nota">Prueba: Agenda una clase para Mateo Campos mañana de 15:00 a 16:00.</p>
         <label for="lab-voz-texto">Escribe o dicta una instrucción</label>

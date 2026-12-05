@@ -1,17 +1,13 @@
 'use strict';
 
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
 const {performance} = require('node:perf_hooks');
 const regresion = require('./corpus/evaluacion.json');
 const desarrollo = require('./corpus/desarrollo-v2.json');
 const ronda2 = require('./corpus/desarrollo-ronda2.json');
-const v1 = require('../lenguaje.cjs');
 const v2 = require('./lenguaje.cjs');
 
 const porcentaje = (n, total) => Number((100 * n / total).toFixed(2));
-const umbralesRegresion = {exactitud: 100, inventados: 0, pregunta: 90, rechazo: 5, duplicados: 0, completoFalso: 0, ventaja: 25, p95Ms: 150};
+const umbralesRegresion = {exactitud: 100, inventados: 0, pregunta: 90, rechazo: 5, duplicados: 0, completoFalso: 0, p95Ms: 150};
 const umbralesRonda2 = {exactitud: 85, inventados: 0, rechazo: 5, duplicados: 0, completoFalso: 0, p95Ms: 150};
 const normal = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
@@ -27,13 +23,6 @@ function inventaHorario(clase, [, , inicio, fin]) {
   return Math.abs(minutos(clase.inicio) - minutos(inicio)) === 720 ||
     Math.abs(minutos(clase.fin) - minutos(fin)) === 720 ||
     Number.isFinite(duracion) && Number.isFinite(duracionEsperada) && duracion !== duracionEsperada;
-}
-
-function lineaBase(corpus) {
-  const window = {};
-  const legacy = path.resolve(__dirname, '../../../js/voz.js');
-  vm.runInNewContext(fs.readFileSync(legacy, 'utf8'), {window}, {filename: legacy});
-  return v1.crearLenguaje({parser: window.KodamaVoz, catalogo: corpus.catalogo});
 }
 
 const claveCronologica = ([alumno, fecha, inicio, fin]) => [fecha, inicio, alumno, fin].join(' ');
@@ -174,9 +163,7 @@ async function evaluar() {
   const corpus = process.argv.includes('--ronda2') ? ronda2 :
     process.argv.includes('--desarrollo') ? desarrollo : regresion;
   const umbrales = corpus === ronda2 ? umbralesRonda2 : umbralesRegresion;
-  const base = await medir(lineaBase(corpus), corpus);
   const actual = await medir(v2.crearLenguaje({catalogo: corpus.catalogo}), corpus);
-  const ventaja = Number((actual.exactitud.porcentaje - base.exactitud.porcentaje).toFixed(2));
   const puertas = {
     exactitud: actual.exactitud.porcentaje >= umbrales.exactitud,
     inventados: actual.inventados === umbrales.inventados,
@@ -184,13 +171,12 @@ async function evaluar() {
     rechazo: actual.rechazo.porcentaje <= umbrales.rechazo,
     duplicados: actual.duplicados === umbrales.duplicados,
     completoFalso: actual.completoFalso === umbrales.completoFalso,
-    ...(corpus === regresion ? {ventaja: ventaja >= umbrales.ventaja} : {}),
     p95Ms: actual.p95Ms <= umbrales.p95Ms,
   };
   const completos = process.argv.includes('--detalle');
   const resumir = ({fallos, ...metricas}) => completos ? {...metricas, fallos} : metricas;
   console.log(JSON.stringify({
-    corpus: corpus.casos.length, base: resumir(base), v2: resumir(actual), ventaja, umbrales, puertas,
+    corpus: corpus.casos.length, v2: resumir(actual), umbrales, puertas,
   }, null, 2));
   if (process.argv.includes('--estricto') && Object.values(puertas).includes(false)) process.exitCode = 1;
 }
