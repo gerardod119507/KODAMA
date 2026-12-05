@@ -77,9 +77,10 @@ function nombrarEsteMes(texto, ahora) {
     .replace(/\b(?:todo\s+)?este mes\b/gi, 'durante todo el mes de ' + mes);
 }
 
-// «a las 8 de la tarde 8 de la noche»: al corregirse, gana el último valor.
+// «a las 8 de la tarde 8 de la noche», «de 5 a 7 de la tarde 7 de la noche»:
+// al corregirse, gana el último valor.
 function autocorregirHora(texto) {
-  const doble = new RegExp('\\b(a\\s+las?|desde\\s+las?|hasta\\s+las?)\\s+' + NUM + '\\s+' + PERIODO +
+  const doble = new RegExp('\\b(a\\s+las?|a|desde\\s+las?|hasta\\s+las?)\\s+' + NUM + '\\s+' + PERIODO +
     '\\s*,?\\s*(?:no\\s+|perd[oó]n\\s+|digo\\s+)?(' + NUM + ')\\s+(' + PERIODO + ')', 'gi');
   return texto.replace(doble, (_, prep, num, periodo) => prep + ' ' + num + ' ' + periodo);
 }
