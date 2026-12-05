@@ -10,5 +10,9 @@
   },
   "devDependencies": {
     "esbuild": "0.25.12"
+  },
+  "dependencies": {
+    "chrono-node": "2.10.3",
+    "fuse.js": "7.5.0"
   }
 }

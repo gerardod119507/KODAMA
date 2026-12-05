@@ -124,8 +124,14 @@ test('alumno: nombre solo si es único, apellido mal oído por parecido', () => 
   duda('programa una clase para Celia el martes de 3 a 4 de la tarde', /ambiguo/);
 });
 
-test('hoy coincide con el día dicho: se pregunta si es hoy o la próxima semana', () => {
-  duda('programa una clase para Ana Brezal el viernes de 3 a 4 de la tarde', /hoy/);
+test('hoy coincide con el día dicho: se pregunta, salvo que esa hora ya haya pasado', () => {
+  const r = armar('programa una clase para Ana Brezal el viernes de 3 a 4 de la tarde');
+  assert.equal(r.parcial, true);
+  assert.deepEqual([r.clases[0].fecha, r.clases[0].fechaOpcion], [null, '2026-12-04']);
+  const tarde = new Date('2026-12-05T00:00:00.000Z'); // viernes 20:00 en La Paz
+  const s = ensamblar(normalizarDictado('programa una clase para Ana Brezal el viernes de 3 a 4 de la tarde', tarde),
+    {catalogo, ahora: tarde, referencia: temporal.referencia(tarde)});
+  assert.equal(s.clases[0].fecha, '2026-12-11');
 });
 
 test('conectado a lenguaje: completa lo que las reglas viejas dejaban a medias', async () => {
