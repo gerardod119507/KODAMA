@@ -6,6 +6,7 @@ const {buscarAlumnos} = require('./alumnos.cjs');
 const {asociar, detectarCantidad, cantidadesMencionadas, identidadTiempo} = require('./asociacion.cjs');
 const {expandirRecurrencia} = require('./recurrencia.cjs');
 const {normalizarDictado} = require('./normalizar.cjs');
+const {crearVotantes} = require('./votantes.cjs');
 const {ensamblar} = require('./ensamblador.cjs');
 
 const ZONA = 'America/La_Paz';
@@ -338,16 +339,22 @@ function preparar(texto, catalogo, contexto, previo, ajustes = {}, evidencia = e
 // ensamblador nuevo (etiquetador + reglas generales). Solo lo usa si propone
 // algo completo que además pasa la misma revisión; si duda, queda lo viejo
 // con su pregunta.
-function conEnsamblador(b, texto, catalogo, contexto) {
+function conEnsamblador(b, texto, catalogo, contexto, votantes = {}) {
   const referencia = temporal.referencia(contexto.ahora);
   if (!revisar(b, referencia).length) return b;
-  const nuevo = ensamblar(texto, {catalogo, ahora: contexto.ahora, referencia});
+  const nuevo = ensamblar(texto, {catalogo, ahora: contexto.ahora, referencia, votoAlumno: votantes.alumno});
   if (!nuevo.ok || !nuevo.clases.length) return b;
   const candidato = integrar(nuevo.clases.map((c, i) => ({...c, idLocal: 'n' + i, candidatos: [], fuentesTiempo: []})),
     [], b.secuencia - b.filas.length);
   Object.assign(candidato, {coberturaPendiente: [], avisos: nuevo.avisos, texto, cantidad: b.cantidad,
     ajustesRegla: {}, reglasPendientes: [], ensamblador: true});
   fusionarDuplicadas(candidato);
+  // Votante de horas (opcional): si no encuentra en el dictado la hora de inicio
+  // de alguna clase, no se usa la propuesta nueva.
+  if (votantes.tiempo) {
+    const horas = new Set(votantes.tiempo(texto, contexto.ahora));
+    if (candidato.filas.some(c => c.inicio && !horas.has(c.inicio))) return b;
+  }
   const nuevas = revisar(candidato, referencia);
   if (!nuevas.length) return candidato;
   // Propuesta parcial (solo falta el fin): se usa si pregunta menos que la vieja
@@ -535,7 +542,10 @@ function leerBorrador(estado) {
   return copia(b);
 }
 
-function crearLenguaje({catalogo} = {}) {
+// votantes (opcional, para el laboratorio de combinaciones): alumno(texto, candidatos)
+// elige un alumno cuando las reglas dudan; tiempo(texto, ahora) da las horas de
+// inicio que encuentra; intencion(texto) confirma que se pide agendar.
+function crearLenguaje({catalogo, combinacion, votantes = combinacion ? crearVotantes(combinacion) : {}, conEtiquetador = true} = {}) {
   if (!Array.isArray(catalogo)) throw Error('catalogo_invalido');
   const activos = catalogo.map(identificacion);
 
@@ -598,8 +608,20 @@ function crearLenguaje({catalogo} = {}) {
       return responder('alternativa', previo, motivo, [pregunta('asociacion', null, motivo)], true);
     }
     if (intencion === 'agendar') {
+      if (votantes.intencion && !previo && (await votantes.intencion(texto)) !== 'agendar') {
+        const motivo = '¿Quieres agendar clases con esa instrucción?';
+        return responder('alternativa', previo, motivo, [pregunta('asociacion', null, motivo)], true);
+      }
       const b = preparar(texto, activos, contexto, previo, {}, evidencia);
-      return responder(intencion, previo ? b : conEnsamblador(b, texto, activos, contexto));
+      if (votantes.alumno && !previo) {
+        for (const c of b.filas) {
+          if (c.alumnoId || c.candidatos?.length !== 1) continue; // solo confirma un candidato único
+          const id = votantes.alumno(texto, c.candidatos);
+          const elegido = id && c.candidatos.find(a => a.id === id);
+          if (elegido) Object.assign(c, {alumnoId: elegido.id, alumno: elegido.nombre, motivoAlumno: null});
+        }
+      }
+      return responder(intencion, previo || !conEtiquetador ? b : conEnsamblador(b, texto, activos, contexto, votantes));
     }
     if (intencion === 'agregar' && previo) {
       const nuevas = preparar(texto, activos, contexto, {...previo, clase: previo.filas.at(-1)}, {}, evidencia);
