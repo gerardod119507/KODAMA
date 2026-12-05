@@ -114,8 +114,10 @@ function partes(spans) {
     return null;
   };
   const nuevoHorario = () => { const h = {tipo: 'T'}; salida.push(h); return h; };
-  for (const s of spans) {
+  for (const [i, s] of spans.entries()) {
     const t = sinTildes(s.texto);
+    // «desde 7 de la mañana»: un «desde/hasta» pegado a una hora es un rango de horas.
+    if (s.tipo === 'REPETICION' && /^(?:desde|hasta)$/.test(t) && spans[i + 1]?.tipo === 'HORA') s.tipo = 'RANGO';
     switch (s.tipo) {
       case 'VERBO': case 'RELLENO': break;
       case 'ALUMNO': salida.push({tipo: 'S', texto: s.texto}); break;
@@ -337,7 +339,7 @@ function cortarTramos(items) {
 
 // ---- Fechas y alcance (R5, R6, R7) -----------------------------------------
 
-function fechaDe(f, ref) {
+function fechaDe(f, ref, inicio = null) {
   const [y] = ref.hoy.split('-').map(Number);
   if (f.relativo != null) return sumar(ref.hoy, f.relativo);
   if (f.mes) {
@@ -360,7 +362,12 @@ function fechaDe(f, ref) {
     return sumar(lunes, (f.dia + 6) % 7);
   }
   const delta = (f.dia - hoyDia + 7) % 7;
-  if (delta === 0) dudar('hoy o la próxima semana');
+  if (delta === 0) {
+    // «el viernes» dicho un viernes: si esa hora ya pasó, es el de la semana que viene;
+    // si no, se pregunta «¿hoy o el de la próxima semana?».
+    if (inicio && inicio <= ref.hora) return sumar(ref.hoy, 7);
+    return {opcion: ref.hoy};
+  }
   return sumar(ref.hoy, delta);
 }
 
@@ -437,7 +444,19 @@ function distancia(a, b) {
   return previa[b.length];
 }
 
-function alumnoDe(texto, catalogo) {
+function alumnoDe(texto, catalogo, voto) {
+  try {
+    return alumnoReglas(texto, catalogo);
+  } catch (error) {
+    // Un votante opcional (laboratorio de combinaciones) puede resolver la duda.
+    const id = error instanceof Duda && voto ? voto(texto, catalogo) : null;
+    const elegido = id && catalogo.find(a => a.id === id);
+    if (elegido) return elegido;
+    throw error;
+  }
+}
+
+function alumnoReglas(texto, catalogo) {
   const palabras = sinTildes(texto).split(/\s+/).filter(p => !/^(?:de|del|la|las|los|y)$/.test(p));
   const candidatos = catalogo.map(a => ({a, partes: sinTildes(a.nombre).split(/\s+/).filter(p => !/^(?:de|del|la|las|los|y)$/.test(p))}));
   const exactos = candidatos.filter(c => c.partes.length === palabras.length && c.partes.every((p, i) => p === palabras[i]));
@@ -456,7 +475,7 @@ function alumnoDe(texto, catalogo) {
 
 // ---- Armado ----------------------------------------------------------------
 
-function armar(texto, {catalogo, ahora, referencia}) {
+function armar(texto, {catalogo, ahora, referencia, votoAlumno}) {
   if (/\b(?:no|perdon|mejor dicho|digo|corrijo|o sea|cancela|borra|quita|cambia|mueve)\b/.test(sinTildes(texto))) {
     dudar('corrección o cambio');
   }
@@ -509,8 +528,8 @@ function armar(texto, {catalogo, ahora, referencia}) {
   const dichas = new Set();
   for (const t of tramosFrase) {
     if (t.alumnos.length > 1) dudar('varios alumnos en un tramo');
-    const alumno = t.alumnos[0] ? alumnoDe(t.alumnos[0].texto, catalogo) :
-      totalAlumnos.length === 1 ? alumnoDe(totalAlumnos[0].texto, catalogo) : anterior?.alumno || dudar('sin alumno');
+    const alumno = t.alumnos[0] ? alumnoDe(t.alumnos[0].texto, catalogo, votoAlumno) :
+      totalAlumnos.length === 1 ? alumnoDe(totalAlumnos[0].texto, catalogo, votoAlumno) : anterior?.alumno || dudar('sin alumno');
     if (t.horarios.length > 1) dudar('varios horarios en un tramo');
     let horario;
     if (t.horarios.length) horario = horarioDe(t.horarios[0], t.mismo && anterior?.horario.periodo);
@@ -531,7 +550,8 @@ function armar(texto, {catalogo, ahora, referencia}) {
       dias = [];
       for (const f of fechas) {
         if (alcance.semanas) {
-          const primera = fechaDe(f, referencia);
+          const primera = fechaDe(f, referencia, horario.inicio);
+          if (typeof primera !== 'string') dudar('hoy o la próxima semana');
           for (let s = 0; s < alcance.semanas; s++) dias.push(sumar(primera, 7 * s));
         } else {
           let desde = alcance.desde;
@@ -548,12 +568,19 @@ function armar(texto, {catalogo, ahora, referencia}) {
     } else {
       // «este martes… y el siguiente martes»: el siguiente es el de después.
       dias = fechas.map(f => {
-        const d = fechaDe(f, referencia);
+        const d = fechaDe(f, referencia, horario.inicio);
+        if (typeof d !== 'string') return d;
         if (!f.siguiente) { dichas.add(d); return d; }
         return dichas.has(d) ? sumar(d, 7) : d;
       });
     }
-    for (const fecha of dias) {
+    for (const dicha of dias) {
+      const fecha = typeof dicha === 'string' ? dicha : null;
+      if (!fecha) {
+        clases.push({grupo: t.grupo, alumnoId: alumno.id, alumno: alumno.nombre, fecha: null, fechaOpcion: dicha.opcion,
+          inicio: horario.inicio, fin: horario.fin, duracionMin: horario.fin ? minutos(horario.fin) - minutos(horario.inicio) : null});
+        continue;
+      }
       if (fecha < referencia.hoy || (fecha === referencia.hoy && horario.inicio <= referencia.hora)) dudar('fecha pasada');
       clases.push({grupo: t.grupo, alumnoId: alumno.id, alumno: alumno.nombre, fecha, inicio: horario.inicio, fin: horario.fin,
         duracionMin: horario.fin ? minutos(horario.fin) - minutos(horario.inicio) : null});
@@ -562,7 +589,7 @@ function armar(texto, {catalogo, ahora, referencia}) {
   }
   const claves = new Set();
   for (const c of clases) {
-    const clave = c.alumnoId + c.fecha + c.inicio;
+    const clave = c.alumnoId + (c.fecha || c.fechaOpcion) + c.inicio;
     if (claves.has(clave)) dudar('clase repetida');
     claves.add(clave);
   }
@@ -572,8 +599,8 @@ function armar(texto, {catalogo, ahora, referencia}) {
     if (n !== q.n && !(q.n === 1 && q.toda)) dudar('la cantidad no cuadra'); // «una clase para…» suele ser solo el artículo
   }
   for (const c of clases) delete c.grupo;
-  clases.sort((x, y) => (x.fecha + x.inicio).localeCompare(y.fecha + y.inicio));
-  return {clases, avisos: [...new Set(avisos)], parcial: clases.some(c => !c.fin)};
+  clases.sort((x, y) => ((x.fecha || x.fechaOpcion) + x.inicio).localeCompare((y.fecha || y.fechaOpcion) + y.inicio));
+  return {clases, avisos: [...new Set(avisos)], parcial: clases.some(c => !c.fin || !c.fecha)};
 }
 
 function ensamblar(texto, contexto) {
