@@ -39,6 +39,7 @@ jobs:
         run: |
           npm test
           npm ci --prefix experiments/voz-conversacional --ignore-scripts --no-audit --no-fund
+          npm ci --prefix experiments/voz-conversacional/v2 --ignore-scripts --no-audit --no-fund
           npm test --prefix experiments/voz-conversacional
           npm audit --prefix experiments/voz-conversacional --omit=dev --audit-level=high
           node experiments/voz-conversacional/benchmark.cjs
