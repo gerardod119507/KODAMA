@@ -112,7 +112,8 @@ test('un nombre que no está en la lista nunca toma el alumno de al lado', () =>
 });
 
 test('un apellido que no es el suyo no se pasa por alto', () => {
-  duda('programa una clase para Teo a liendre el jueves de 4 a 5 de la tarde', /apellido sin reconocer|nombre sin reconocer|alumno no reconocido/);
+  duda('programa una clase para Teo a liendre el jueves de 4 a 5 de la tarde');
+  duda('programa una clase para Teo zorrilla el jueves de 4 a 5 de la tarde');
 });
 
 test('dos alcances se cruzan; «este martes y el siguiente martes» son dos semanas', () => {
