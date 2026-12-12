@@ -1,0 +1,19 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|apply_patch|Edit|Write",
+        "hooks": [
+          { "type": "command", "command": "node \"$(git rev-parse --show-toplevel)/.agentes/guardian.mjs\" codex", "statusMessage": "Guardián del Taller" }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node \"$(git rev-parse --show-toplevel)/.agentes/pruebas.mjs\"", "statusMessage": "Corriendo las pruebas" }
+        ]
+      }
+    ]
+  }
+}

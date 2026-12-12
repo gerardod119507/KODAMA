@@ -1,0 +1,4 @@
+{
+  "comandoPruebas": "npm test",
+  "maxIntentos": 3
+}
