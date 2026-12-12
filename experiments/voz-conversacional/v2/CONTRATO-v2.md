@@ -72,4 +72,4 @@ XState. La única confirmación posible es simulada. El bundle expone
 - `consultas.cjs`: `interpretarConsulta` da `{tipo: 'clases'|'libres'|'libre_a'|'hora_de', fecha, hora, periodo, alumno, termina, fechaDicha}`; `responderConsulta(consulta, bloques)` devuelve `{texto, fecha}`. `lenguaje.cjs` exporta `responderConsulta`.
 - El motor lee la agenda con `adaptador.listarAgenda({desde, hasta})` (solo `listarBloquesRango` y `listarAlumnos`; copia horario, título, área y nombres de alumnos, nada más). Si el adaptador no la tiene, responde que no puede leerla.
 - El motor guarda `fechaContexto`, `horaContexto` y `consultaAnterior` solo hasta el turno siguiente. `interpretar` los recibe en la entrada: una clase nueva sin fecha toma `fechaContexto`; «a esa hora» usa `horaContexto`; «¿y el lunes?» repite la pregunta anterior.
-- `crearAdaptadorSintetico({agendaDemo: fecha})` agrega cuatro bloques ficticios desde el día siguiente (lo usa el modo de datos ficticios del laboratorio).
+- `crearAdaptadorSintetico({agendaDemo: fecha})` agrega cuatro bloques ficticios desde pasado mañana (lo usa el modo de datos ficticios del laboratorio).

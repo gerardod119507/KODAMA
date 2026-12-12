@@ -13,7 +13,7 @@ Antes, cualquier pregunta respondía «Hay N alumnos en el catálogo». Ahora KO
 - Preguntas de seguimiento: «¿Y el lunes?», «¿Y a las 13:00?», «¿A qué hora termina?».
 - Lo consultado se recuerda **un turno**: «agenda ahí a Mateo…», «ese día», «a esa hora».
 
-La lectura usa las mismas dos acciones que ya usaba el validador (`listarBloquesRango` y `listarAlumnos`) y copia solo horario, título, área y nombres. No se agregó ninguna acción nueva ni se escribe nada. En modo ficticio, el laboratorio trae una agenda inventada desde mañana (Cálculo II 9–10, Elena Rojas 11–12, Nicolás Flores 17–18:30, y Ana Pérez pasado mañana 10–11).
+La lectura usa las mismas dos acciones que ya usaba el validador (`listarBloquesRango` y `listarAlumnos`) y copia solo horario, título, área y nombres. No se agregó ninguna acción nueva ni se escribe nada. En modo ficticio, el laboratorio trae una agenda inventada **pasado mañana** (Cálculo II 9–10, Elena Rojas 11–12, Nicolás Flores 18–19:30) y el día siguiente (Ana Pérez 10–11). Mañana queda libre porque la prueba automática de Chromium agenda clases mañana.
 
 ## Examen
 

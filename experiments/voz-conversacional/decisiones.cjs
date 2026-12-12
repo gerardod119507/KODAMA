@@ -108,14 +108,15 @@
     });
   }
   // Datos completamente ficticios; ninguna conexión ni persistencia.
-  // agendaDemo (Date): agrega unos bloques ficticios a partir de mañana, para probar las preguntas.
+  // agendaDemo (Date): agrega unos bloques ficticios desde pasado mañana (mañana queda libre para
+  // la prueba de Chromium), para probar las preguntas.
   function bloquesDemo(ahora){
     const hoy=fechaHoy(ahora),mas=n=>new Date(Date.parse(hoy+'T00:00:00Z')+n*86400000).toISOString().slice(0,10);
     return [
-      {id:'demo-b1',fecha:mas(1),inicio:'09:00',fin:'10:00',titulo:'Cálculo II',area:'Universidad',archivado:'',estado:'programada'},
-      {id:'demo-b2',fecha:mas(1),inicio:'11:00',fin:'12:00',titulo:'',area:'Academia Fractal',alumno_id:'demo-2',archivado:'',estado:'programada'},
-      {id:'demo-b3',fecha:mas(1),inicio:'17:00',fin:'18:30',titulo:'',area:'Academia Fractal',alumno_id:'demo-3',archivado:'',estado:'programada'},
-      {id:'demo-b4',fecha:mas(2),inicio:'10:00',fin:'11:00',titulo:'',area:'Academia Fractal',alumno_id:'demo-4',archivado:'',estado:'programada'}
+      {id:'demo-b1',fecha:mas(2),inicio:'09:00',fin:'10:00',titulo:'Cálculo II',area:'Universidad',archivado:'',estado:'programada'},
+      {id:'demo-b2',fecha:mas(2),inicio:'11:00',fin:'12:00',titulo:'',area:'Academia Fractal',alumno_id:'demo-2',archivado:'',estado:'programada'},
+      {id:'demo-b3',fecha:mas(2),inicio:'18:00',fin:'19:30',titulo:'',area:'Academia Fractal',alumno_id:'demo-3',archivado:'',estado:'programada'},
+      {id:'demo-b4',fecha:mas(3),inicio:'10:00',fin:'11:00',titulo:'',area:'Academia Fractal',alumno_id:'demo-4',archivado:'',estado:'programada'}
     ];
   }
   function crearAdaptadorSintetico({alumnos,bloques,agendaDemo}={}){
