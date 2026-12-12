@@ -78,3 +78,16 @@ test('ronda 4: una pregunta sobre el borrador se responde con el borrador y no l
     const u=await enviar('deshaz');assert.equal(u.context.clases[0].inicio,'15:00');
   }finally{actor.stop();}
 });
+test('ronda 4: las preguntas sobre la agenda leen la agenda y «agenda ahí» usa ese día',async()=>{
+  const D=require('./decisiones.cjs');
+  const api=D.crearAdaptadorSintetico({bloques:[{id:'x1',fecha:'2026-12-04',inicio:'11:00',fin:'12:00',titulo:'',area:'Academia Fractal',alumno_id:'demo-2',archivado:'',estado:'programada'}]});
+  const actor=crearMotor({api,ahora,validar:D.validar});
+  const enviar=async texto=>{actor.send({type:'TEXTO',texto});return waitFor(actor,estable,{timeout:4000});};
+  try{let s=await enviar('¿Qué clases tengo mañana?');assert.match(s.context.respuesta,/clase con Elena Rojas de 11:00 a 12:00/);assert.equal(s.context.fechaContexto,'2026-12-04');
+    s=await enviar('Agenda ahí a Mateo Campos de 15:00 a 16:00');assert.deepEqual(s.context.clases.map(c=>[c.fecha,c.inicio,c.fin]),[['2026-12-04','15:00','16:00']]);
+    assert.equal(s.context.fechaContexto,null);
+  }finally{actor.stop();}
+});
+test('ronda 4: sin lectura de agenda, la pregunta no inventa respuesta',async()=>{
+  const {actor,enviar}=setup();try{const s=await enviar('¿Qué clases tengo mañana?');assert.match(s.context.respuesta,/no puede leer la agenda/);}finally{actor.stop();}
+});

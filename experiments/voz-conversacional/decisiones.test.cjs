@@ -51,7 +51,7 @@ test('adaptador real: lista blanca de lecturas, datos mínimos, catálogo fresco
   }};
   const a=crearAdaptadorReal({api,identidad:()=>cuenta});
   const c=await a.listarAlumnos();assert.deepEqual(c,[{id:'demo-1',nombre:'Mateo Campos'}]);
-  assert.deepEqual(Object.keys(a).sort(),['listarAlumnos','listarBloquesRango','verificarSesion']);
+  assert.deepEqual(Object.keys(a).sort(),['listarAgenda','listarAlumnos','listarBloquesRango','verificarSesion']);
   assert.equal((await validar({clases:[clase()],pendientes:[],ahora,adaptador:a,catalogo:c})).estado,'valido');
   ocupado=true;assert.equal((await ejecutar(a)).estado,'conflicto');
   cuenta='otra';assert.equal((await ejecutar(a)).estado,'no_verificado');
@@ -68,4 +68,19 @@ test('cancelación asíncrona invalida respuesta tardía',async()=>{
   const r=validar({adaptador:{...a,listarBloquesRango:()=>new Promise(r=>{resolve=r;})},ahora,clases:[clase()],pendientes:[],signal:controller.signal});
   while(!resolve)await new Promise(r=>setTimeout(r,1));controller.abort();resolve({desde:'2026-12-03',hasta:'2026-12-03',completo:true,bloques:[]});
   await assert.rejects(r,/cancelado/);
+});
+
+test('ronda 4: listarAgenda solo lee las dos acciones permitidas y copia lo que se muestra',async()=>{
+  const acciones=[];
+  const api={llamar:async(accion,p)=>{
+    acciones.push(accion);
+    if(accion==='listarAlumnos')return {ok:true,data:{alumnos:[{id:'demo-1',nombre:'Mateo',apellido:'Campos',archivado:'',tutor_telefono:'no copiar'}]}};
+    assert.equal(accion,'listarBloquesRango');
+    return {ok:true,data:[bloque({alumno_id:'demo-1',titulo:'',area:'Academia Fractal',notas:'no copiar',lugar:'no copiar'}),bloque({id:'b9',estado:'cancelada'})]};
+  }};
+  const a=crearAdaptadorReal({api,identidad:()=>'demo'});
+  const r=await a.listarAgenda({desde:'2026-12-03',hasta:'2026-12-03'});
+  assert.deepEqual(r,[{id:'b1',fecha:'2026-12-03',inicio:'14:30',fin:'15:30',titulo:'',area:'Academia Fractal',alumnos:['Mateo Campos']}]);
+  assert.deepEqual([...new Set(acciones)].sort(),['listarAlumnos','listarBloquesRango']);
+  await assert.rejects(()=>a.listarAgenda({desde:'2026-12-01',hasta:'2027-02-01'}));
 });

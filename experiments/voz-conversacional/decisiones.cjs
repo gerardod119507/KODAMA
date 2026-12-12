@@ -48,6 +48,28 @@
     }
     return bloques;
   }
+  // Ronda 4: bloques para responder preguntas («¿qué clases tengo mañana?»). Solo lectura.
+  // Devuelve lo que se muestra: horario, título, área y nombres de alumnos (sin otros datos).
+  function bloquesAgenda(filas,desde,hasta,nombres){
+    if(!Array.isArray(filas))throw Error('agenda_invalida');
+    const salida=[];
+    for(const b of filas){
+      if(!b||!texto(b.id)||!fechaValida(b.fecha)||b.fecha<desde||b.fecha>hasta)throw Error('agenda_incompleta');
+      if(archivado(b.archivado))continue;
+      const estado=String(b.estado??'').trim().toLowerCase()||'programada';
+      if(estado==='cancelada'||estado==='cancelado')continue;
+      if(!horaValida(b.inicio)||!horaValida(b.fin)||b.inicio>=b.fin)throw Error('hora_bloque_invalida');
+      const ids=String(b.alumno_id??'').split(',').map(x=>x.trim()).filter(Boolean);
+      salida.push({id:b.id,fecha:b.fecha,inicio:b.inicio,fin:b.fin,titulo:typeof b.titulo==='string'?b.titulo:'',area:typeof b.area==='string'?b.area:'',
+        alumnos:ids.map(id=>nombres.get(id)).filter(Boolean)});
+    }
+    return salida;
+  }
+  function nombresDe(filas){
+    const m=new Map();
+    for(const a of Array.isArray(filas)?filas:[])if(a&&texto(a.id)&&texto(a.nombre))m.set(a.id,(a.nombre+' '+(a.apellido||'')).replace(/\s+/g,' ').trim());
+    return m;
+  }
   function comprobarRango(desde,hasta){
     if(!fechaValida(desde)||!fechaValida(hasta)||desde>hasta||dia(hasta)-dia(desde)>=MAX_RANGO)throw Error('rango_invalido');
   }
@@ -77,11 +99,26 @@
         // las páginas de 1000 registros hasta completar el rango.
         const r=await leer('listarBloquesRango',{desde,hasta},signal);
         return {desde,hasta,completo:true,bloques:bloquesValidos(r,desde,hasta)};
+      },
+      async listarAgenda({desde,hasta,signal}={}){
+        comprobarRango(desde,hasta);
+        const [filas,alumnos]=await Promise.all([leer('listarBloquesRango',{desde,hasta},signal),leer('listarAlumnos',undefined,signal)]);
+        return bloquesAgenda(filas,desde,hasta,nombresDe(alumnos.alumnos));
       }
     });
   }
   // Datos completamente ficticios; ninguna conexión ni persistencia.
-  function crearAdaptadorSintetico({alumnos,bloques}={}){
+  // agendaDemo (Date): agrega unos bloques ficticios a partir de mañana, para probar las preguntas.
+  function bloquesDemo(ahora){
+    const hoy=fechaHoy(ahora),mas=n=>new Date(Date.parse(hoy+'T00:00:00Z')+n*86400000).toISOString().slice(0,10);
+    return [
+      {id:'demo-b1',fecha:mas(1),inicio:'09:00',fin:'10:00',titulo:'Cálculo II',area:'Universidad',archivado:'',estado:'programada'},
+      {id:'demo-b2',fecha:mas(1),inicio:'11:00',fin:'12:00',titulo:'',area:'Academia Fractal',alumno_id:'demo-2',archivado:'',estado:'programada'},
+      {id:'demo-b3',fecha:mas(1),inicio:'17:00',fin:'18:30',titulo:'',area:'Academia Fractal',alumno_id:'demo-3',archivado:'',estado:'programada'},
+      {id:'demo-b4',fecha:mas(2),inicio:'10:00',fin:'11:00',titulo:'',area:'Academia Fractal',alumno_id:'demo-4',archivado:'',estado:'programada'}
+    ];
+  }
+  function crearAdaptadorSintetico({alumnos,bloques,agendaDemo}={}){
     const a=alumnos||[
       {id:'demo-1',nombre:'Mateo',apellido:'Campos',archivado:''},
       {id:'demo-2',nombre:'Elena',apellido:'Rojas',archivado:''},
@@ -90,7 +127,7 @@
       {id:'demo-5',nombre:'Ana',apellido:'Paredes',archivado:''},
       {id:'demo-6',nombre:'María del Carmen',apellido:'Salazar',archivado:''}
     ];
-    const b=bloques||[];
+    const b=bloques||(agendaDemo?bloquesDemo(agendaDemo):[]);
     // Validar primero los campos de fecha de todos los fixtures; no ocultar
     // registros defectuosos mediante el filtro de rango.
     if(!Array.isArray(b)||b.some(x=>!x||!fechaValida(x.fecha)))throw Error('agenda_sintetica_invalida');
@@ -100,6 +137,10 @@
       async listarBloquesRango({desde,hasta,signal}={}){
         abortar(signal);comprobarRango(desde,hasta);
         return {desde,hasta,completo:true,bloques:bloquesValidos(b.filter(x=>x.fecha>=desde&&x.fecha<=hasta),desde,hasta)};
+      },
+      async listarAgenda({desde,hasta,signal}={}){
+        abortar(signal);comprobarRango(desde,hasta);
+        return bloquesAgenda(b.filter(x=>x.fecha>=desde&&x.fecha<=hasta),desde,hasta,nombresDe(a));
       }
     });
   }
