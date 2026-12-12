@@ -1,0 +1,229 @@
+{
+  "descripcion": "Examen de conversaciones de 3, 5 y 10 turnos (ronda 4). Escrito aparte del entrenamiento: no usar estas frases ni estos nombres para entrenar ni para ajustar reglas mirando un caso. Datos inventados.",
+  "ahora": "2026-12-10T10:00:00-04:00",
+  "notaFechas": "Hoy es jueves 10. mañana=viernes 11, sábado=12, lunes=14, martes=15, miércoles=16, jueves=hoy (por eso se dice «el jueves 17» para el de la otra semana).",
+  "alumnos": [
+    {"id": "e1", "nombre": "Mateo", "apellido": "Campos", "archivado": ""},
+    {"id": "e2", "nombre": "Lucía", "apellido": "Pardo", "archivado": ""},
+    {"id": "e3", "nombre": "Rodrigo", "apellido": "Villca", "archivado": ""},
+    {"id": "e4", "nombre": "Valeria", "apellido": "Mamani", "archivado": ""},
+    {"id": "e5", "nombre": "Valeria", "apellido": "Mendoza", "archivado": ""}
+  ],
+  "agenda": [
+    {"id": "b1", "fecha": "2026-12-11", "inicio": "09:00", "fin": "10:00", "archivado": "", "estado": "programada", "titulo": "Cálculo II", "area": "Universidad"},
+    {"id": "b2", "fecha": "2026-12-11", "inicio": "11:00", "fin": "12:00", "archivado": "", "estado": "programada", "titulo": "Clase con Lucía Pardo", "alumno": "Lucía Pardo", "area": "Academia Fractal"},
+    {"id": "b3", "fecha": "2026-12-11", "inicio": "17:00", "fin": "18:30", "archivado": "", "estado": "programada", "titulo": "Clase con Rodrigo Villca", "alumno": "Rodrigo Villca", "area": "Academia Fractal"},
+    {"id": "b4", "fecha": "2026-12-14", "inicio": "10:00", "fin": "11:00", "archivado": "", "estado": "programada", "titulo": "Clase con Valeria Mamani", "alumno": "Valeria Mamani", "area": "Academia Fractal"}
+  ],
+  "comoSeLee": "Regla del proyecto: no inventar mañana/tarde; por eso las horas de 1 a 11 llevan «de la mañana» o «de la tarde», o se espera una pregunta. Cada turno: dice (lo que dice Gerardo) y espera. clases = borrador completo después del turno, en orden: [alumno, fecha, inicio, fin] (null si aún no se sabe). pregunta=true: KODAMA debe preguntar algo; false: no debe preguntar. confirmado=true: la simulación debe quedar confirmada. incluye / noIncluye: textos que la respuesta debe (o no) contener.",
+  "conversaciones": [
+    {"id": "C01", "tema": "responder a su propia pregunta", "turnos": [
+      {"dice": "Agenda a Mateo Campos mañana de 15:00 a 16:00 y el martes de 15:00 a 16:00", "espera": {"clases": [["Mateo Campos","2026-12-11","15:00","16:00"],["Mateo Campos","2026-12-15","15:00","16:00"]]}},
+      {"dice": "Quita una", "espera": {"pregunta": true, "clases": [["Mateo Campos","2026-12-11","15:00","16:00"],["Mateo Campos","2026-12-15","15:00","16:00"]]}},
+      {"dice": "La segunda", "espera": {"clases": [["Mateo Campos","2026-12-11","15:00","16:00"]]}}
+    ]},
+    {"id": "C02", "tema": "referencia por día", "turnos": [
+      {"dice": "Agenda a Mateo Campos mañana de 15:00 a 16:00 y el martes de 15:00 a 16:00", "espera": {"clases": [["Mateo Campos","2026-12-11","15:00","16:00"],["Mateo Campos","2026-12-15","15:00","16:00"]]}},
+      {"dice": "La del martes mejor una hora más tarde", "espera": {"clases": [["Mateo Campos","2026-12-11","15:00","16:00"],["Mateo Campos","2026-12-15","16:00","17:00"]]}},
+      {"dice": "Confirma", "espera": {"confirmado": true}}
+    ]},
+    {"id": "C03", "tema": "deshacer", "turnos": [
+      {"dice": "Agenda a Lucía Pardo el lunes de 16:00 a 17:00", "espera": {"clases": [["Lucía Pardo","2026-12-14","16:00","17:00"]]}},
+      {"dice": "Cámbiala a las 18:00", "espera": {"clases": [["Lucía Pardo","2026-12-14","18:00","19:00"]]}},
+      {"dice": "Deshaz eso", "espera": {"clases": [["Lucía Pardo","2026-12-14","16:00","17:00"]]}}
+    ]},
+    {"id": "C04", "tema": "dos datos juntos", "turnos": [
+      {"dice": "Agenda a Mateo Campos mañana a las 15:00 y el martes a las 4 de la tarde", "espera": {"pregunta": true, "clases": [["Mateo Campos","2026-12-11","15:00",null],["Mateo Campos","2026-12-15","16:00",null]]}},
+      {"dice": "La segunda que dure una hora", "espera": {"clases": [["Mateo Campos","2026-12-11","15:00",null],["Mateo Campos","2026-12-15","16:00","17:00"]]}},
+      {"dice": "La primera hora y media", "espera": {"clases": [["Mateo Campos","2026-12-11","15:00","16:30"],["Mateo Campos","2026-12-15","16:00","17:00"]]}}
+    ]},
+    {"id": "C05", "tema": "consulta de clases", "turnos": [
+      {"dice": "¿Qué clases tengo mañana?", "espera": {"incluye": ["Lucía","11:00","Rodrigo","17:00"], "noIncluye": ["alumnos en el catálogo"], "clases": []}},
+      {"dice": "¿Y el lunes?", "espera": {"incluye": ["Valeria","10:00"], "clases": []}},
+      {"dice": "Agenda a Mateo Campos el lunes de 15:00 a 16:00", "espera": {"clases": [["Mateo Campos","2026-12-14","15:00","16:00"]]}}
+    ]},
+    {"id": "C06", "tema": "horarios libres", "turnos": [
+      {"dice": "¿Qué horarios tengo libres mañana por la tarde?", "espera": {"incluye": ["12:00","17:00"], "noIncluye": ["alumnos en el catálogo"], "clases": []}},
+      {"dice": "Pon a Rodrigo Villca a las dos de la tarde, una hora", "espera": {"clases": [["Rodrigo Villca","2026-12-11","14:00","15:00"]]}},
+      {"dice": "Confirma", "espera": {"confirmado": true}}
+    ]},
+    {"id": "C07", "tema": "apellido que no existe", "turnos": [
+      {"dice": "Agenda a Mateo Camposeco mañana de 15:00 a 16:00", "espera": {"pregunta": true, "clases": [[null,"2026-12-11","15:00","16:00"]]}},
+      {"dice": "Mateo Campos", "espera": {"clases": [["Mateo Campos","2026-12-11","15:00","16:00"]]}},
+      {"dice": "Confirma", "espera": {"confirmado": true}}
+    ]},
+    {"id": "C08", "tema": "nombre repetido", "turnos": [
+      {"dice": "Agenda a Valeria mañana de 15:00 a 16:00", "espera": {"pregunta": true, "clases": [[null,"2026-12-11","15:00","16:00"]]}},
+      {"dice": "Mamani", "espera": {"clases": [["Valeria Mamani","2026-12-11","15:00","16:00"]]}},
+      {"dice": "Confirma", "espera": {"confirmado": true}}
+    ]},
+    {"id": "C09", "tema": "cruce con la agenda", "turnos": [
+      {"dice": "Agenda a Mateo Campos mañana de 11:00 a 12:00 de la mañana", "espera": {"pregunta": true, "clases": [["Mateo Campos","2026-12-11","11:00","12:00"]]}},
+      {"dice": "Pásala a la una de la tarde", "espera": {"clases": [["Mateo Campos","2026-12-11","13:00","14:00"]]}},
+      {"dice": "Confirma", "espera": {"confirmado": true}}
+    ]},
+    {"id": "C10", "tema": "a la misma hora", "turnos": [
+      {"dice": "Agenda a Lucía Pardo el martes de 17:00 a 18:00", "espera": {"clases": [["Lucía Pardo","2026-12-15","17:00","18:00"]]}},
+      {"dice": "Y a Rodrigo Villca el miércoles a la misma hora", "espera": {"clases": [["Lucía Pardo","2026-12-15","17:00","18:00"],["Rodrigo Villca","2026-12-16","17:00","18:00"]]}},
+      {"dice": "Confirma las dos", "espera": {"confirmado": true}}
+    ]},
+
+    {"id": "C11", "tema": "pregunta propia al corregir", "turnos": [
+      {"dice": "Agenda a Mateo Campos mañana de 15:00 a 16:00 y el martes de 15:00 a 16:00", "espera": {"clases": [["Mateo Campos","2026-12-11","15:00","16:00"],["Mateo Campos","2026-12-15","15:00","16:00"]]}},
+      {"dice": "Cambia una a las seis de la tarde", "espera": {"pregunta": true, "clases": [["Mateo Campos","2026-12-11","15:00","16:00"],["Mateo Campos","2026-12-15","15:00","16:00"]]}},
+      {"dice": "La del martes", "espera": {"clases": [["Mateo Campos","2026-12-11","15:00","16:00"],["Mateo Campos","2026-12-15","18:00","19:00"]]}},
+      {"dice": "¿Qué tengo preparado?", "espera": {"incluye": ["18:00"], "clases": [["Mateo Campos","2026-12-11","15:00","16:00"],["Mateo Campos","2026-12-15","18:00","19:00"]]}},
+      {"dice": "Confirma", "espera": {"confirmado": true}}
+    ]},
+    {"id": "C12", "tema": "deshacer dos veces", "turnos": [
+      {"dice": "Agenda a Rodrigo Villca el sábado de 10:00 a 11:00 de la mañana", "espera": {"clases": [["Rodrigo Villca","2026-12-12","10:00","11:00"]]}},
+      {"dice": "Mejor a las 11:00", "espera": {"clases": [["Rodrigo Villca","2026-12-12","11:00","12:00"]]}},
+      {"dice": "Y que dure dos horas", "espera": {"clases": [["Rodrigo Villca","2026-12-12","11:00","13:00"]]}},
+      {"dice": "Deshaz el último cambio", "espera": {"clases": [["Rodrigo Villca","2026-12-12","11:00","12:00"]]}},
+      {"dice": "Deshaz otra vez", "espera": {"clases": [["Rodrigo Villca","2026-12-12","10:00","11:00"]]}}
+    ]},
+    {"id": "C13", "tema": "quitar con pregunta y agregar", "turnos": [
+      {"dice": "Agenda a Lucía Pardo el lunes, el martes y el miércoles de 16:00 a 17:00", "espera": {"clases": [["Lucía Pardo","2026-12-14","16:00","17:00"],["Lucía Pardo","2026-12-15","16:00","17:00"],["Lucía Pardo","2026-12-16","16:00","17:00"]]}},
+      {"dice": "Quita una", "espera": {"pregunta": true, "clases": [["Lucía Pardo","2026-12-14","16:00","17:00"],["Lucía Pardo","2026-12-15","16:00","17:00"],["Lucía Pardo","2026-12-16","16:00","17:00"]]}},
+      {"dice": "La del miércoles", "espera": {"clases": [["Lucía Pardo","2026-12-14","16:00","17:00"],["Lucía Pardo","2026-12-15","16:00","17:00"]]}},
+      {"dice": "Agrega otra el jueves 17 a la misma hora", "espera": {"clases": [["Lucía Pardo","2026-12-14","16:00","17:00"],["Lucía Pardo","2026-12-15","16:00","17:00"],["Lucía Pardo","2026-12-17","16:00","17:00"]]}},
+      {"dice": "Confirma", "espera": {"confirmado": true}}
+    ]},
+    {"id": "C14", "tema": "consulta en medio del borrador", "turnos": [
+      {"dice": "Agenda a Mateo Campos mañana de 15:00 a 16:00", "espera": {"clases": [["Mateo Campos","2026-12-11","15:00","16:00"]]}},
+      {"dice": "¿Qué clases tengo mañana?", "espera": {"incluye": ["Lucía","Rodrigo"], "clases": [["Mateo Campos","2026-12-11","15:00","16:00"]]}},
+      {"dice": "Entonces pásala a las 13:00", "espera": {"clases": [["Mateo Campos","2026-12-11","13:00","14:00"]]}},
+      {"dice": "¿A qué hora es la clase de Rodrigo mañana?", "espera": {"incluye": ["17:00"], "clases": [["Mateo Campos","2026-12-11","13:00","14:00"]]}},
+      {"dice": "Confirma", "espera": {"confirmado": true}}
+    ]},
+    {"id": "C15", "tema": "referencia por alumno", "turnos": [
+      {"dice": "Agenda a Lucía Pardo el martes de 15:00 a 16:00 y a Rodrigo Villca el martes de 16:00 a 17:00", "espera": {"clases": [["Lucía Pardo","2026-12-15","15:00","16:00"],["Rodrigo Villca","2026-12-15","16:00","17:00"]]}},
+      {"dice": "La de Lucía mejor el miércoles", "espera": {"clases": [["Lucía Pardo","2026-12-16","15:00","16:00"],["Rodrigo Villca","2026-12-15","16:00","17:00"]]}},
+      {"dice": "La de Rodrigo que dure hora y media", "espera": {"clases": [["Lucía Pardo","2026-12-16","15:00","16:00"],["Rodrigo Villca","2026-12-15","16:00","17:30"]]}},
+      {"dice": "Quita la de Lucía", "espera": {"clases": [["Rodrigo Villca","2026-12-15","16:00","17:30"]]}},
+      {"dice": "Confirma", "espera": {"confirmado": true}}
+    ]},
+    {"id": "C16", "tema": "responder mañana o tarde", "turnos": [
+      {"dice": "Agenda a Mateo Campos el sábado a las 5", "espera": {"pregunta": true, "clases": [["Mateo Campos","2026-12-12",null,null]]}},
+      {"dice": "De la tarde", "espera": {"pregunta": true, "clases": [["Mateo Campos","2026-12-12","17:00",null]]}},
+      {"dice": "Una hora", "espera": {"clases": [["Mateo Campos","2026-12-12","17:00","18:00"]]}},
+      {"dice": "Mejor que empiece a las 4", "espera": {"clases": [["Mateo Campos","2026-12-12","16:00","17:00"]]}},
+      {"dice": "Confirma", "espera": {"confirmado": true}}
+    ]},
+    {"id": "C17", "tema": "descartar y empezar de nuevo", "turnos": [
+      {"dice": "Agenda a Rodrigo Villca mañana de 15:00 a 16:00", "espera": {"clases": [["Rodrigo Villca","2026-12-11","15:00","16:00"]]}},
+      {"dice": "No, olvídalo", "espera": {"clases": []}},
+      {"dice": "Agenda a Lucía Pardo mañana de 15:00 a 16:00", "espera": {"clases": [["Lucía Pardo","2026-12-11","15:00","16:00"]]}},
+      {"dice": "Cambia el alumno a Mateo Campos", "espera": {"clases": [["Mateo Campos","2026-12-11","15:00","16:00"]]}},
+      {"dice": "Confirma", "espera": {"confirmado": true}}
+    ]},
+    {"id": "C18", "tema": "día y hora en una frase", "turnos": [
+      {"dice": "Agenda a Lucía Pardo el lunes de 15:00 a 16:00", "espera": {"clases": [["Lucía Pardo","2026-12-14","15:00","16:00"]]}},
+      {"dice": "Mejor el martes a las 17:00", "espera": {"clases": [["Lucía Pardo","2026-12-15","17:00","18:00"]]}},
+      {"dice": "Y que dure 90 minutos", "espera": {"clases": [["Lucía Pardo","2026-12-15","17:00","18:30"]]}},
+      {"dice": "Deshaz", "espera": {"clases": [["Lucía Pardo","2026-12-15","17:00","18:00"]]}},
+      {"dice": "Confirma", "espera": {"confirmado": true}}
+    ]},
+    {"id": "C19", "tema": "nombre repetido y referencias", "turnos": [
+      {"dice": "Agenda a Valeria el martes de 15:00 a 16:00 y a Mateo Campos el martes de 16:00 a 17:00", "espera": {"pregunta": true, "clases": [[null,"2026-12-15","15:00","16:00"],["Mateo Campos","2026-12-15","16:00","17:00"]]}},
+      {"dice": "Valeria Mendoza", "espera": {"clases": [["Valeria Mendoza","2026-12-15","15:00","16:00"],["Mateo Campos","2026-12-15","16:00","17:00"]]}},
+      {"dice": "La de Mateo a las 18:00", "espera": {"clases": [["Valeria Mendoza","2026-12-15","15:00","16:00"],["Mateo Campos","2026-12-15","18:00","19:00"]]}},
+      {"dice": "Quita la primera", "espera": {"clases": [["Mateo Campos","2026-12-15","18:00","19:00"]]}},
+      {"dice": "Confirma", "espera": {"confirmado": true}}
+    ]},
+    {"id": "C20", "tema": "horas libres y agendar ahí", "turnos": [
+      {"dice": "¿Qué horas tengo libres el lunes?", "espera": {"incluye": ["11:00"], "noIncluye": ["alumnos en el catálogo"], "clases": []}},
+      {"dice": "Agenda ahí a Mateo Campos de 15:00 a 16:00", "espera": {"clases": [["Mateo Campos","2026-12-14","15:00","16:00"]]}},
+      {"dice": "Y a Rodrigo Villca justo después, una hora", "espera": {"clases": [["Mateo Campos","2026-12-14","15:00","16:00"],["Rodrigo Villca","2026-12-14","16:00","17:00"]]}},
+      {"dice": "¿Qué clases tengo el lunes?", "espera": {"incluye": ["Valeria","10:00"]}},
+      {"dice": "Confirma las dos", "espera": {"confirmado": true}}
+    ]},
+    {"id": "C21", "tema": "elegir entre dos opciones", "turnos": [
+      {"dice": "Agenda a Rodrigo Villca el jueves 17 a las 3 o a las 4 de la tarde", "espera": {"pregunta": true}},
+      {"dice": "A las 4, una hora", "espera": {"clases": [["Rodrigo Villca","2026-12-17","16:00","17:00"]]}},
+      {"dice": "Mejor a las 3", "espera": {"clases": [["Rodrigo Villca","2026-12-17","15:00","16:00"]]}},
+      {"dice": "Deshaz", "espera": {"clases": [["Rodrigo Villca","2026-12-17","16:00","17:00"]]}},
+      {"dice": "Confirma", "espera": {"confirmado": true}}
+    ]},
+    {"id": "C22", "tema": "quitar varias y deshacer", "turnos": [
+      {"dice": "Agenda a Mateo Campos el lunes, martes y miércoles de 17:00 a 18:00", "espera": {"clases": [["Mateo Campos","2026-12-14","17:00","18:00"],["Mateo Campos","2026-12-15","17:00","18:00"],["Mateo Campos","2026-12-16","17:00","18:00"]]}},
+      {"dice": "Quita la del lunes y la del miércoles", "espera": {"clases": [["Mateo Campos","2026-12-15","17:00","18:00"]]}},
+      {"dice": "Deshaz", "espera": {"clases": [["Mateo Campos","2026-12-14","17:00","18:00"],["Mateo Campos","2026-12-15","17:00","18:00"],["Mateo Campos","2026-12-16","17:00","18:00"]]}},
+      {"dice": "Quita solo la del martes", "espera": {"clases": [["Mateo Campos","2026-12-14","17:00","18:00"],["Mateo Campos","2026-12-16","17:00","18:00"]]}},
+      {"dice": "Confirma", "espera": {"confirmado": true}}
+    ]},
+
+    {"id": "C23", "tema": "sesión completa", "turnos": [
+      {"dice": "Hola", "espera": {"clases": []}},
+      {"dice": "Agenda a Lucía Pardo mañana de 15:00 a 16:00", "espera": {"clases": [["Lucía Pardo","2026-12-11","15:00","16:00"]]}},
+      {"dice": "Y otra el martes a la misma hora", "espera": {"clases": [["Lucía Pardo","2026-12-11","15:00","16:00"],["Lucía Pardo","2026-12-15","15:00","16:00"]]}},
+      {"dice": "La del martes una hora más tarde", "espera": {"clases": [["Lucía Pardo","2026-12-11","15:00","16:00"],["Lucía Pardo","2026-12-15","16:00","17:00"]]}},
+      {"dice": "¿Qué clases tengo mañana?", "espera": {"incluye": ["Rodrigo"], "clases": [["Lucía Pardo","2026-12-11","15:00","16:00"],["Lucía Pardo","2026-12-15","16:00","17:00"]]}},
+      {"dice": "Quita la de mañana", "espera": {"clases": [["Lucía Pardo","2026-12-15","16:00","17:00"]]}},
+      {"dice": "Deshaz", "espera": {"clases": [["Lucía Pardo","2026-12-11","15:00","16:00"],["Lucía Pardo","2026-12-15","16:00","17:00"]]}},
+      {"dice": "Cambia la primera a las 13:00", "espera": {"clases": [["Lucía Pardo","2026-12-11","13:00","14:00"],["Lucía Pardo","2026-12-15","16:00","17:00"]]}},
+      {"dice": "Confirma", "espera": {"confirmado": true}},
+      {"dice": "Gracias", "espera": {"pregunta": false}}
+    ]},
+    {"id": "C24", "tema": "libres, agendar, quitar y deshacer", "turnos": [
+      {"dice": "¿Qué horarios tengo libres mañana por la tarde?", "espera": {"incluye": ["12:00"], "clases": []}},
+      {"dice": "Agenda a Mateo Campos a las 15:00", "espera": {"pregunta": true, "clases": [["Mateo Campos","2026-12-11","15:00",null]]}},
+      {"dice": "Una hora", "espera": {"clases": [["Mateo Campos","2026-12-11","15:00","16:00"]]}},
+      {"dice": "Y a Rodrigo Villca el sábado a la misma hora", "espera": {"clases": [["Mateo Campos","2026-12-11","15:00","16:00"],["Rodrigo Villca","2026-12-12","15:00","16:00"]]}},
+      {"dice": "Quita una", "espera": {"pregunta": true, "clases": [["Mateo Campos","2026-12-11","15:00","16:00"],["Rodrigo Villca","2026-12-12","15:00","16:00"]]}},
+      {"dice": "La de Rodrigo", "espera": {"clases": [["Mateo Campos","2026-12-11","15:00","16:00"]]}},
+      {"dice": "Agrega a Lucía Pardo el sábado de 10:00 a 11:00 de la mañana", "espera": {"clases": [["Mateo Campos","2026-12-11","15:00","16:00"],["Lucía Pardo","2026-12-12","10:00","11:00"]]}},
+      {"dice": "La segunda que dure dos horas", "espera": {"clases": [["Mateo Campos","2026-12-11","15:00","16:00"],["Lucía Pardo","2026-12-12","10:00","12:00"]]}},
+      {"dice": "Deshaz", "espera": {"clases": [["Mateo Campos","2026-12-11","15:00","16:00"],["Lucía Pardo","2026-12-12","10:00","11:00"]]}},
+      {"dice": "Confirma", "espera": {"confirmado": true}}
+    ]},
+    {"id": "C25", "tema": "muchas correcciones", "turnos": [
+      {"dice": "Agenda clases con Rodrigo Villca el lunes, el martes y el miércoles de 16:00 a 17:00", "espera": {"clases": [["Rodrigo Villca","2026-12-14","16:00","17:00"],["Rodrigo Villca","2026-12-15","16:00","17:00"],["Rodrigo Villca","2026-12-16","16:00","17:00"]]}},
+      {"dice": "La del martes a las 18:00", "espera": {"clases": [["Rodrigo Villca","2026-12-14","16:00","17:00"],["Rodrigo Villca","2026-12-15","18:00","19:00"],["Rodrigo Villca","2026-12-16","16:00","17:00"]]}},
+      {"dice": "La tercera que dure hora y media", "espera": {"clases": [["Rodrigo Villca","2026-12-14","16:00","17:00"],["Rodrigo Villca","2026-12-15","18:00","19:00"],["Rodrigo Villca","2026-12-16","16:00","17:30"]]}},
+      {"dice": "La primera mejor el jueves 17", "espera": {"clases": [["Rodrigo Villca","2026-12-17","16:00","17:00"],["Rodrigo Villca","2026-12-15","18:00","19:00"],["Rodrigo Villca","2026-12-16","16:00","17:30"]]}},
+      {"dice": "¿Qué tengo preparado?", "espera": {"incluye": ["18:00"]}},
+      {"dice": "Deshaz", "espera": {"clases": [["Rodrigo Villca","2026-12-14","16:00","17:00"],["Rodrigo Villca","2026-12-15","18:00","19:00"],["Rodrigo Villca","2026-12-16","16:00","17:30"]]}},
+      {"dice": "Quita la segunda", "espera": {"clases": [["Rodrigo Villca","2026-12-14","16:00","17:00"],["Rodrigo Villca","2026-12-16","16:00","17:30"]]}},
+      {"dice": "Agrega otra el sábado a las 10:00 de la mañana, una hora", "espera": {"clases": [["Rodrigo Villca","2026-12-14","16:00","17:00"],["Rodrigo Villca","2026-12-16","16:00","17:30"],["Rodrigo Villca","2026-12-12","10:00","11:00"]]}},
+      {"dice": "Confirma", "espera": {"confirmado": true}},
+      {"dice": "¿Qué clases tengo el sábado?", "espera": {"noIncluye": ["alumnos en el catálogo"], "pregunta": false}}
+    ]},
+    {"id": "C26", "tema": "nombres mal dictados", "turnos": [
+      {"dice": "Agenda a Lucia Pardo mañana de 15:00 a 16:00", "espera": {"clases": [["Lucía Pardo","2026-12-11","15:00","16:00"]]}},
+      {"dice": "Y a Rodrigo Vilca el martes de 15:00 a 16:00", "espera": {"clases": [["Lucía Pardo","2026-12-11","15:00","16:00"],["Rodrigo Villca","2026-12-15","15:00","16:00"]]}},
+      {"dice": "Y a Mateo Camposeco el miércoles de 15:00 a 16:00", "espera": {"pregunta": true, "clases": [["Lucía Pardo","2026-12-11","15:00","16:00"],["Rodrigo Villca","2026-12-15","15:00","16:00"],[null,"2026-12-16","15:00","16:00"]]}},
+      {"dice": "No, Mateo Campos", "espera": {"clases": [["Lucía Pardo","2026-12-11","15:00","16:00"],["Rodrigo Villca","2026-12-15","15:00","16:00"],["Mateo Campos","2026-12-16","15:00","16:00"]]}},
+      {"dice": "Agrega a Valeria Mamani el jueves 17 de 15:00 a 16:00", "espera": {"clases": [["Lucía Pardo","2026-12-11","15:00","16:00"],["Rodrigo Villca","2026-12-15","15:00","16:00"],["Mateo Campos","2026-12-16","15:00","16:00"],["Valeria Mamani","2026-12-17","15:00","16:00"]]}},
+      {"dice": "Esa no, con Valeria Mendoza", "espera": {"clases": [["Lucía Pardo","2026-12-11","15:00","16:00"],["Rodrigo Villca","2026-12-15","15:00","16:00"],["Mateo Campos","2026-12-16","15:00","16:00"],["Valeria Mendoza","2026-12-17","15:00","16:00"]]}},
+      {"dice": "Quita la de Rodrigo", "espera": {"clases": [["Lucía Pardo","2026-12-11","15:00","16:00"],["Mateo Campos","2026-12-16","15:00","16:00"],["Valeria Mendoza","2026-12-17","15:00","16:00"]]}},
+      {"dice": "Deshaz", "espera": {"clases": [["Lucía Pardo","2026-12-11","15:00","16:00"],["Rodrigo Villca","2026-12-15","15:00","16:00"],["Mateo Campos","2026-12-16","15:00","16:00"],["Valeria Mendoza","2026-12-17","15:00","16:00"]]}},
+      {"dice": "La de Lucía a las 17:00", "espera": {"pregunta": true, "clases": [["Lucía Pardo","2026-12-11","17:00","18:00"],["Rodrigo Villca","2026-12-15","15:00","16:00"],["Mateo Campos","2026-12-16","15:00","16:00"],["Valeria Mendoza","2026-12-17","15:00","16:00"]]}},
+      {"dice": "Mejor a las 13:00", "espera": {"clases": [["Lucía Pardo","2026-12-11","13:00","14:00"],["Rodrigo Villca","2026-12-15","15:00","16:00"],["Mateo Campos","2026-12-16","15:00","16:00"],["Valeria Mendoza","2026-12-17","15:00","16:00"]]}}
+    ]},
+    {"id": "C27", "tema": "consultas encadenadas", "turnos": [
+      {"dice": "¿Qué clases tengo mañana?", "espera": {"incluye": ["Lucía","Rodrigo"], "clases": []}},
+      {"dice": "¿Y a qué hora termina la de Rodrigo?", "espera": {"incluye": ["18:30"], "clases": []}},
+      {"dice": "¿Tengo libre mañana a las 15:00?", "espera": {"incluye": ["libre"], "noIncluye": ["alumnos en el catálogo"], "clases": []}},
+      {"dice": "Entonces agenda a Mateo Campos a esa hora, una hora", "espera": {"clases": [["Mateo Campos","2026-12-11","15:00","16:00"]]}},
+      {"dice": "Y a Lucía Pardo justo después, una hora", "espera": {"clases": [["Mateo Campos","2026-12-11","15:00","16:00"],["Lucía Pardo","2026-12-11","16:00","17:00"]]}},
+      {"dice": "La segunda mejor 30 minutos", "espera": {"clases": [["Mateo Campos","2026-12-11","15:00","16:00"],["Lucía Pardo","2026-12-11","16:00","16:30"]]}},
+      {"dice": "Deshaz", "espera": {"clases": [["Mateo Campos","2026-12-11","15:00","16:00"],["Lucía Pardo","2026-12-11","16:00","17:00"]]}},
+      {"dice": "Quita la primera", "espera": {"clases": [["Lucía Pardo","2026-12-11","16:00","17:00"]]}},
+      {"dice": "Deshaz", "espera": {"clases": [["Mateo Campos","2026-12-11","15:00","16:00"],["Lucía Pardo","2026-12-11","16:00","17:00"]]}},
+      {"dice": "Confirma las dos", "espera": {"confirmado": true}}
+    ]},
+    {"id": "C28", "tema": "clases repetidas", "turnos": [
+      {"dice": "Agenda a Mateo Campos todos los martes de diciembre de 15:00 a 16:00", "espera": {"clases": [["Mateo Campos","2026-12-15","15:00","16:00"],["Mateo Campos","2026-12-22","15:00","16:00"],["Mateo Campos","2026-12-29","15:00","16:00"]]}},
+      {"dice": "Quita la del 22", "espera": {"clases": [["Mateo Campos","2026-12-15","15:00","16:00"],["Mateo Campos","2026-12-29","15:00","16:00"]]}},
+      {"dice": "Deshaz", "espera": {"clases": [["Mateo Campos","2026-12-15","15:00","16:00"],["Mateo Campos","2026-12-22","15:00","16:00"],["Mateo Campos","2026-12-29","15:00","16:00"]]}},
+      {"dice": "La última a las 17:00", "espera": {"clases": [["Mateo Campos","2026-12-15","15:00","16:00"],["Mateo Campos","2026-12-22","15:00","16:00"],["Mateo Campos","2026-12-29","17:00","18:00"]]}},
+      {"dice": "¿Cuántas clases preparé?", "espera": {"incluye": ["3"], "noIncluye": ["alumnos en el catálogo"]}},
+      {"dice": "Quita una", "espera": {"pregunta": true, "clases": [["Mateo Campos","2026-12-15","15:00","16:00"],["Mateo Campos","2026-12-22","15:00","16:00"],["Mateo Campos","2026-12-29","17:00","18:00"]]}},
+      {"dice": "La primera", "espera": {"clases": [["Mateo Campos","2026-12-22","15:00","16:00"],["Mateo Campos","2026-12-29","17:00","18:00"]]}},
+      {"dice": "Agrega otra el sábado 19 de 10:00 a 11:00 de la mañana", "espera": {"clases": [["Mateo Campos","2026-12-22","15:00","16:00"],["Mateo Campos","2026-12-29","17:00","18:00"],["Mateo Campos","2026-12-19","10:00","11:00"]]}},
+      {"dice": "La nueva que dure dos horas", "espera": {"clases": [["Mateo Campos","2026-12-22","15:00","16:00"],["Mateo Campos","2026-12-29","17:00","18:00"],["Mateo Campos","2026-12-19","10:00","12:00"]]}},
+      {"dice": "Confirma", "espera": {"confirmado": true}}
+    ]}
+  ]
+}
