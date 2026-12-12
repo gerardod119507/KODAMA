@@ -59,3 +59,10 @@ pruebas unitarias mantienen sus ejemplos separados del corpus congelado.
 Los turnos de control, los permisos y la agenda solo los maneja el actor
 XState. La única confirmación posible es simulada. El bundle expone
 `KodamaLenguajeV2`; no incorpora el parser legado.
+
+## Ronda 4: memoria de la conversación (2026-12-12)
+
+- `interpretar` pasa primero por una capa de memoria (`memoria.cjs` + sección «Ronda 4» de `lenguaje.cjs`). Si no la reconoce, sigue el intérprete de siempre.
+- `estado.memoria` (solo en RAM, igual que el borrador): `historial` (hasta 20 borradores para deshacer), `pendiente` (operación de una pregunta «¿cuál?»), `ultima` y `nuevas` (clases tocadas o agregadas en el último turno) y `alternativa` (orden con «a las 3 o a las 4» a la espera de la elección).
+- Nueva intención `deshacer`. Una pregunta devuelve `consultar` con `consulta: {tipo: 'borrador'|'agenda', texto}`; nunca cambia el borrador. El motor muestra `consulta.texto` si existe.
+- Con un borrador abierto, «y a…», «agrega…» o una orden nueva **suman** clases; para empezar de cero se dice «olvídalo» o se toca «Nueva conversación».
