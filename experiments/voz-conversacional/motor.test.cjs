@@ -71,3 +71,10 @@ test('no se abre el micrófono durante voz hablada y reinicio invalida dictado t
     actor.send({type:'MICROFONO'});assert.equal(actor.getSnapshot().value,'escuchando');actor.send({type:'REINICIAR'});resolverDictado(orden);await new Promise(r=>setTimeout(r,20));assert.equal(actor.getSnapshot().value,'esperando');assert.equal(actor.getSnapshot().context.lenguaje,null);
   }finally{actor.stop();}
 });
+test('ronda 4: una pregunta sobre el borrador se responde con el borrador y no lo cambia',async()=>{
+  const {actor,enviar}=setup();try{const r=await enviar('agenda una clase con Elena Rojas el lunes de 15:00 a 16:00');const antes=r.context.clases;
+    const s=await enviar('¿Qué tengo preparado?');assert.match(s.context.respuesta,/Elena Rojas, lunes 7, de 15:00 a 16:00/);assert.deepEqual(s.context.clases,antes);
+    const d=await enviar('cámbiala a las 17:00');assert.equal(d.context.clases[0].inicio,'17:00');
+    const u=await enviar('deshaz');assert.equal(u.context.clases[0].inicio,'15:00');
+  }finally{actor.stop();}
+});

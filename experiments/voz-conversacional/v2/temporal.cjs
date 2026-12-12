@@ -202,6 +202,18 @@ function extraerFechas(texto, ref) {
   const separador = /[.;!?]|\b(?:luego|despues|finalmente|a continuacion|por ultimo)\b|\by\s+(?:para|con)\s+(?!(?:amb[oa]s|todas?|todos?|l[oa]s dos)\b)/g;
   const cortes = [-1, ...[...texto.matchAll(separador)].map(m => m.index), texto.length];
   const calificadores = [...texto.matchAll(semana)];
+  // «el jueves 17», «el sábado 19»: día de la semana con número, sin mes. Se toma la
+  // próxima fecha con ese número solo si cae en ese día; si no, queda la regla de siempre.
+  const diaConNumero = new RegExp('\\b(' + PATRON_DIA + ')\\s+(\\d{1,2})\\b(?!\\s*(?::|h\\b|horas?\\b|minutos?\\b|y\\s+(?:media|cuarto)|(?:a|hasta|-)\\s*\\d|de\\s+' + PATRON_MES + '|de la|clases?))', 'g');
+  for (const m of texto.matchAll(diaConNumero)) {
+    const n = Number(m[2]);
+    if (n < 1 || n > 31) continue;
+    const [y, mo] = ref.hoy.split('-').map(Number);
+    let fecha = iso(y, mo, n);
+    if (!validDate(fecha) || fecha < ref.hoy) fecha = mo === 12 ? iso(y + 1, 1, n) : iso(y, mo + 1, n);
+    const dia = DIAS.indexOf(m[1].replace(/^(sabado|domingo)s$/, '$1'));
+    if (validDate(fecha) && civil(fecha).getUTCDay() === dia) reservar(m, fecha, {calendario: true});
+  }
   const dias = new RegExp('\\b(?:(proximo|siguiente)\\s+)?(' + PATRON_DIA + ')\\b', 'g');
   for (const m of texto.matchAll(dias)) {
     const posicion = m.index;

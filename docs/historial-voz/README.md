@@ -4,6 +4,7 @@ Este directorio conserva las decisiones, investigaciones, resultados de pruebas 
 
 | Fecha (Bolivia, UTC−04:00) | Registro |
 |---|---|
+| 2026-12-12 | [Ronda 4, checkpoint 2: memoria de la conversación](2026-12-12-ronda4-checkpoint2.md) |
 | 2026-12-12 | [Ronda 4, checkpoint 1: examen de conversaciones de 3, 5 y 10 turnos](2026-12-12-ronda4-checkpoint1.md) |
 | 2026-12-05 | [Ronda 3, checkpoint 4: se quita lo viejo, queda una sola combinación](2026-12-05-ronda3-checkpoint4.md) |
 | 2026-12-05 | [Ronda 3: combinaciones de herramientas e informe hasta ahora](2026-12-05-ronda3-combinaciones.md) |

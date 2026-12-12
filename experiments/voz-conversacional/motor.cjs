@@ -52,7 +52,7 @@
     aborto(signal);
     if(r.intencion==='cancelar')return {...inicial(),catalogoHuella:firma,respuesta:r.respuestaOrientativa};
     if(informativas.has(r.intencion)){
-      return {...c,catalogoHuella:firma,respuesta:r.intencion==='consultar'?'Hay '+catalogo.length+' alumnos en el catálogo autorizado.':mensajes[r.intencion],estado:estadoReposo(c)};
+      return {...c,catalogoHuella:firma,respuesta:r.intencion==='consultar'?(r.consulta?.texto||'Hay '+catalogo.length+' alumnos en el catálogo autorizado.'):mensajes[r.intencion],estado:estadoReposo(c)};
     }
     if(rechazadas.has(r.intencion)){
       return {...c,catalogoHuella:firma,respuesta:r.respuestaOrientativa,pregunta:primeraPregunta(r),confirmado:false,completo:false,decision:decisionPendiente(),estado:c.lenguaje?'aclaracion':'esperando'};

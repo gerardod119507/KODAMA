@@ -8,6 +8,7 @@ const {expandirRecurrencia} = require('./recurrencia.cjs');
 const {normalizarDictado} = require('./normalizar.cjs');
 const {crearVotantes} = require('./votantes.cjs');
 const {ensamblar} = require('./ensamblador.cjs');
+const memoria = require('./memoria.cjs');
 
 const ZONA = 'America/La_Paz';
 const MAX_CLASES = 100;
@@ -549,7 +550,7 @@ function crearLenguaje({catalogo, combinacion, votantes = combinacion ? crearVot
   if (!Array.isArray(catalogo)) throw Error('catalogo_invalido');
   const activos = catalogo.map(identificacion);
 
-  async function interpretar(entrada, estadoAnterior = null) {
+  async function interpretarBase(entrada, estadoAnterior = null, forzar = null) {
     const ahora = entrada?.ahora;
     const texto = typeof entrada?.texto === 'string' ? normalizarDictado(entrada.texto, ahora) : '';
     const previo = leerBorrador(estadoAnterior);
@@ -594,7 +595,7 @@ function crearLenguaje({catalogo, combinacion, votantes = combinacion ? crearVot
     const decideDistribucion = pendiente?.campo === 'asociacion' && distribucionDicha(frase);
     const respondeFecha = pendiente?.campo === 'fecha' && pred.intencion === 'desconocida' &&
       pred.confianza < 1 && fechas.some(t => t.tipo === 'fecha' && t.fecha);
-    const intencion = decideDuracion || decideDistribucion || respondeFecha ? 'aclarar' : pred.intencion;
+    const intencion = forzar || (decideDuracion || decideDistribucion || respondeFecha ? 'aclarar' : pred.intencion);
     if (intencion === 'cancelar') return responder(intencion, null, 'Se descartó el borrador.');
     if (intencion === 'fuera_de_alcance') {
       return responder(intencion, previo, 'El laboratorio prepara simulaciones de clases.', [], true);
@@ -653,6 +654,257 @@ function crearLenguaje({catalogo, combinacion, votantes = combinacion ? crearVot
     }
     const motivo = '¿Quieres agendar clases?';
     return responder('desconocida', previo, motivo, [pregunta('entrada', null, motivo)], true);
+  }
+
+  // ---- Ronda 4: memoria de la conversación ----
+  // Antes de las reglas de siempre, mira lo que ya se habló: deshacer, preguntas
+  // sobre el borrador, referencias («la del martes», «la segunda», «la de Lucía»),
+  // la respuesta a su propia pregunta y «y a Rodrigo…» que suma en vez de reemplazar.
+  const alumnosFila = c => c.alumnoId && c.alumno ? memoria.plano(c.alumno).split(' ') : [];
+
+  function leerMemoria(estado) {
+    const m = estado?.memoria;
+    return {
+      historial: Array.isArray(m?.historial) ? m.historial.slice(-memoria.MAX_HISTORIAL) : [],
+      pendiente: m?.pendiente && typeof m.pendiente.texto === 'string' ? m.pendiente : null,
+      ultima: Array.isArray(m?.ultima) ? m.ultima : [],
+      nuevas: Array.isArray(m?.nuevas) ? m.nuevas : [],
+      alternativa: typeof m?.alternativa?.texto === 'string' ? m.alternativa : null,
+    };
+  }
+
+  function alumnoDicho(texto, filasCandidatas) {
+    const frase = memoria.plano(texto)
+      .replace(/^(?:no|esa no|ese no|mejor|es|era|con|para|el alumno es|la alumna es|cambia el alumno a|cambia la alumna a)\s+/, '')
+      .replace(/^(?:no|con|para|a)\s+/, '');
+    if (!frase) return null;
+    const tokens = frase.split(' ');
+    const exactos = activos.filter(a => {
+      const nombre = memoria.plano(a.nombre).split(' ');
+      return tokens.every(t => nombre.includes(t)) && tokens.length >= 1;
+    });
+    // Con candidatos sugeridos, se elige entre ellos; si no, en todo el catálogo.
+    const entre = filasCandidatas?.length ? exactos.filter(a => filasCandidatas.some(c => c.id === a.id)) : exactos;
+    const lista = entre.length ? entre : exactos;
+    return lista.length === 1 ? lista[0] : null;
+  }
+
+  function aplicarCambios(b, indices, texto, contexto) {
+    const frase = memoria.plano(texto);
+    const tiempos = temporal.extraerTiempos(normalizarDictado(texto, contexto.ahora), contexto);
+    const fecha = tiempos.find(t => t.tipo === 'fecha');
+    let horario = tiempos.find(t => t.tipo === 'hora' || t.tipo === 'rango');
+    // «que termine a las 17:30»: una sola hora dicha como fin.
+    if (horario?.tipo === 'hora' && horario.inicio && /\b(?:termin\w*|acab\w*|hasta)\b/.test(frase)) {
+      horario = {tipo: 'rango', fin: horario.inicio};
+    }
+    let duracion = tiempos.find(t => t.tipo === 'duracion');
+    const suelta = memoria.duracionSuelta(frase);
+    if (!duracion && suelta) duracion = {tipo: 'duracion', minutos: suelta};
+    const corrimiento = memoria.desplazamiento(frase);
+    const periodo = temporal.periodoDe(texto);
+    const mencion = extraer(texto, activos, contexto).menciones.find(m => m.exacto && m.candidatos.length === 1);
+    const cambiaAlumno = mencion && /\b(?:con|alumn[oa]|esa no|ese no|no es|cambia|a)\b/.test(frase);
+    let cambio = false;
+    for (const i of indices) {
+      const c = b.filas[i];
+      if (!c) continue;
+      if (cambiaAlumno) {
+        Object.assign(c, {alumnoId: mencion.candidatos[0].id, alumno: mencion.candidatos[0].nombre, candidatos: [], motivoAlumno: null});
+        cambio = true;
+      }
+      if (corrimiento && c.inicio) {
+        const ini = temporal.min(c.inicio) + corrimiento;
+        const fin = c.fin ? temporal.min(c.fin) + corrimiento : null;
+        if (ini >= 0 && (fin === null || fin < 1440)) {
+          c.inicio = temporal.hhmm(ini);
+          if (fin !== null) c.fin = temporal.hhmm(fin);
+          cambio = true;
+        }
+      }
+      if (corregirFecha(c, fecha, texto)) cambio = true;
+      if (!corrimiento && corregirHorario(c, horario, duracion, periodo, true)) cambio = true;
+      if (cambio) c.grupoConfirmado = false;
+    }
+    return cambio;
+  }
+
+  const VERBO_QUITAR = /\b(?:quita\w*|retira\w*|elimina\w*|borra\w*|saca\w*|cancela\w*)\b/;
+  const VERBO_CAMBIO = /\b(?:cambia\w*|pasa(?:la|lo|las)?|mueve\w*|muevela|pon(?:la|lo)|corrige\w*|mejor|entonces|que dure|dure|que sea|esa no|ese no|no es)\b/;
+  const SUMA = /^(?:y\s+(?:a|con|para|otra|otro|tambien|agrega\w*|anade\w*|suma|pon\w*)\b|agrega|anade|suma|tambien|otra clase|y otra|y otro)/;
+
+  function describir(b, indices) {
+    return indices.map(i => b.filas[i]).filter(Boolean).map(memoria.describirFila).join('; ');
+  }
+
+  async function capaMemoria(entrada, estadoAnterior, mem) {
+    const ahora = entrada?.ahora;
+    const previo = leerBorrador(estadoAnterior);
+    if (typeof entrada?.texto !== 'string' || !(ahora instanceof Date) || !Number.isFinite(ahora.getTime()) || entrada.zonaHoraria !== ZONA) return null;
+    const texto = normalizarDictado(entrada.texto, ahora);
+    if (!texto || texto.length > MAX_TEXTO) return null;
+    const frase = memoria.plano(texto);
+    const referencia = temporal.referencia(ahora);
+    const contexto = {ahora, zona: ZONA};
+    const respuesta = (intencion, b, mensaje, extra = [], bloquea = false) => {
+      const r = salida(intencion, b, referencia, mensaje, extra, bloquea);
+      if (bloquea && b === previo) r.estado = copia(estadoAnterior);
+      return r;
+    };
+
+    if (memoria.esDeshacer(frase)) {
+      const anterior = mem.historial.at(-1);
+      if (!anterior) return {...respuesta('deshacer', previo, 'No hay cambios para deshacer.', [], true), deshacer: false};
+      const b = copia(anterior);
+      const r = respuesta('deshacer', b.filas.length ? b : null, 'Deshice el último cambio. ' + memoria.resumenBorrador(b.filas));
+      return {...r, deshacer: true};
+    }
+    if (memoria.esCancelar(frase)) return respuesta('cancelar', null, 'Se descartó el borrador.');
+    // «a las 3 o a las 4»: se pregunta cuál y se recuerda la orden para la respuesta.
+    const ALTERNATIVA = /\b((?:a las?|a la)\s+\S+)\s+o\s+((?:a las?|a la)\s+\S+)(\s+(?:de|por|en) la (?:manana|tarde|noche))?/;
+    if (mem.alternativa && !memoria.esPregunta(texto, frase)) {
+      const m = ALTERNATIVA.exec(mem.alternativa.texto);
+      const hora = /^(?:a las?|a la)\s+\S+/.exec(frase)?.[0] ||
+        (/^(?:la\s+)?(?:primera|primero)\b/.test(frase) ? m?.[1] : /^(?:la\s+)?(?:segunda|segundo)\b/.test(frase) ? m?.[2] : null);
+      if (m && hora) {
+        const restoRespuesta = frase.replace(/^(?:a las?|a la)\s+\S+|^(?:la\s+)?(?:primera|primero|segunda|segundo)\b/, '');
+        const periodoDicho = /\b(?:de|por|en) la (?:manana|tarde|noche)\b/.test(restoRespuesta);
+        const combinado = mem.alternativa.texto.replace(m[0], hora + (periodoDicho ? '' : m[3] || '')) + ' ' + restoRespuesta;
+        return previo?.filas.length
+          ? await interpretarBase({...entrada, texto: combinado}, estadoAnterior, 'agregar')
+          : await interpretarBase({...entrada, texto: combinado}, null, 'agendar');
+      }
+    }
+    if (ALTERNATIVA.test(frase) && /\b(?:agend\w*|pon\w*|program\w*|agreg\w*|clase)\b/.test(frase)) {
+      const motivo = '¿A qué hora la quieres? Puedes decir, por ejemplo, «' + ALTERNATIVA.exec(frase)[2] + '».';
+      const b = previo ? copia(previo) : {filas: [], estructura: [], secuencia: 0, coberturaPendiente: [], avisos: []};
+      const r = salida('aclarar', b, referencia, motivo, [pregunta('asociacion', null, motivo)], true);
+      r.alternativaMemoria = {texto: frase};
+      return r;
+    }
+    const propia = (await clasificar(texto, {hayBorrador: Boolean(previo?.filas.length)})).intencion;
+    if (['ayuda', 'saludo', 'despedida', 'fuera_de_alcance', 'confirmar', 'cancelar'].includes(propia)) return null;
+    if (memoria.esPregunta(texto, frase)) {
+      const r = respuesta('consultar', previo, '', [], true);
+      if (memoria.preguntaPorBorrador(frase)) r.consulta = {tipo: 'borrador', texto: memoria.resumenBorrador(previo?.filas || [])};
+      else r.consulta = {tipo: 'agenda', texto: ''};
+      return r;
+    }
+    if (!previo || !previo.filas.length) return null;
+
+    // «Y a Rodrigo el martes…», «y otra el jueves…»: suma al borrador.
+    // Una orden nueva con un borrador abierto también suma: para empezar de cero se dice «olvídalo».
+    const ordenNueva = /^(?:\S+\s+){0,2}(?:agenda\w*|pon(?:le|me)?|programa\w*|reserva\w*|anota\w*|crea)\b/.test(frase) &&
+      (await clasificar(texto, {hayBorrador: true})).intencion === 'agendar';
+    if ((SUMA.test(frase) || ordenNueva) && !VERBO_QUITAR.test(frase)) {
+      const CONTINUA = /\b(?:justo despues|a continuacion|seguido|ahi mismo|el mismo dia)\b/;
+      const continua = CONTINUA.test(frase);
+      const r = await interpretarBase(continua ? {...entrada, texto: frase.replace(CONTINUA, ' ')} : entrada, estadoAnterior, 'agregar');
+      const b = r.estado?.borrador;
+      if (b && continua) {
+        const ultimaPrevia = previo.filas.at(-1);
+        for (const c of b.filas.slice(previo.filas.length)) {
+          if (!c.fecha && ultimaPrevia.fecha) c.fecha = ultimaPrevia.fecha;
+          if (!c.inicio && ultimaPrevia.fin) {
+            c.inicio = ultimaPrevia.fin;
+            c.relojInicio = null;
+            if (c.duracionMin) { c.fin = null; completarFin(c); }
+          }
+        }
+        b.coberturaPendiente = [];
+        return respuesta('agregar', b);
+      }
+      return r;
+    }
+
+    const refs = memoria.referencias(frase, previo.filas, {hoy: referencia.hoy, nuevas: mem.nuevas, alumnosFila});
+    const quita = VERBO_QUITAR.test(frase);
+    const ambigua = /\b(?:una|uno|alguna)\b/.test(refs.resto) && !refs.explicita && previo.filas.length > 1;
+
+    // Pregunta propia: «¿Cuál quieres quitar?» → «La segunda».
+    if (mem.pendiente && refs.explicita) {
+      const b = copia(previo);
+      if (mem.pendiente.accion === 'quitar') {
+        b.filas = b.filas.filter((_, i) => !refs.indices.includes(i));
+        b.cantidad = null;
+        return respuesta('retirar', b.filas.length ? b : null, 'Quité ' + (refs.indices.length === 1 ? 'esa clase' : 'esas clases') + '. ' + memoria.resumenBorrador(b.filas));
+      }
+      const textoCambio = mem.pendiente.texto.replace(/\b(?:una|uno|alguna)\b/gi, ' ') + ' ' + refs.resto;
+      if (aplicarCambios(b, refs.indices, textoCambio, contexto)) return respuesta('corregir', b, 'Listo. ' + describir(b, refs.indices) + '.');
+    }
+
+    if ((quita || VERBO_CAMBIO.test(frase)) && ambigua) {
+      const accion = quita ? 'quitar' : 'corregir';
+      const motivo = '¿Cuál de las clases quieres ' + (quita ? 'quitar' : 'cambiar') + '? Por ejemplo: «la segunda» o «la del ' +
+        (memoria.describirFila(previo.filas.at(-1)).split(', ')[1]?.split(' ')[0] || 'martes') + '».';
+      const r = respuesta(accion === 'quitar' ? 'retirar' : 'corregir', previo, motivo, [pregunta('asociacion', null, motivo)], true);
+      r.pendienteMemoria = {accion, texto};
+      return r;
+    }
+
+    if (refs.explicita && quita) {
+      const b = copia(previo);
+      b.filas = b.filas.filter((_, i) => !refs.indices.includes(i));
+      b.cantidad = null;
+      b.estructura = b.estructura.filter(p => !['cantidad', 'grupo'].includes(p.campo));
+      return respuesta('retirar', b.filas.length ? b : null, 'Quité ' + (refs.indices.length === 1 ? 'esa clase' : 'esas clases') + '. ' + memoria.resumenBorrador(b.filas));
+    }
+    if (refs.explicita && refs.resto) {
+      const b = copia(previo);
+      if (aplicarCambios(b, refs.indices, refs.resto, contexto)) return respuesta('corregir', b, 'Listo. ' + describir(b, refs.indices) + '.');
+    }
+
+    // Sin referencia: «cámbiala a las 18:00», «y que dure dos horas», «esa no, con…».
+    const recientes = [...mem.ultima, ...mem.nuevas].map(id => previo.filas.findIndex(c => c.idLocal === id)).filter(i => i >= 0);
+    const pendienteAlumno = recientes.find(i => !previo.filas[i].alumnoId) ?? previo.filas.findIndex(c => !c.alumnoId);
+    if (pendienteAlumno >= 0 && !/^(?:esa|ese) no\b/.test(frase)) {
+      const elegido = alumnoDicho(texto, previo.filas[pendienteAlumno].candidatos);
+      if (elegido && !temporal.extraerTiempos(texto, contexto).length) {
+        const b = copia(previo);
+        Object.assign(b.filas[pendienteAlumno], {alumnoId: elegido.id, alumno: elegido.nombre, candidatos: [], motivoAlumno: null});
+        return respuesta('aclarar', b, 'Listo. ' + describir(b, [pendienteAlumno]) + '.');
+      }
+    }
+    if (!refs.explicita && !quita && (VERBO_CAMBIO.test(frase) || /^y\s+que\b/.test(frase))) {
+      const indices = previo.filas.length === 1 ? [0]
+        : mem.ultima.map(id => previo.filas.findIndex(c => c.idLocal === id)).filter(i => i >= 0);
+      if (indices.length) {
+        const b = copia(previo);
+        if (aplicarCambios(b, indices, texto, contexto)) return respuesta('corregir', b, 'Listo. ' + describir(b, indices) + '.');
+      }
+    }
+    return null;
+  }
+
+  async function interpretar(entrada, estadoAnterior = null) {
+    const mem = leerMemoria(estadoAnterior);
+    const previo = leerBorrador(estadoAnterior);
+    const r = (await capaMemoria(entrada, estadoAnterior, mem)) || await interpretarBase(entrada, estadoAnterior);
+    if (!r.estado) return r;
+    const antes = previo?.filas || [];
+    const despues = r.estado.borrador.filas;
+    const cambio = JSON.stringify(antes) !== JSON.stringify(despues);
+    const porId = new Map(antes.map(c => [c.idLocal, JSON.stringify(c)]));
+    const tocadas = despues.filter(c => porId.get(c.idLocal) !== JSON.stringify(c)).map(c => c.idLocal);
+    const nuevas = despues.filter(c => !porId.has(c.idLocal)).map(c => c.idLocal);
+    let historial = mem.historial;
+    if (r.deshacer) historial = historial.slice(0, -1);
+    else if (cambio && previo) historial = memoria.agregarHistorial(historial, previo);
+    // Si la pregunta de las reglas viejas pide elegir una clase, se recuerda la operación.
+    let pendiente = r.pendienteMemoria || null;
+    const motivo = r.pendientes?.[0]?.motivo || '';
+    if (!pendiente && /^¿Cuál de las clases quieres (retirar|corregir)\?/.test(motivo)) {
+      pendiente = {accion: motivo.includes('retirar') ? 'quitar' : 'corregir', texto: entrada.texto};
+    }
+    r.estado.memoria = {
+      historial, pendiente, alternativa: r.alternativaMemoria || null,
+      ultima: tocadas.length ? tocadas : mem.ultima.filter(id => despues.some(c => c.idLocal === id)),
+      nuevas: nuevas.length ? nuevas : mem.nuevas.filter(id => despues.some(c => c.idLocal === id)),
+    };
+    delete r.pendienteMemoria;
+    delete r.alternativaMemoria;
+    delete r.deshacer;
+    return r;
   }
 
   return Object.freeze({interpretar});
