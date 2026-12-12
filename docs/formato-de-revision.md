@@ -6,13 +6,16 @@ documento. Al usar todos el mismo formato, se puede comparar quién encuentra qu
 ## Reglas para quien revisa
 
 1. **Revisa el cambio, no la descripción.** Lee primero los archivos cambiados. La
-   descripción del PR puede estar escrita para convencer; no la tomes como prueba.
+   descripción del PR puede estar escrita para convencer; no la tomes como prueba. Al
+   final, lee la descripción y señala si dice algo que el código no hace.
 2. **Cada problema lleva evidencia:** archivo y línea (`ruta/archivo.js:42`) o el enlace
    y la frase exacta de la fuente. Sin evidencia, no es un problema: es una duda.
 3. **No mezcles lo grave con lo estético.** Usa las etiquetas de abajo.
 4. **Di cuánto confías** en tu veredicto. No inventes; si no pudiste comprobar algo,
    escribe "NO VERIFICADO".
-5. **Nunca apruebes tu propio trabajo.** Tu veredicto es una recomendación. Quién une cada PR depende de su nivel de riesgo (AGENTS.md, sección 5).
+5. **Revisa por tu cuenta.** Si otro agente ya revisó, no leas su revisión hasta
+   terminar la tuya.
+6. **Nunca apruebes tu propio trabajo.** Tu veredicto es una recomendación. Quién une cada PR depende de su nivel de riesgo (AGENTS.md, sección 5).
 
 ## Etiquetas de gravedad
 

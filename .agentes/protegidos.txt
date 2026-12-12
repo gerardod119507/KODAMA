@@ -1,0 +1,14 @@
+# Archivos y carpetas protegidos de KODAMA (nivel 3), según AGENTS.md sección 4.
+# Una ruta por línea, desde la raíz. Una ruta que termina en / protege toda la carpeta.
+# Claude pide confirmación antes de cambiarlos; Codex no puede cambiarlos.
+# Copiado de Proyecto_Taller (herramientas/hooks), commit c03f158.
+supabase/migraciones/
+js/supabase.js
+config.html
+.github/workflows/
+scripts/armar-web.sh
+capacitor.config.json
+# Los propios hooks, para que nadie los apague sin permiso:
+.agentes/
+.claude/settings.json
+.codex/
