@@ -9,6 +9,7 @@ const {normalizarDictado} = require('./normalizar.cjs');
 const {crearVotantes} = require('./votantes.cjs');
 const {ensamblar} = require('./ensamblador.cjs');
 const memoria = require('./memoria.cjs');
+const consultas = require('./consultas.cjs');
 
 const ZONA = 'America/La_Paz';
 const MAX_CLASES = 100;
@@ -787,7 +788,12 @@ function crearLenguaje({catalogo, combinacion, votantes = combinacion ? crearVot
     if (memoria.esPregunta(texto, frase)) {
       const r = respuesta('consultar', previo, '', [], true);
       if (memoria.preguntaPorBorrador(frase)) r.consulta = {tipo: 'borrador', texto: memoria.resumenBorrador(previo?.filas || [])};
-      else r.consulta = {tipo: 'agenda', texto: ''};
+      else {
+        const c = consultas.interpretarConsulta(texto, {ahora, catalogo: activos,
+          fechaContexto: temporal.validDate(entrada.fechaContexto) ? entrada.fechaContexto : null,
+          consultaAnterior: entrada.consultaAnterior || null});
+        if (c) r.consulta = c;
+      }
       return r;
     }
     if (!previo || !previo.filas.length) return null;
@@ -876,10 +882,34 @@ function crearLenguaje({catalogo, combinacion, votantes = combinacion ? crearVot
     return null;
   }
 
-  async function interpretar(entrada, estadoAnterior = null) {
+  // Lo que dejó la pregunta anterior: «agenda ahí…», «a esa hora».
+  function conContextoDeConsulta(entrada) {
+    if (typeof entrada?.texto !== 'string') return entrada;
+    let texto = entrada.texto;
+    if (temporal.validTime(entrada.horaContexto)) texto = texto.replace(/\ba esa (?:misma )?hora\b/gi, 'a las ' + entrada.horaContexto);
+    if (temporal.validDate(entrada.fechaContexto)) texto = texto.replace(/\b(?:ahí|ahi|ese día|ese dia)\b/gi, ' ');
+    return texto === entrada.texto ? entrada : {...entrada, texto};
+  }
+
+  async function interpretar(entradaOriginal, estadoAnterior = null) {
+    const entrada = conContextoDeConsulta(entradaOriginal);
     const mem = leerMemoria(estadoAnterior);
     const previo = leerBorrador(estadoAnterior);
-    const r = (await capaMemoria(entrada, estadoAnterior, mem)) || await interpretarBase(entrada, estadoAnterior);
+    let r = (await capaMemoria(entrada, estadoAnterior, mem)) || await interpretarBase(entrada, estadoAnterior);
+    // Una clase nueva sin fecha toma la del día que se acaba de consultar.
+    if (r.estado && temporal.validDate(entrada.fechaContexto) && entrada.ahora instanceof Date) {
+      const conocidas = new Set((previo?.filas || []).map(c => c.idLocal));
+      const sinFecha = r.estado.borrador.filas.filter(c => !conocidas.has(c.idLocal) && !c.fecha);
+      const dijoFecha = temporal.extraerTiempos(memoria.plano(entrada.texto), {ahora: entrada.ahora, zona: ZONA}).some(t => t.tipo === 'fecha');
+      if (sinFecha.length && !dijoFecha) {
+        const b = r.estado.borrador;
+        for (const c of sinFecha) { c.fecha = entrada.fechaContexto; c.problemaFecha = null; c.fechaOpcion = null; }
+        b.coberturaPendiente = (b.coberturaPendiente || []).filter(p => p.literal);
+        b.estructura = b.estructura.filter(p => p.campo !== 'fecha');
+        const extra = {consulta: r.consulta, pendienteMemoria: r.pendienteMemoria, alternativaMemoria: r.alternativaMemoria, deshacer: r.deshacer};
+        r = Object.assign(salida(r.intencion, b, temporal.referencia(entrada.ahora)), extra);
+      }
+    }
     if (!r.estado) return r;
     const antes = previo?.filas || [];
     const despues = r.estado.borrador.filas;
@@ -910,4 +940,4 @@ function crearLenguaje({catalogo, combinacion, votantes = combinacion ? crearVot
   return Object.freeze({interpretar});
 }
 
-module.exports = Object.freeze({crearLenguaje, ZONA});
+module.exports = Object.freeze({crearLenguaje, ZONA, responderConsulta: consultas.responderConsulta});

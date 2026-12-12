@@ -66,3 +66,10 @@ XState. La única confirmación posible es simulada. El bundle expone
 - `estado.memoria` (solo en RAM, igual que el borrador): `historial` (hasta 20 borradores para deshacer), `pendiente` (operación de una pregunta «¿cuál?»), `ultima` y `nuevas` (clases tocadas o agregadas en el último turno) y `alternativa` (orden con «a las 3 o a las 4» a la espera de la elección).
 - Nueva intención `deshacer`. Una pregunta devuelve `consultar` con `consulta: {tipo: 'borrador'|'agenda', texto}`; nunca cambia el borrador. El motor muestra `consulta.texto` si existe.
 - Con un borrador abierto, «y a…», «agrega…» o una orden nueva **suman** clases; para empezar de cero se dice «olvídalo» o se toca «Nueva conversación».
+
+## Ronda 4, checkpoint 3: preguntas sobre la agenda (2026-12-12)
+
+- `consultas.cjs`: `interpretarConsulta` da `{tipo: 'clases'|'libres'|'libre_a'|'hora_de', fecha, hora, periodo, alumno, termina, fechaDicha}`; `responderConsulta(consulta, bloques)` devuelve `{texto, fecha}`. `lenguaje.cjs` exporta `responderConsulta`.
+- El motor lee la agenda con `adaptador.listarAgenda({desde, hasta})` (solo `listarBloquesRango` y `listarAlumnos`; copia horario, título, área y nombres de alumnos, nada más). Si el adaptador no la tiene, responde que no puede leerla.
+- El motor guarda `fechaContexto`, `horaContexto` y `consultaAnterior` solo hasta el turno siguiente. `interpretar` los recibe en la entrada: una clase nueva sin fecha toma `fechaContexto`; «a esa hora» usa `horaContexto`; «¿y el lunes?» repite la pregunta anterior.
+- `crearAdaptadorSintetico({agendaDemo: fecha})` agrega cuatro bloques ficticios desde pasado mañana (lo usa el modo de datos ficticios del laboratorio).

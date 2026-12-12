@@ -13,7 +13,7 @@
   const sinVerificar=()=>({estado:'no_verificado',conflictos:[],avisos:['Todavía no se verificó la agenda.']});
   const inicial=()=>({entrada:'',origen:'texto',lenguaje:null,clases:[],pendientes:[],candidatos:[],
     decision:decisionPendiente(),pregunta:'',respuesta:'Hola. Puedo preparar clases de prueba. No guardo nada.',
-    confirmado:false,completo:false,catalogoHuella:null,estado:'esperando'});
+    confirmado:false,completo:false,catalogoHuella:null,estado:'esperando',fechaContexto:null,horaContexto:null,consultaAnterior:null});
   const errorSeguro=()=> 'No pude verificar los datos. No se confirmó ni guardó nada.';
   const esActivo=a=>a&&typeof a.id==='string'&&a.id&&typeof a.nombre==='string'&&a.nombre;
   const normalCatalogo=a=>{
@@ -48,14 +48,31 @@
     if(c.lenguaje&&c.catalogoHuella!==firma){
       return {...inicial(),catalogoHuella:firma,respuesta:'El catálogo cambió. Vuelve a preparar tu propuesta para verificar las identidades.'};
     }
-    const r=await interprete.interpretar({texto:entrada,origen,ahora:fecha,zonaHoraria:L.ZONA},c.lenguaje);
+    const r=await interprete.interpretar({texto:entrada,origen,ahora:fecha,zonaHoraria:L.ZONA,
+      fechaContexto:c.fechaContexto,horaContexto:c.horaContexto,consultaAnterior:c.consultaAnterior},c.lenguaje);
     aborto(signal);
+    // Ronda 4: las preguntas sobre la agenda se responden leyendo la agenda (solo lectura).
+    const sinContexto={fechaContexto:null,horaContexto:null,consultaAnterior:null};
+    if(r.intencion==='consultar'&&r.consulta&&r.consulta.tipo!=='borrador'){
+      let respuesta='No pude leer tu agenda. No cambié nada.',fechaDe=r.consulta.fecha;
+      if(typeof api.listarAgenda==='function'){
+        try{
+          const k=r.consulta,hasta=k.tipo==='hora_de'&&!k.fechaDicha?new Date(Date.parse(k.fecha+'T00:00:00Z')+13*86400000).toISOString().slice(0,10):k.fecha;
+          const bloques=await api.listarAgenda({desde:k.fecha,hasta,signal});
+          aborto(signal);
+          const res=L.responderConsulta(k,bloques,{ahora:fecha});
+          respuesta=res.texto;fechaDe=res.fecha;
+        }catch(e){aborto(signal);}
+      }else respuesta='Este modo no puede leer la agenda.';
+      return {...c,catalogoHuella:firma,respuesta,fechaContexto:fechaDe,horaContexto:r.consulta.hora||null,
+        consultaAnterior:{tipo:r.consulta.tipo,alumno:r.consulta.alumno||null},estado:estadoReposo(c)};
+    }
     if(r.intencion==='cancelar')return {...inicial(),catalogoHuella:firma,respuesta:r.respuestaOrientativa};
     if(informativas.has(r.intencion)){
-      return {...c,catalogoHuella:firma,respuesta:r.intencion==='consultar'?(r.consulta?.texto||'Hay '+catalogo.length+' alumnos en el catálogo autorizado.'):mensajes[r.intencion],estado:estadoReposo(c)};
+      return {...c,...sinContexto,catalogoHuella:firma,respuesta:r.intencion==='consultar'?(r.consulta?.texto||'Hay '+catalogo.length+' alumnos en el catálogo autorizado.'):mensajes[r.intencion],estado:estadoReposo(c)};
     }
     if(rechazadas.has(r.intencion)){
-      return {...c,catalogoHuella:firma,respuesta:r.respuestaOrientativa,pregunta:primeraPregunta(r),confirmado:false,completo:false,decision:decisionPendiente(),estado:c.lenguaje?'aclaracion':'esperando'};
+      return {...c,...sinContexto,catalogoHuella:firma,respuesta:r.respuestaOrientativa,pregunta:primeraPregunta(r),confirmado:false,completo:false,decision:decisionPendiente(),estado:c.lenguaje?'aclaracion':'esperando'};
     }
     let d=decisionPendiente();
     if(r.listoParaValidar){
@@ -75,7 +92,7 @@
     if(avisos.length)respuesta+='\n'+avisos.join('\n');
     if(completo&&!confirmado)respuesta+='\nLa propuesta está verificada. Puedes confirmar la simulación.';
     const candidatoFila=r.clases.find(x=>!x.alumnoId&&x.candidatos.length);
-    return {...c,catalogoHuella:firma,lenguaje:r.estado,clases:r.clases,pendientes:r.pendientes,
+    return {...c,...sinContexto,catalogoHuella:firma,lenguaje:r.estado,clases:r.clases,pendientes:r.pendientes,
       candidatos:candidatoFila?.candidatos||[],decision:d,pregunta,respuesta,
       confirmado,completo,estado:confirmado?'confirmado':completo?'revision':r.estado?'aclaracion':'esperando'};
   }

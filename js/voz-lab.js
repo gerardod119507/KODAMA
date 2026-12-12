@@ -89,10 +89,10 @@
   function begin(){
     clear();
     e.confirmar.disabled=true;
-    e.ejemplo.textContent=e.modo.value==='demo'?'Prueba: Agenda una clase para Mateo Campos mañana de 15:00 a 16:00.':'Modo real: solo consultas autenticadas. Usa texto para nombres privados.';
+    e.ejemplo.textContent=e.modo.value==='demo'?'Prueba: Agenda una clase para Mateo Campos mañana de 15:00 a 16:00, o pregunta: ¿Qué clases tengo pasado mañana?':'Modo real: solo consultas autenticadas. Usa texto para nombres privados.';
     try{
       const D=global.KodamaDecisiones;
-      const base=e.modo.value==='real'?D.crearAdaptadorReal({api:KodamaApi,identidad:session}):D.crearAdaptadorSintetico();
+      const base=e.modo.value==='real'?D.crearAdaptadorReal({api:KodamaApi,identidad:session}):D.crearAdaptadorSintetico({agendaDemo:new Date()});
       const v=version;
       actor=global.KodamaMotorDemo.crearMotor({api:base,validar:D.validar,hablar:readLocal,detener:stopAudio,combinacion:'fuse'});
       subscription=actor.subscribe(s=>{if(v===version)render(s);});

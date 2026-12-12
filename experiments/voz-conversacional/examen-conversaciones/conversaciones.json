@@ -52,9 +52,9 @@
    "fin": "12:00",
    "archivado": "",
    "estado": "programada",
-   "titulo": "Clase con Lucía Pardo",
-   "alumno": "Lucía Pardo",
-   "area": "Academia Fractal"
+   "titulo": "",
+   "area": "Academia Fractal",
+   "alumno_id": "e2"
   },
   {
    "id": "b3",
@@ -63,9 +63,9 @@
    "fin": "18:30",
    "archivado": "",
    "estado": "programada",
-   "titulo": "Clase con Rodrigo Villca",
-   "alumno": "Rodrigo Villca",
-   "area": "Academia Fractal"
+   "titulo": "",
+   "area": "Academia Fractal",
+   "alumno_id": "e3"
   },
   {
    "id": "b4",
@@ -74,9 +74,9 @@
    "fin": "11:00",
    "archivado": "",
    "estado": "programada",
-   "titulo": "Clase con Valeria Mamani",
-   "alumno": "Valeria Mamani",
-   "area": "Academia Fractal"
+   "titulo": "",
+   "area": "Academia Fractal",
+   "alumno_id": "e4"
   }
  ],
  "comoSeLee": "Regla del proyecto: no inventar mañana/tarde; por eso las horas de 1 a 11 llevan «de la mañana» o «de la tarde», o se espera una pregunta. Cada turno: dice (lo que dice Gerardo) y espera. clases = borrador completo después del turno, en orden: [alumno, fecha, inicio, fin] (null si aún no se sabe). pregunta=true: KODAMA debe preguntar algo; false: no debe preguntar. confirmado=true: la simulación debe quedar confirmada. incluye / noIncluye: textos que la respuesta debe (o no) contener.",
@@ -3178,7 +3178,170 @@
      }
     }
    ]
+  },
+  {
+   "id": "C37",
+   "tema": "consultas y agendar (control CP3)",
+   "turnos": [
+    {
+     "dice": "¿Qué tengo el lunes?",
+     "espera": {
+      "incluye": [
+       "Valeria",
+       "10:00"
+      ],
+      "clases": []
+     }
+    },
+    {
+     "dice": "¿Y mañana por la tarde qué horas tengo libres?",
+     "espera": {
+      "incluye": [
+       "12:00",
+       "17:00"
+      ],
+      "clases": []
+     }
+    },
+    {
+     "dice": "Pon a Lucía Pardo a las 15:00, una hora",
+     "espera": {
+      "clases": [
+       [
+        "Lucía Pardo",
+        "2026-12-11",
+        "15:00",
+        "16:00"
+       ]
+      ]
+     }
+    },
+    {
+     "dice": "¿Qué tengo preparado?",
+     "espera": {
+      "incluye": [
+       "15:00"
+      ]
+     }
+    },
+    {
+     "dice": "Confirma",
+     "espera": {
+      "confirmado": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "C38",
+   "tema": "¿estoy libre? (control CP3)",
+   "turnos": [
+    {
+     "dice": "¿Estoy libre mañana a las 11:30?",
+     "espera": {
+      "incluye": [
+       "No",
+       "Lucía"
+      ],
+      "clases": []
+     }
+    },
+    {
+     "dice": "¿Y a las 13:00?",
+     "espera": {
+      "incluye": [
+       "libre"
+      ],
+      "clases": []
+     }
+    },
+    {
+     "dice": "Agenda a Mateo Campos a esa hora, una hora",
+     "espera": {
+      "clases": [
+       [
+        "Mateo Campos",
+        "2026-12-11",
+        "13:00",
+        "14:00"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "C39",
+   "tema": "¿cuándo es la clase de…? (control CP3)",
+   "turnos": [
+    {
+     "dice": "¿Cuándo es la clase de Valeria Mamani?",
+     "espera": {
+      "incluye": [
+       "lunes 14",
+       "10:00"
+      ],
+      "clases": []
+     }
+    },
+    {
+     "dice": "¿A qué hora termina?",
+     "espera": {
+      "incluye": [
+       "11:00"
+      ],
+      "clases": []
+     }
+    },
+    {
+     "dice": "Agenda a Valeria Mamani ese día de 15:00 a 16:00",
+     "espera": {
+      "clases": [
+       [
+        "Valeria Mamani",
+        "2026-12-14",
+        "15:00",
+        "16:00"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "C40",
+   "tema": "día libre (control CP3)",
+   "turnos": [
+    {
+     "dice": "¿Qué clases tengo el domingo?",
+     "espera": {
+      "incluye": [
+       "no tienes"
+      ],
+      "clases": []
+     }
+    },
+    {
+     "dice": "Agenda a Rodrigo Villca ese día de 10:00 a 11:00 de la mañana",
+     "espera": {
+      "clases": [
+       [
+        "Rodrigo Villca",
+        "2026-12-13",
+        "10:00",
+        "11:00"
+       ]
+      ]
+     }
+    },
+    {
+     "dice": "Confirma",
+     "espera": {
+      "confirmado": true
+     }
+    }
+   ]
   }
  ],
- "control": "C29 a C36 se escribieron después de mejorar el código en el checkpoint 2, sin mirarlos antes: miden si la mejora generaliza."
+ "control": "C29 a C36 se escribieron después de programar el checkpoint 2 y C37 a C40 después del checkpoint 3, sin mirarlos antes: miden si la mejora generaliza."
 }
